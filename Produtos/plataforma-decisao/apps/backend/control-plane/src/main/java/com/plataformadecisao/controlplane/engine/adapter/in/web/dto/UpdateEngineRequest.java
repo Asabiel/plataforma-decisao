@@ -19,12 +19,10 @@ public record UpdateEngineRequest(
     String description,
 
     @NotNull(message = "inputFields é obrigatório.")
-    @Valid
-    List<InputFieldRequest> inputFields,
+    List<@Valid InputFieldRequest> inputFields,
 
     @NotNull(message = "outputFields é obrigatório.")
-    @Valid
-    List<OutputFieldRequest> outputFields,
+    List<@Valid OutputFieldRequest> outputFields,
 
     @NotNull(message = "version é obrigatória para controle otimista.")
     @Min(value = 0, message = "version deve ser >= 0.")

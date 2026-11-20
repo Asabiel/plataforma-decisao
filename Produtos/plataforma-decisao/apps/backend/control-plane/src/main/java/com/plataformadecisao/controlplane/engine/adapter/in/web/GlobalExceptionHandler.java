@@ -1,0 +1,178 @@
+package com.plataformadecisao.controlplane.engine.adapter.in.web;
+
+import com.plataformadecisao.controlplane.engine.adapter.in.web.dto.FieldViolationResponse;
+import com.plataformadecisao.controlplane.engine.domain.exception.EngineAlreadyExistsException;
+import com.plataformadecisao.controlplane.engine.domain.exception.EngineConcurrencyException;
+import com.plataformadecisao.controlplane.engine.domain.exception.EngineNotFoundException;
+import com.plataformadecisao.controlplane.engine.domain.exception.InvalidEngineMetadataException;
+import com.plataformadecisao.core.engine.InvalidEngineContractException;
+import com.plataformadecisao.core.engine.InvalidEngineKeyException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
+import java.net.URI;
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.FieldError;
+import org.springframework.validation.ObjectError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
+/**
+ * Traduz exceções de domínio e de borda em respostas {@link ProblemDetail} (RFC 9457).
+ */
+@RestControllerAdvice
+@Order(Ordered.HIGHEST_PRECEDENCE)
+public class GlobalExceptionHandler {
+
+    static final String ERROR_TYPE_BASE = "https://api.plataforma-decisao.local/errors/";
+    static final String VALIDATION_CODE = "VALIDATION_ERROR";
+    static final String INTERNAL_CODE = "INTERNAL_ERROR";
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+    private static final String VALIDATION_SLUG = "validation-error";
+    private static final String VALIDATION_TITLE = "Requisição inválida";
+    private static final String BUSINESS_SLUG = "business-rule-violation";
+    private static final String BUSINESS_TITLE = "Regra de negócio violada";
+
+    private final Clock clock;
+
+    public GlobalExceptionHandler(ObjectProvider<Clock> clockProvider) {
+        this.clock = clockProvider.getIfAvailable(Clock::systemUTC);
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    ResponseEntity<ProblemDetail> onBeanValidation(MethodArgumentNotValidException ex, HttpServletRequest request) {
+        List<FieldViolationResponse> violations = new ArrayList<>();
+        for (FieldError fieldError : ex.getBindingResult().getFieldErrors()) {
+            violations.add(new FieldViolationResponse(fieldError.getField(), fieldError.getDefaultMessage()));
+        }
+        for (ObjectError globalError : ex.getBindingResult().getGlobalErrors()) {
+            violations.add(new FieldViolationResponse(globalError.getObjectName(), globalError.getDefaultMessage()));
+        }
+        return validation("Um ou mais campos da requisição são inválidos.", violations, request);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    ResponseEntity<ProblemDetail> onUnreadableBody(HttpMessageNotReadableException ex, HttpServletRequest request) {
+        return validation("Corpo JSON malformado ou com valores de tipo inválidos.", List.of(), request);
+    }
+
+    @ExceptionHandler(InvalidEngineMetadataException.class)
+    ResponseEntity<ProblemDetail> onInvalidMetadata(InvalidEngineMetadataException ex, HttpServletRequest request) {
+        return build(HttpStatus.BAD_REQUEST, VALIDATION_SLUG, VALIDATION_TITLE, ex.getMessage(), ex.getCode(),
+            List.of(new FieldViolationResponse(ex.getField(), ex.getMessage())), request);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    ResponseEntity<ProblemDetail> onTypeMismatch(MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
+        String detail = "Valor inválido para o parâmetro '%s'.".formatted(ex.getName());
+        return validation(detail, List.of(new FieldViolationResponse(ex.getName(), detail)), request);
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    ResponseEntity<ProblemDetail> onMissingParameter(
+        MissingServletRequestParameterException ex,
+        HttpServletRequest request
+    ) {
+        String detail = "Parâmetro obrigatório '%s' ausente.".formatted(ex.getParameterName());
+        return validation(detail, List.of(new FieldViolationResponse(ex.getParameterName(), detail)), request);
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    ResponseEntity<ProblemDetail> onConstraintViolation(ConstraintViolationException ex, HttpServletRequest request) {
+        List<FieldViolationResponse> violations = ex.getConstraintViolations().stream()
+            .map(v -> new FieldViolationResponse(String.valueOf(v.getPropertyPath()), v.getMessage()))
+            .toList();
+        return validation("Um ou mais parâmetros da requisição são inválidos.", violations, request);
+    }
+
+    @ExceptionHandler(EngineNotFoundException.class)
+    ResponseEntity<ProblemDetail> onNotFound(EngineNotFoundException ex, HttpServletRequest request) {
+        return build(HttpStatus.NOT_FOUND, "engine-not-found", "Motor de decisão não encontrado",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(EngineAlreadyExistsException.class)
+    ResponseEntity<ProblemDetail> onAlreadyExists(EngineAlreadyExistsException ex, HttpServletRequest request) {
+        return build(HttpStatus.CONFLICT, "engine-already-exists", "Conflito de cadastro de motor",
+            ex.getMessage(), ex.getCode(),
+            List.of(new FieldViolationResponse("engineKey", ex.getMessage())), request);
+    }
+
+    @ExceptionHandler(EngineConcurrencyException.class)
+    ResponseEntity<ProblemDetail> onConcurrency(EngineConcurrencyException ex, HttpServletRequest request) {
+        return build(HttpStatus.CONFLICT, "optimistic-lock-conflict", "Conflito de concorrência otimista",
+            ex.getMessage(), ex.getCode(),
+            List.of(new FieldViolationResponse("version", ex.getMessage())), request);
+    }
+
+    @ExceptionHandler(InvalidEngineKeyException.class)
+    ResponseEntity<ProblemDetail> onInvalidKey(InvalidEngineKeyException ex, HttpServletRequest request) {
+        return build(HttpStatus.UNPROCESSABLE_CONTENT, BUSINESS_SLUG, BUSINESS_TITLE, ex.getMessage(), ex.getCode(),
+            List.of(new FieldViolationResponse("engineKey", ex.getMessage())), request);
+    }
+
+    @ExceptionHandler(InvalidEngineContractException.class)
+    ResponseEntity<ProblemDetail> onInvalidContract(InvalidEngineContractException ex, HttpServletRequest request) {
+        return build(HttpStatus.UNPROCESSABLE_CONTENT, BUSINESS_SLUG, BUSINESS_TITLE, ex.getMessage(), ex.getCode(),
+            List.of(new FieldViolationResponse(ex.getField(), ex.getMessage())), request);
+    }
+
+    @ExceptionHandler(Exception.class)
+    ResponseEntity<ProblemDetail> onUnexpected(Exception ex, HttpServletRequest request) {
+        log.error("Erro inesperado ao processar {} {}", request.getMethod(), request.getRequestURI(), ex);
+        return build(HttpStatus.INTERNAL_SERVER_ERROR, "internal-server-error", "Erro interno do servidor",
+            "Ocorreu um erro interno inesperado ao processar a solicitação.", INTERNAL_CODE, List.of(), request);
+    }
+
+    private ResponseEntity<ProblemDetail> validation(
+        String detail,
+        List<FieldViolationResponse> violations,
+        HttpServletRequest request
+    ) {
+        return build(HttpStatus.BAD_REQUEST, VALIDATION_SLUG, VALIDATION_TITLE, detail, VALIDATION_CODE,
+            violations, request);
+    }
+
+    private ResponseEntity<ProblemDetail> build(
+        HttpStatus status,
+        String slug,
+        String title,
+        String detail,
+        String code,
+        List<FieldViolationResponse> violations,
+        HttpServletRequest request
+    ) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
+        problem.setType(URI.create(ERROR_TYPE_BASE + slug));
+        problem.setTitle(title);
+        problem.setInstance(URI.create(request.getRequestURI()));
+        problem.setProperty("code", code);
+        problem.setProperty("correlationId", resolveCorrelationId(request));
+        problem.setProperty("timestamp", clock.instant());
+        problem.setProperty("errors", violations == null ? List.of() : violations);
+        return ResponseEntity.status(status)
+            .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+            .body(problem);
+    }
+
+    private static String resolveCorrelationId(HttpServletRequest request) {
+        String fromMdc = MDC.get(CorrelationIdFilter.MDC_KEY);
+        return fromMdc != null ? fromMdc : request.getHeader(CorrelationIdFilter.HEADER_NAME);
+    }
+}

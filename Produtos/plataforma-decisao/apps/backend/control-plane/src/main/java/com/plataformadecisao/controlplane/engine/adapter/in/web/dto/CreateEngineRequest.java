@@ -21,11 +21,9 @@ public record CreateEngineRequest(
     String description,
 
     @NotNull(message = "inputFields é obrigatório.")
-    @Valid
-    List<InputFieldRequest> inputFields,
+    List<@Valid InputFieldRequest> inputFields,
 
     @NotNull(message = "outputFields é obrigatório.")
-    @Valid
-    List<OutputFieldRequest> outputFields
+    List<@Valid OutputFieldRequest> outputFields
 ) {
 }

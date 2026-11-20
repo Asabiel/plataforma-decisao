@@ -16,6 +16,7 @@ import com.plataformadecisao.controlplane.engine.domain.port.in.UpdateEngineUseC
 import com.plataformadecisao.core.engine.EngineContract;
 import com.plataformadecisao.core.engine.EngineKey;
 import com.plataformadecisao.core.engine.InputFieldDefinition;
+import com.plataformadecisao.core.engine.InvalidEngineContractException;
 import com.plataformadecisao.core.engine.OutputFieldDefinition;
 import java.util.List;
 import org.springframework.stereotype.Component;
@@ -93,12 +94,30 @@ public class EngineWebMapper {
         List<InputFieldRequest> inputDtos,
         List<OutputFieldRequest> outputDtos
     ) {
-        List<InputFieldDefinition> inputs = inputDtos.stream()
-            .map(dto -> new InputFieldDefinition(dto.name(), dto.type(), dto.required(), dto.description()))
-            .toList();
-        List<OutputFieldDefinition> outputs = outputDtos.stream()
-            .map(dto -> new OutputFieldDefinition(dto.name(), dto.type(), dto.description()))
-            .toList();
+        List<InputFieldDefinition> inputs = inputDtos == null
+            ? List.of()
+            : inputDtos.stream()
+                .map(EngineWebMapper::toInputField)
+                .toList();
+        List<OutputFieldDefinition> outputs = outputDtos == null
+            ? List.of()
+            : outputDtos.stream()
+                .map(EngineWebMapper::toOutputField)
+                .toList();
         return new EngineContract(inputs, outputs);
+    }
+
+    private static InputFieldDefinition toInputField(InputFieldRequest dto) {
+        if (dto == null) {
+            throw InvalidEngineContractException.invalidField("inputFields", "Definição de campo não pode ser nula.");
+        }
+        return new InputFieldDefinition(dto.name(), dto.type(), dto.required(), dto.description());
+    }
+
+    private static OutputFieldDefinition toOutputField(OutputFieldRequest dto) {
+        if (dto == null) {
+            throw InvalidEngineContractException.invalidField("outputFields", "Definição de campo não pode ser nula.");
+        }
+        return new OutputFieldDefinition(dto.name(), dto.type(), dto.description());
     }
 }
