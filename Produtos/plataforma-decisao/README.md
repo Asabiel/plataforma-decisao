@@ -25,8 +25,8 @@ flowchart LR
     CP -->|"Publica versão (rules.published.v1)"| K["Apache Kafka 4 KRaft"]
     K -->|"Hot-reload snapshot"| E1["Motor Isolado: elegibilidade-credito<br/>(1..N containers)"]
     K -->|"Hot-reload snapshot"| E2["Motor Isolado: alerta-fraude<br/>(1..N containers)"]
-    E1 -->|"Heartbeat & Auditoria"| K
-    E2 -->|"Heartbeat & Auditoria"| K
+    E1 -->|"Heartbeat (runtime.heartbeat.v1)"| K
+    E2 -->|"Heartbeat (runtime.heartbeat.v1)"| K
     Client["Sistemas Consumidores"] -->|"POST /api/v1/evaluate (REST Síncrono)"| E1
     Client -->|"POST /api/v1/evaluate (REST Síncrono)"| E2
 ```

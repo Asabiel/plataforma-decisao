@@ -2,7 +2,7 @@
 id: ADR-0002
 tipo: adr
 camada: contexto-projeto
-status: proposta
+status: aceita
 data: 2026-11-20
 atualizado_em: 2026-11-20
 decisores: [Equipe / Agente Arquiteto]
@@ -51,8 +51,9 @@ Com a conclusão do backend da `US-001` (`decision-core` e `control-plane` CRUD 
 
 1. **Modelo Polimórfico e Avaliação Determinística no `decision-core`:**
    - Adotar `sealed interface RuleDefinition permits DecisionTableDefinition` com despacho exaustivo via *pattern matching* em Java 25.
-   - Adotar matriz estrita de compatibilidade `FieldType x ConditionOperator` na validação (`US-002`) e normalização numérica para `BigDecimal` finito (comparação por `compareTo(...) == 0`) no avaliador (`US-003`, `US-005`).
-   - Padronizar a avaliação: condições `AND` intralinha (`RN-004`); campo opcional ausente/nulo avalia toda condição (inclusive `NOT_EQUALS`) como `false`; empate em `HitPolicy.PRIORITY` resolve pela menor posição `order`; no máximo 1 linha fallback (`conditions` vazia) por tabela avaliada apenas se nenhuma linha condicional casar; sem match e sem fallback retorna `matched = false` com `defaultOutput` (`RN-009`).
+   - Adotar matriz estrita de compatibilidade `FieldType x ConditionOperator` na validação (`RN-012`, `US-002`) e normalização numérica para `BigDecimal` finito (comparação por `compareTo(...) == 0`) no avaliador (`US-003`, `US-005`).
+   - Padronizar a avaliação (`RN-004`, `RN-005`, `RN-009`): condições `AND` intralinha; campo opcional ausente/nulo avalia toda condição (inclusive `NOT_EQUALS`) como `false`; empate em `HitPolicy.PRIORITY` resolve pela menor posição `order`; linhas com `enabled = false` são ignoradas; no máximo 1 linha fallback (`conditions` vazia) por tabela avaliada apenas se nenhuma linha condicional casar; cada linha declara ao menos 1 campo de saída válido; sem match e sem fallback retorna `matched = false` com `defaultOutput`.
+   - Proteger a evolução de contratos quando houver rascunho ativo (`RN-011`) por meio de `EngineContractCompatibilityPort` na `US-001`, implementada na `US-002` para bloquear com `409 RN-011` remoções ou alterações de tipo de campos em uso no `DRAFT`, enquanto versões já publicadas permanecem protegidas via `contractSnapshot` imutável.
 
 2. **Embedded Outbox e Sequenciamento Atômico (`US-004`):**
    - Na coleção `engines`, manter `publishedVersionSequence` incrementado atomicamente via `findAndModify` (`$inc: { publishedVersionSequence: 1 }`) e atualizar `latestPublishedVersion` via `$max`.
@@ -88,6 +89,6 @@ Com a conclusão do backend da `US-001` (`decision-core` e `control-plane` CRUD 
 
 ## Links e Referências
 - ADR fundacional: [ADR-0001](./ADR-0001-arquitetura-multimodulo-control-execution-plane.md)
-- Histórias relacionadas: [US-002](../../historias/backlog/US-002-editar-tabela-decisao-rascunho.md), [US-003](../../historias/backlog/US-003-simular-regras-sandbox-portal.md), [US-004](../../historias/backlog/US-004-publicar-versao-regras-e-distribuir.md), [US-005](../../historias/backlog/US-005-executar-motor-isolado-avaliacao-rest.md), [US-006](../../historias/backlog/US-006-heartbeat-topologia-instancias-portal.md)
+- Histórias relacionadas: [US-001](../../historias/em-desenvolvimento/US-001-cadastrar-motor-decisao.md), [US-002](../../historias/backlog/US-002-editar-tabela-decisao-rascunho.md), [US-003](../../historias/backlog/US-003-simular-regras-sandbox-portal.md), [US-004](../../historias/backlog/US-004-publicar-versao-regras-e-distribuir.md), [US-005](../../historias/backlog/US-005-executar-motor-isolado-avaliacao-rest.md), [US-006](../../historias/backlog/US-006-heartbeat-topologia-instancias-portal.md)
 - Infraestrutura local: [docker-compose.yml](../../../../infra/local/docker-compose.yml)
 - Padrões globais: [guia-asyncapi-kafka.md](../../../../vault/02-arquitetura/contratos/guia-asyncapi-kafka.md), [padroes-arquitetura.md](../../../../vault/02-arquitetura/padroes-arquitetura.md)

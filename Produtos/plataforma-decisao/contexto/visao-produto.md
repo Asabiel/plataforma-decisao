@@ -50,6 +50,9 @@ tags: [produto, visao, escopo, plataforma-decisao, motor-regras]
 
 ### Explicitamente Fora de Escopo Neste Momento (Evoluções Futuras)
 - **Execução Assíncrona via Kafka (`input.v1` -> `evaluated.v1`):** prevista para etapa seguinte, aproveitando a mesma engine de avaliação.
+- **Trilha persistida/assíncrona de auditoria de avaliações em produção (`evaluated.v1`):** o runtime retorna a decisão síncrona e emite logs estruturados/métricas sem publicar eventos individuais de cada avaliação neste MVP.
+- **Autenticação e controle de acesso (RBAC) entre personas (`PER-01`, `PER-02`, `PER-03`):** o MVP opera em rede interna confiável com header opcional `X-Actor-Id` para rastreabilidade de autoria.
+- **Arquivamento/desativação lógica (`ACTIVE`/`ARCHIVED`) e exclusão de motores:** neste MVP os motores cadastrados permanecem ativos continuamente.
 - **Suporte a formatos CEL e scripts Python (sandboxed):** arquitetura preparada via interface polimórfica de avaliador, implementação em etapa futura.
 - **Gateway / Reverse Proxy central de roteamento** para chamadores que não queiram endereçar o container do motor diretamente.
 - **Rollback com 1 clique** e **Shadow Testing** em tráfego real.

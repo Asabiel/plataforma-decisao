@@ -4,7 +4,7 @@ epico: EP-002
 titulo: "Executar motor isolado configurável com avaliação síncrona REST e hot-reload"
 status: backlog
 prioridade: alta
-regras_negocio: [RN-004, RN-005, RN-007, RN-008, RN-009]
+regras_negocio: [RN-004, RN-005, RN-007, RN-008, RN-009, RN-012]
 adrs: [ADR-0001, ADR-0002]
 atualizado_em: 2026-11-20
 tags: [historia, execution-plane, runtime-isolado, rest, hot-reload]
@@ -33,6 +33,7 @@ Este é o coração do **Execution Plane**: um runtime template configurável (p
 - `RN-007`: Cada container carrega e aplica exclusivamente snapshots do seu próprio `ENGINE_KEY`.
 - `RN-008`: Autonomia total em memória caso o Control Plane esteja indisponível após carga inicial.
 - `RN-009`: Retorno explícito com `matched = false` e saída padrão quando nenhuma regra casar.
+- `RN-012`: Validação de entrada e avaliação numérica exata (`BigDecimal`) compatíveis com `FieldType`.
 
 ### 1.4 Critérios de Aceite de Negócio
 - `CA-01`: Ao iniciar, o container busca o último snapshot `PUBLISHED` referente ao seu `ENGINE_KEY` e o mantém em memória; caso ainda não exista versão publicada, sobe saudável indicando que não há versão ativa.

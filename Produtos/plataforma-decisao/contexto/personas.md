@@ -36,6 +36,8 @@ tags: [produto, personas, usuarios, plataforma-decisao]
 
 ## Matriz Resumo de Perfis
 
+> **Nota de Escopo do MVP:** conforme registrado em [visao-produto.md](./visao-produto.md), autenticação e controle de acesso (RBAC) entre perfis estão fora do escopo inicial; o MVP opera em rede interna confiável utilizando o cabeçalho opcional `X-Actor-Id` para registrar autoria em edições e publicações.
+
 | ID | Papel | Canal Principal | Ações Críticas |
 | :--- | :--- | :--- | :--- |
 | `PER-01` | Analista de Regras de Negócio | Portal Web (Angular) | Criar/editar tabela de decisão, simular, publicar versão |

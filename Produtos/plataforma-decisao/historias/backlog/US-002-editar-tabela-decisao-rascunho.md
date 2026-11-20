@@ -4,7 +4,7 @@ epico: EP-001
 titulo: "Criar e editar tabela de decisão em rascunho com condições JSON e Hit Policy"
 status: backlog
 prioridade: alta
-regras_negocio: [RN-003, RN-004, RN-005]
+regras_negocio: [RN-003, RN-004, RN-005, RN-011, RN-012]
 adrs: [ADR-0001, ADR-0002]
 atualizado_em: 2026-11-20
 tags: [historia, control-plane, tabela-decisao, dmn]
@@ -29,8 +29,10 @@ Com o motor cadastrado, o Analista de Regras precisa de uma interface e estrutur
 ### 1.3 Regras de Negócio Vinculadas
 *(Registradas em [regras-negocio.md](../../contexto/regras-negocio.md))*
 - `RN-003`: Toda versão em edição (`DRAFT`) pertence a um único motor e deve referenciar apenas campos declarados no contrato daquele motor.
-- `RN-004`: Todas as condições dentro de uma mesma linha são combinadas com `AND`; linha sem condições atua como regra padrão (*fallback*).
-- `RN-005`: Múltiplas linhas satisfeitas são resolvidas conforme a *Hit Policy* (`FIRST` ou `PRIORITY`).
+- `RN-004`: Todas as condições dentro de uma mesma linha são combinadas com `AND`, campo opcional ausente -> `false`, linha fallback única e ao menos 1 saída válida por linha.
+- `RN-005`: Múltiplas linhas satisfeitas são resolvidas conforme a *Hit Policy* (`FIRST` ou `PRIORITY` com desempate por menor `order`), ignorando linhas desabilitadas.
+- `RN-011`: Alterações incompatíveis no contrato do motor (remoção ou mudança de tipo de campo usado no `DRAFT`) são bloqueadas com conflito (`409` / `RN-011`).
+- `RN-012`: Operadores e valores das condições devem ser estritamente compatíveis com o `FieldType` do campo.
 
 ### 1.4 Critérios de Aceite de Negócio
 - `CA-01`: O analista consegue selecionar um motor cadastrado e criar/editar seu rascunho (`DRAFT`) escolhendo a `hitPolicy` (`FIRST` ou `PRIORITY`) e uma saída padrão caso nenhuma regra case.
@@ -71,7 +73,7 @@ Com o motor cadastrado, o Analista de Regras precisa de uma interface e estrutur
   - `domain/exception`: `RuleDraftNotFoundException` (`DRAFT_NOT_FOUND`), `RuleDraftConcurrencyException` (`OPTIMISTIC_LOCK_CONFLICT`).
   - `domain/port/in`: `GetRuleDraftUseCase`, `SaveRuleDraftUseCase`.
   - `domain/port/out`: `RuleDraftRepositoryPort`, `EngineLookupPort` (consulta `EngineRepositoryPort` do contexto `engine` para obter o `EngineContract` atual).
-  - **Integração defensiva com `US-001`:** preparar a porta `DraftContractCompatibilityPort` no contexto `engine` (chamada em `EngineManagementService.update`) para lidar com alteração de contrato quando houver `DRAFT` existente. *(Lacuna de negócio a confirmar na Fase 3: bloquear edição incompatível com `409` ou permitir e sinalizar erro `RN-003` no rascunho.)*
+  - **Integração com `US-001` (`RN-011`):** implementar `DraftEngineContractCompatibilityAdapter` (`@Component`) para a porta `EngineContractCompatibilityPort` introduzida na `US-001`, substituindo o adaptador padrão *no-op* e lançando `IncompatibleContractChangeException` (`409` / `RN-011`) caso uma edição de contrato remova ou altere o tipo de qualquer campo referenciado no `DRAFT` ativo.
   - `application/service`: `RuleDraftManagementService`.
   - `adapter/in/web`: `RuleDraftController`, DTOs `record`, `RuleDraftWebMapper` e extensão do `GlobalExceptionHandler` para `RuleDraftNotFoundException`, `RuleDraftConcurrencyException` e `InvalidRuleDefinitionException`.
   - `adapter/out/persistence`: `RuleDraftDocument`, `SpringDataRuleDraftRepository`, `RuleDraftPersistenceMapper`, `MongoRuleDraftRepositoryAdapter`.

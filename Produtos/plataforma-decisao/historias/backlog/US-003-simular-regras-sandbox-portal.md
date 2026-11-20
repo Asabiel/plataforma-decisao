@@ -4,7 +4,7 @@ epico: EP-001
 titulo: "Simular execução de regras no Sandbox do portal antes de publicar"
 status: backlog
 prioridade: alta
-regras_negocio: [RN-004, RN-005, RN-009]
+regras_negocio: [RN-004, RN-005, RN-009, RN-012]
 adrs: [ADR-0001, ADR-0002]
 atualizado_em: 2026-11-20
 tags: [historia, control-plane, sandbox, simulacao]
@@ -28,18 +28,19 @@ Alterar regras sem testá-las gera alto risco de erro em produção. O Sandbox p
 
 ### 1.3 Regras de Negócio Vinculadas
 *(Registradas em [regras-negocio.md](../../contexto/regras-negocio.md))*
-- `RN-004`: Avaliação `AND` intralinha e suporte a fallback.
-- `RN-005`: Resolução por *Hit Policy* (`FIRST` ou `PRIORITY`).
+- `RN-004`: Avaliação `AND` intralinha, campo opcional ausente -> `false` e suporte a fallback único.
+- `RN-005`: Resolução por *Hit Policy* (`FIRST` ou `PRIORITY`, desempate por menor `order`) ignorando linhas desabilitadas.
 - `RN-009`: Quando nenhuma linha casa e não há fallback, retornar `matched = false` e saída padrão sem erro.
+- `RN-012`: Operadores e comparação numérica exata (`BigDecimal`) compatíveis com `FieldType`.
 
 ### 1.4 Critérios de Aceite de Negócio
 - `CA-01`: Na tela do motor no Portal, o analista informa valores para os campos de entrada (via formulário dinâmico ou editor JSON) e aciona "Simular".
 - `CA-02`: O Portal retorna o resultado da decisão (`output`), se houve match (`matched: true/false`), o ID/descrição da linha vencedora e quais linhas foram avaliadas.
-- `CA-03`: A simulação no Sandbox não gera registros de auditoria de produção nem altera nenhuma versão ativa nos containers isolados.
+- `CA-03`: A simulação no Sandbox é *read-only* e não gera efeitos colaterais em produção (não altera versões ativas nos containers isolados, não grava coleções e não publica eventos Kafka).
 
 ### 1.5 Escopo, Fora de Escopo e Dependências
 - **Inclui:** Núcleo de avaliação de Tabela de Decisão em domínio puro + endpoint de simulação no Control Plane + painel Sandbox no Angular.
-- **Não inclui (fora de escopo desta fatia):** Execução em lote (batch CSV) e testes automatizados salvos no portal.
+- **Não inclui (fora de escopo desta fatia):** Execução em lote (batch CSV), testes automatizados salvos no portal e trilha persistida de auditoria em produção (fora de escopo do MVP conforme [visao-produto.md](../../contexto/visao-produto.md)).
 - **Dependências:** `US-002` (rascunho de tabela de decisão).
 
 ---
