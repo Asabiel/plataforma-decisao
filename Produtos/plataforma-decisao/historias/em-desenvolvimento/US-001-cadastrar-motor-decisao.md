@@ -2,7 +2,7 @@
 id: US-001
 epico: EP-001
 titulo: "Cadastrar motor de decisão e definir contrato de entrada e saída"
-status: backlog
+status: em-desenvolvimento
 prioridade: alta
 regras_negocio: [RN-001, RN-002]
 adrs: [ADR-0001]
@@ -225,7 +225,147 @@ Para que o Portal Único consiga governar múltiplos domínios isolados (como `e
 ---
 
 ## Camada 3 — Qualidade e Casos de Teste BDD (`garantir-qualidade`)
-*(Pendente — acionar skill `garantir-qualidade` Modo 1 após refinamento técnico)*
+
+*(Nota: cenários de resiliência/idempotência Kafka e DLT são N/A nesta história, pois a mensageria inicia na `US-004`.)*
+
+### 3.1 Cenários BDD (Gherkin)
+```gherkin
+Funcionalidade: Cadastro, listagem e atualização de motor de decisão e seu contrato
+
+  Contexto:
+    Dado que o Portal Único da Plataforma Interna de Decisão está operacional
+
+  Cenário: CT-01 - Cadastrar motor de decisão com contrato completo válido (RN-001, RN-002)
+    Dado que não existe motor cadastrado com a chave "elegibilidade-credito"
+    Quando o usuário solicita o cadastro do motor "elegibilidade-credito" com nome "Elegibilidade de Crédito"
+      E informa campos de entrada dos tipos NUMBER, STRING, BOOLEAN e LIST
+      E informa ao menos 1 campo de saída válido
+    Então o cadastro é aceito com status de criação (201) e referência de localização para "elegibilidade-credito"
+    E o motor retorna sem versão publicada (latestPublishedVersion nulo) e versão inicial de controle 0
+
+  Cenário: CT-02 - Listar motores cadastrados com contagem de contrato e status sem publicação
+    Dado que existem motores cadastrados, incluindo "elegibilidade-credito" sem publicação e "alerta-fraude" já publicado na versão 2
+    Quando o usuário consulta a listagem paginada de motores
+    Então o Portal exibe "elegibilidade-credito" com a quantidade de campos de entrada e saída e status "Sem versão publicada"
+    E exibe "alerta-fraude" com indicação de versão publicada "v2"
+
+  Cenário: CT-03 - Consultar detalhes e editar metadados e contrato mantendo engineKey imutável
+    Dado que existe o motor "elegibilidade-credito" na versão de controle 0
+    Quando o usuário consulta os detalhes do motor "elegibilidade-credito"
+      E atualiza seu nome e seus campos de contrato mantendo a versão de controle 0
+    Então a atualização é confirmada (200) preservando "elegibilidade-credito" como engineKey imutável
+    E a versão de controle otimista passa a ser 1
+
+  Esquema do Cenário: CT-04 - Recusar cadastro com engineKey fora do padrão kebab-case ou limites de tamanho (RN-001)
+    Quando o usuário tenta cadastrar um motor com engineKey "<engineKeyInvalido>" e contrato mínimo válido
+    Então a solicitação deve ser recusada (422) com código "RN-001"
+    E nenhum motor deve ser persistido para "<engineKeyInvalido>"
+
+    Exemplos:
+      | engineKeyInvalido                                                 |
+      | ab                                                                |
+      | a1234567890123456789012345678901234567890123456789012345678901234 |
+      | Elegibilidade-Credito                                             |
+      | alerta_fraude                                                     |
+      | -motor                                                            |
+      | motor-                                                            |
+      | motor--duplo                                                      |
+      | motor fraude                                                      |
+
+  Esquema do Cenário: CT-05 - Aceitar engineKey exatamente nos limites válidos de tamanho e formato (RN-001)
+    Quando o usuário cadastra um motor com engineKey "<engineKeyValido>" e contrato mínimo válido
+    Então o cadastro deve ser aceito (201)
+
+    Exemplos:
+      | engineKeyValido                                                  |
+      | abc                                                              |
+      | a1-b2                                                            |
+      | a123456789012345678901234567890123456789012345678901234567890123 |
+
+  Cenário: CT-06 - Recusar cadastro com engineKey duplicado (RN-001)
+    Dado que já existe um motor cadastrado com engineKey "elegibilidade-credito"
+    Quando o usuário tenta cadastrar outro motor com o mesmo engineKey "elegibilidade-credito"
+    Então a solicitação deve ser recusada com conflito (409) informando código "RN-001"
+    E os dados do motor original "elegibilidade-credito" permanecem inalterados
+
+  Esquema do Cenário: CT-07 - Recusar contrato sem mínimo obrigatório ou acima do limite máximo (RN-002)
+    Quando o usuário solicita "<operacao>" de motor com <qtdEntradas> campos de entrada e <qtdSaidas> campos de saída
+    Então a solicitação deve ser recusada (422) informando código "RN-002"
+
+    Exemplos:
+      | operacao   | qtdEntradas | qtdSaidas |
+      | criação    | 0           | 1         |
+      | criação    | 1           | 0         |
+      | atualização| 0           | 1         |
+      | atualização| 1           | 0         |
+      | criação    | 51          | 1         |
+      | criação    | 1           | 51        |
+
+  Esquema do Cenário: CT-08 - Recusar campos duplicados no contrato ou nomes de campo inválidos
+    Quando o usuário envia um contrato de motor contendo "<situacaoCampo>"
+    Então a solicitação deve ser recusada (<statusHttp>) com código "<codigoErro>"
+
+    Exemplos:
+      | situacaoCampo                                           | statusHttp | codigoErro               |
+      | campos de entrada duplicados "idade" e "Idade"          | 422        | DUPLICATE_CONTRACT_FIELD |
+      | campos de saída duplicados "aprovado" e "APROVADO"      | 422        | DUPLICATE_CONTRACT_FIELD |
+      | campo de entrada com identificador inválido "1campo"    | 422        | INVALID_CONTRACT_FIELD   |
+      | campo de entrada com identificador inválido "campo-x"   | 422        | INVALID_CONTRACT_FIELD   |
+      | campo com FieldType desconhecido                        | 400        | VALIDATION_ERROR         |
+
+  Esquema do Cenário: CT-09 - Tratar recurso inexistente e limites inválidos de paginação
+    Quando o usuário realiza a consulta "<acao>"
+    Então o sistema deve responder com erro (<statusHttp>) e código "<codigoErro>"
+
+    Exemplos:
+      | acao                                            | statusHttp | codigoErro       |
+      | obter detalhes do motor "motor-inexistente"     | 404        | ENGINE_NOT_FOUND |
+      | atualizar o motor "motor-inexistente"           | 404        | ENGINE_NOT_FOUND |
+      | listar motores com page=-1 e size=20            | 400        | VALIDATION_ERROR |
+      | listar motores com page=0 e size=0              | 400        | VALIDATION_ERROR |
+      | listar motores com page=0 e size=101            | 400        | VALIDATION_ERROR |
+
+  Cenário: CT-10 - Impedir sobrescrita concorrente via controle otimista na atualização
+    Dado que o motor "elegibilidade-credito" está na versão de controle 0
+      E o Usuário A atualizou o motor elevando sua versão de controle para 1
+    Quando o Usuário B tenta atualizar "elegibilidade-credito" enviando a versão obsoleta 0
+    Então a solicitação do Usuário B deve ser recusada com conflito (409) e código "OPTIMISTIC_LOCK_CONFLICT"
+    E as alterações do Usuário A permanecem preservadas
+
+  Cenário: CT-11 - Exibir estado vazio e erros ProblemDetail de forma acessível no Portal Angular
+    Dado que ainda não existem motores cadastrados
+    Quando o usuário acessa a tela inicial de motores do Portal
+    Então o Portal exibe o estado vazio com ação para cadastrar o primeiro motor
+    Quando o usuário preenche o formulário e o backend retorna um erro ProblemDetail (409 ou 422)
+    Então o Portal exibe o alerta acessível com a mensagem de erro sem apagar os dados preenchidos no formulário
+
+  Cenário: CT-12 - Editar contrato no Portal mantendo engineKey somente leitura e acessibilidade por teclado
+    Dado que existe o motor "elegibilidade-credito" cadastrado
+    Quando o usuário abre a tela de edição do motor "elegibilidade-credito"
+    Então o campo "engineKey" é apresentado como somente leitura
+    E os campos de entrada e saída possuem rótulos associados e validação acessível permitindo adicionar, remover e salvar via teclado
+```
+
+### 3.2 Matriz de Rastreabilidade
+| Regra (`RN`) | Critério (`CA`) | Caso BDD (`CT`) | Camada de Teste Automatizado |
+| :--- | :--- | :--- | :--- |
+| `RN-001` | `CA-01`, `CA-02` | `CT-01`, `CT-04`, `CT-05`, `CT-06` | Unitário (`EngineKeyTest`, `EngineManagementServiceTest`) + Integração (`EngineRepositoryIT`, `EngineControllerIT`) |
+| `RN-002` | `CA-01`, `CA-04` | `CT-01`, `CT-07`, `CT-08` | Unitário (`EngineContractTest`) + Integração (`EngineControllerIT`) + Unitário Angular (`ContractFieldsEditor`) |
+| `—` | `CA-03` | `CT-02`, `CT-09`, `CT-11` | Unitário + Integração (`EngineControllerIT`) + Vitest (`EngineListPage`, `EnginesStore`) + E2E (`Playwright`) |
+| `—` | `CA-04` | `CT-03`, `CT-09`, `CT-10`, `CT-12` | Unitário (`DecisionEngineTest`, `EngineManagementServiceTest`) + Integração (`EngineControllerIT`) + Vitest + E2E |
+
+### 3.3 Alvos de Qualidade e Mutação
+- **Testes Unitários Backend (JUnit 6 + AssertJ + Mockito):** invariantes de `EngineKey`, `EngineContract`, `DecisionEngine` e orquestração em `EngineManagementService` cobrindo fronteiras exatas (3 e 64 chars em `engineKey`; 1 e 50 campos em `EngineContract`; duplicidade *case-insensitive*).
+- **Mutação Backend (PITest `1.30+`):** `>= 80%` (meta recomendada `>= 85%`) sobre `com.plataformadecisao.core.*` e `com.plataformadecisao.controlplane.engine.{domain,application}.*`.
+- **Integração Backend (Testcontainers `MongoDBContainer("mongo:8")` + `@ServiceConnection`):** `*IT.java` validando índice único `idx_engines_engine_key_unique`, `@Version`, paginação/busca, serialização Jackson 3 (`Instant` UTC, enums) e respostas `ProblemDetail` RFC 9457.
+- **Testes Unitários & Mutação Frontend (Vitest + StrykerJS):** specs para `EnginesStore`, `EnginesApiService`, `ContractFieldsEditorComponent`, `EngineListPageComponent` e `EngineFormPageComponent`, com StrykerJS `>= 75%` (meta recomendada `>= 80%`).
+- **E2E (Playwright):** jornada principal (`CT-01` -> `CT-02` -> `CT-03`) e exibição acessível de erro `ProblemDetail` (`CT-11`).
+
+### 3.4 Validação do Gate DoR (Checklist Aprovada em 2026-11-20)
+- [x] **Camada 1 (Negócio):** narrativa clara, valor definido, critérios `CA-01`..`CA-04` objetivos e `RN-001`, `RN-002` registradas em [regras-negocio.md](../../contexto/regras-negocio.md).
+- [x] **Camada 2 (Técnica):** arquitetura multi-módulo ([ADR-0001](../../contexto/adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md)), contratos REST/OpenAPI, modelagem/índices MongoDB, impactos Angular, RNFs e tarefas técnicas (`T1`..`T6`) completos.
+- [x] **Camada 3 (BDD):** cenários `CT-01`..`CT-12` cobrindo feliz, regras, limites, erros/concorrência e UX/acessibilidade com matriz de rastreabilidade preenchida.
+- [x] **Fatiamento Vertical:** história independente (`US-001`) pronta para avançar para `historias/refinadas/`.
 
 ---
 
