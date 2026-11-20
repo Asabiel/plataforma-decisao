@@ -23,24 +23,45 @@ describe('HTTP Interceptors', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     controller.verify();
   });
 
-  it('deve gerar e enviar X-Correlation-Id quando ausente', () => {
+  it('deve gerar e enviar X-Correlation-Id via crypto.randomUUID quando disponível', () => {
+    const spy = vi
+      .spyOn(globalThis.crypto, 'randomUUID')
+      .mockReturnValue('11111111-1111-4111-8111-111111111111');
+
     http.get('/api/v1/engines').subscribe();
 
     const req = controller.expectOne('/api/v1/engines');
-    const header = req.request.headers.get(CORRELATION_ID_HEADER);
-    expect(header).toBeTruthy();
-    expect(header?.length).toBeGreaterThan(8);
+    const header = req.request.headers.get('X-Correlation-Id');
+    expect(CORRELATION_ID_HEADER).toBe('X-Correlation-Id');
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(header).toBe('11111111-1111-4111-8111-111111111111');
+    req.flush({});
+  });
+
+  it('deve gerar fallback corr-... quando crypto.randomUUID não estiver disponível', () => {
+    vi.stubGlobal('crypto', undefined);
+    vi.spyOn(Math, 'random').mockReturnValue(0.1234567890123456);
+
+    http.get('/api/v1/engines').subscribe();
+
+    const req = controller.expectOne('/api/v1/engines');
+    const header = req.request.headers.get('X-Correlation-Id') ?? '';
+    expect(header).toMatch(/^corr-[a-z0-9]+-[a-z0-9]{1,8}$/);
+    const randomPart = header.split('-')[2];
+    expect(randomPart.length).toBeLessThanOrEqual(8);
     req.flush({});
   });
 
   it('deve preservar X-Correlation-Id já informado na requisição', () => {
-    http.get('/api/v1/engines', { headers: { [CORRELATION_ID_HEADER]: 'trace-fixo-1' } }).subscribe();
+    http.get('/api/v1/engines', { headers: { 'X-Correlation-Id': 'trace-fixo-1' } }).subscribe();
 
     const req = controller.expectOne('/api/v1/engines');
-    expect(req.request.headers.get(CORRELATION_ID_HEADER)).toBe('trace-fixo-1');
+    expect(req.request.headers.get('X-Correlation-Id')).toBe('trace-fixo-1');
     req.flush({});
   });
 

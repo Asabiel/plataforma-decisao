@@ -48,6 +48,26 @@ describe('EnginesApiService', () => {
     expect(result).toEqual(mockPage);
   });
 
+  it('deve usar parâmetros padrão e omitir search quando ausente ou apenas espaços', () => {
+    service.list().subscribe();
+    const defaultReq = controller.expectOne(
+      (r) =>
+        r.url === '/api/v1/engines' &&
+        r.params.get('page') === '0' &&
+        r.params.get('size') === '20' &&
+        r.params.get('sort') === 'createdAt,desc' &&
+        !r.params.has('search')
+    );
+    expect(defaultReq.request.method).toBe('GET');
+    defaultReq.flush({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
+
+    service.list({ search: '   ' }).subscribe();
+    const blankSearchReq = controller.expectOne(
+      (r) => r.url === '/api/v1/engines' && !r.params.has('search')
+    );
+    blankSearchReq.flush({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
+  });
+
   it('deve consultar por engineKey, cadastrar e atualizar motor via REST', () => {
     const sampleResponse: EngineResponse = {
       id: 'id-1',

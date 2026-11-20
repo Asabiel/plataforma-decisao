@@ -20,6 +20,20 @@ describe('ProblemDetailAlertComponent', () => {
     expect(element.querySelector('[role="alert"]')).toBeNull();
   });
 
+  it('CT-11: não deve exibir botão de fechar quando dismissible usar padrão false', async () => {
+    const fixture = TestBed.createComponent(ProblemDetailAlertComponent);
+    fixture.componentRef.setInput('problem', {
+      title: 'Erro',
+      status: 400,
+      detail: 'Dados inválidos.',
+    });
+    await fixture.whenStable();
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('[role="alert"]')).not.toBeNull();
+    expect(element.querySelector('button')).toBeNull();
+  });
+
   it('CT-11: deve exibir título, código, detalhe, violações e emitir dismiss', async () => {
     const problem: ProblemDetail = {
       title: 'Conflito de cadastro de motor',

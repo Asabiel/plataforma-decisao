@@ -1,0 +1,224 @@
+import { Page } from '@playwright/test';
+
+interface MockInputField {
+  readonly name: string;
+  readonly type: string;
+  readonly required: boolean;
+  readonly description: string | null;
+}
+
+interface MockOutputField {
+  readonly name: string;
+  readonly type: string;
+  readonly description: string | null;
+}
+
+interface MockEngineRecord {
+  id: string;
+  engineKey: string;
+  name: string;
+  description: string | null;
+  inputFields: readonly MockInputField[];
+  outputFields: readonly MockOutputField[];
+  latestPublishedVersion: number | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface CreateOrUpdateBody {
+  readonly engineKey?: string;
+  readonly name: string;
+  readonly description: string | null;
+  readonly inputFields: readonly MockInputField[];
+  readonly outputFields: readonly MockOutputField[];
+  readonly version?: number;
+}
+
+export async function installEnginesApiMock(
+  page: Page,
+  initialEngines: readonly MockEngineRecord[] = []
+): Promise<void> {
+  if (process.env['E2E_LIVE_BACKEND'] === 'true') {
+    return;
+  }
+
+  const store = new Map<string, MockEngineRecord>(
+    initialEngines.map((engine) => [engine.engineKey, engine])
+  );
+
+  await page.route('**/api/v1/engines**', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const pathname = url.pathname;
+    const method = request.method();
+
+    if (pathname === '/api/v1/engines' && method === 'GET') {
+      const search = (url.searchParams.get('search') ?? '').trim().toLowerCase();
+      const sort = url.searchParams.get('sort') ?? 'createdAt,desc';
+      const pageIdx = Number.parseInt(url.searchParams.get('page') ?? '0', 10) || 0;
+      const size = Number.parseInt(url.searchParams.get('size') ?? '20', 10) || 20;
+
+      let records = Array.from(store.values());
+      if (search.length > 0) {
+        records = records.filter(
+          (item) =>
+            item.engineKey.toLowerCase().includes(search) ||
+            item.name.toLowerCase().includes(search)
+        );
+      }
+
+      if (sort === 'name,asc') {
+        records.sort((a, b) => a.name.localeCompare(b.name));
+      } else if (sort === 'engineKey,asc') {
+        records.sort((a, b) => a.engineKey.localeCompare(b.engineKey));
+      } else {
+        records.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      }
+
+      const totalElements = records.length;
+      const totalPages = totalElements === 0 ? 0 : Math.ceil(totalElements / size);
+      const sliced = records.slice(pageIdx * size, pageIdx * size + size).map((item) => ({
+        id: item.id,
+        engineKey: item.engineKey,
+        name: item.name,
+        description: item.description,
+        inputFieldCount: item.inputFields.length,
+        outputFieldCount: item.outputFields.length,
+        latestPublishedVersion: item.latestPublishedVersion,
+        version: item.version,
+        createdAt: item.createdAt,
+        updatedAt: item.updatedAt,
+      }));
+
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          items: sliced,
+          page: pageIdx,
+          size,
+          totalElements,
+          totalPages,
+        }),
+      });
+      return;
+    }
+
+    if (pathname === '/api/v1/engines' && method === 'POST') {
+      const body = request.postDataJSON() as CreateOrUpdateBody;
+      const key = (body.engineKey ?? '').trim();
+
+      if (store.has(key)) {
+        await route.fulfill({
+          status: 409,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({
+            type: 'https://api.plataforma-decisao.local/errors/conflict',
+            title: 'Conflito de cadastro de motor',
+            status: 409,
+            detail: `Já existe um motor cadastrado com o engineKey '${key}'.`,
+            instance: '/api/v1/engines',
+            code: 'RN-001',
+            correlationId: 'e2e-corr-rn001',
+            errors: [{ field: 'engineKey', message: 'engineKey já cadastrado.' }],
+          }),
+        });
+        return;
+      }
+
+      const now = new Date().toISOString();
+      const created: MockEngineRecord = {
+        id: `eng-${store.size + 1}`,
+        engineKey: key,
+        name: body.name,
+        description: body.description,
+        inputFields: body.inputFields,
+        outputFields: body.outputFields,
+        latestPublishedVersion: null,
+        version: 0,
+        createdAt: now,
+        updatedAt: now,
+      };
+      store.set(key, created);
+
+      await route.fulfill({
+        status: 201,
+        headers: { Location: `/api/v1/engines/${encodeURIComponent(key)}` },
+        contentType: 'application/json',
+        body: JSON.stringify(created),
+      });
+      return;
+    }
+
+    const prefix = '/api/v1/engines/';
+    if (pathname.startsWith(prefix)) {
+      const key = decodeURIComponent(pathname.slice(prefix.length));
+      const existing = store.get(key);
+
+      if (!existing) {
+        await route.fulfill({
+          status: 404,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({
+            type: 'https://api.plataforma-decisao.local/errors/not-found',
+            title: 'Motor não encontrado',
+            status: 404,
+            detail: `Motor '${key}' não encontrado.`,
+            instance: pathname,
+            code: 'ENGINE_NOT_FOUND',
+          }),
+        });
+        return;
+      }
+
+      if (method === 'GET') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(existing),
+        });
+        return;
+      }
+
+      if (method === 'PUT') {
+        const body = request.postDataJSON() as CreateOrUpdateBody;
+        if (body.version !== existing.version) {
+          await route.fulfill({
+            status: 409,
+            contentType: 'application/problem+json',
+            body: JSON.stringify({
+              type: 'https://api.plataforma-decisao.local/errors/conflict',
+              title: 'Conflito de concorrência otimista',
+              status: 409,
+              detail: 'O motor foi atualizado por outro usuário.',
+              instance: pathname,
+              code: 'OPTIMISTIC_LOCK_CONFLICT',
+            }),
+          });
+          return;
+        }
+
+        const updated: MockEngineRecord = {
+          ...existing,
+          name: body.name,
+          description: body.description,
+          inputFields: body.inputFields,
+          outputFields: body.outputFields,
+          version: existing.version + 1,
+          updatedAt: new Date().toISOString(),
+        };
+        store.set(key, updated);
+
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(updated),
+        });
+        return;
+      }
+    }
+
+    await route.continue();
+  });
+}

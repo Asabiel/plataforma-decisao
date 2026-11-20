@@ -4,7 +4,7 @@
   "testRunner": "vitest",
   "coverageAnalysis": "perTest",
   "checkers": ["typescript"],
-  "tsconfigFile": "tsconfig.spec.json",
+  "tsconfigFile": "tsconfig.json",
   "mutate": [
     "src/app/**/*.ts",
     "!src/app/**/*.spec.ts",
@@ -12,8 +12,18 @@
     "!src/app/app.config.ts"
   ],
   "vitest": {
+    "configFile": "vitest.config.ts",
     "related": true
   },
+  "ignorePatterns": [
+    "e2e",
+    "dist",
+    "playwright-report",
+    "test-results",
+    "reports",
+    ".stryker-tmp",
+    ".angular"
+  ],
   "reporters": ["progress", "clear-text", "html"],
   "thresholds": {
     "high": 85,

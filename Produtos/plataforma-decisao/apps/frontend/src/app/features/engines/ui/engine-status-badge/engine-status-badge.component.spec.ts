@@ -17,6 +17,7 @@ describe('EngineStatusBadgeComponent', () => {
 
     const badge = (fixture.nativeElement as HTMLElement).querySelector('.badge');
     expect(badge?.textContent?.trim()).toBe('Sem versão publicada');
+    expect(badge?.getAttribute('aria-label')).toBe('Status: Sem versão publicada');
     expect(badge?.classList.contains('badge--draft')).toBe(true);
   });
 
@@ -27,6 +28,7 @@ describe('EngineStatusBadgeComponent', () => {
 
     const badge = (fixture.nativeElement as HTMLElement).querySelector('.badge');
     expect(badge?.textContent?.trim()).toBe('v2');
+    expect(badge?.getAttribute('aria-label')).toBe('Status: Versão publicada 2');
     expect(badge?.classList.contains('badge--published')).toBe(true);
   });
 });
