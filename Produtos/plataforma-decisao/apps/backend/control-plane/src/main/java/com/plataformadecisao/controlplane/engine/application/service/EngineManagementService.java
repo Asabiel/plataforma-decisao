@@ -9,6 +9,7 @@ import com.plataformadecisao.controlplane.engine.domain.port.in.CreateEngineUseC
 import com.plataformadecisao.controlplane.engine.domain.port.in.GetEngineUseCase;
 import com.plataformadecisao.controlplane.engine.domain.port.in.ListEnginesUseCase;
 import com.plataformadecisao.controlplane.engine.domain.port.in.UpdateEngineUseCase;
+import com.plataformadecisao.controlplane.engine.domain.port.out.EngineContractCompatibilityPort;
 import com.plataformadecisao.controlplane.engine.domain.port.out.EngineRepositoryPort;
 import com.plataformadecisao.core.engine.EngineKey;
 import java.time.Clock;
@@ -25,15 +26,21 @@ public class EngineManagementService implements
     UpdateEngineUseCase {
 
     private final EngineRepositoryPort repositoryPort;
+    private final EngineContractCompatibilityPort contractCompatibilityPort;
     private final Clock clock;
     private final Supplier<String> idGenerator;
 
     public EngineManagementService(
         EngineRepositoryPort repositoryPort,
+        EngineContractCompatibilityPort contractCompatibilityPort,
         Clock clock,
         Supplier<String> idGenerator
     ) {
         this.repositoryPort = Objects.requireNonNull(repositoryPort, "repositoryPort é obrigatório.");
+        this.contractCompatibilityPort = Objects.requireNonNull(
+            contractCompatibilityPort,
+            "contractCompatibilityPort é obrigatório."
+        );
         this.clock = Objects.requireNonNull(clock, "clock é obrigatório.");
         this.idGenerator = Objects.requireNonNull(idGenerator, "idGenerator é obrigatório.");
     }
@@ -86,6 +93,11 @@ public class EngineManagementService implements
             command.contract(),
             command.expectedVersion(),
             clock.instant()
+        );
+        contractCompatibilityPort.ensureCompatibleWithActiveDraft(
+            current.engineKey(),
+            current.contract(),
+            updated.contract()
         );
         return repositoryPort.save(updated);
     }

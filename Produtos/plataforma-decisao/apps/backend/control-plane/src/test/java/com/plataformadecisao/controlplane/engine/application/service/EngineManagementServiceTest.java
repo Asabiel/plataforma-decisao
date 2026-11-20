@@ -10,20 +10,25 @@ import static com.plataformadecisao.controlplane.engine.EngineFixtures.persisted
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.plataformadecisao.controlplane.engine.domain.exception.EngineAlreadyExistsException;
 import com.plataformadecisao.controlplane.engine.domain.exception.EngineConcurrencyException;
 import com.plataformadecisao.controlplane.engine.domain.exception.EngineNotFoundException;
+import com.plataformadecisao.controlplane.engine.domain.exception.IncompatibleContractChangeException;
+import com.plataformadecisao.controlplane.engine.domain.exception.IncompatibleContractChangeException.Violation;
 import com.plataformadecisao.controlplane.engine.domain.exception.InvalidEngineMetadataException;
 import com.plataformadecisao.controlplane.engine.domain.model.DecisionEngine;
 import com.plataformadecisao.controlplane.engine.domain.model.EnginePage;
 import com.plataformadecisao.controlplane.engine.domain.port.in.CreateEngineUseCase.CreateEngineCommand;
 import com.plataformadecisao.controlplane.engine.domain.port.in.ListEnginesUseCase.ListEnginesQuery;
 import com.plataformadecisao.controlplane.engine.domain.port.in.UpdateEngineUseCase.UpdateEngineCommand;
+import com.plataformadecisao.controlplane.engine.domain.port.out.EngineContractCompatibilityPort;
 import com.plataformadecisao.controlplane.engine.domain.port.out.EngineRepositoryPort;
 import com.plataformadecisao.core.engine.EngineKey;
 import java.time.Clock;
@@ -42,12 +47,19 @@ class EngineManagementServiceTest {
     private static final EngineKey KEY = new EngineKey(ENGINE_KEY);
 
     private EngineRepositoryPort repository;
+    private EngineContractCompatibilityPort contractCompatibilityPort;
     private EngineManagementService service;
 
     @BeforeEach
     void setUp() {
         repository = mock(EngineRepositoryPort.class);
-        service = new EngineManagementService(repository, Clock.fixed(CREATED_AT, ZoneOffset.UTC), () -> ENGINE_ID);
+        contractCompatibilityPort = mock(EngineContractCompatibilityPort.class);
+        service = new EngineManagementService(
+            repository,
+            contractCompatibilityPort,
+            Clock.fixed(CREATED_AT, ZoneOffset.UTC),
+            () -> ENGINE_ID
+        );
     }
 
     private static void assertMetadataViolation(Throwable thrown, String field) {
@@ -60,11 +72,13 @@ class EngineManagementServiceTest {
         Clock clock = Clock.systemUTC();
         Supplier<String> ids = () -> ENGINE_ID;
 
-        assertThatThrownBy(() -> new EngineManagementService(null, clock, ids))
+        assertThatThrownBy(() -> new EngineManagementService(null, contractCompatibilityPort, clock, ids))
             .isInstanceOf(NullPointerException.class).hasMessageContaining("repositoryPort");
-        assertThatThrownBy(() -> new EngineManagementService(repository, null, ids))
+        assertThatThrownBy(() -> new EngineManagementService(repository, null, clock, ids))
+            .isInstanceOf(NullPointerException.class).hasMessageContaining("contractCompatibilityPort");
+        assertThatThrownBy(() -> new EngineManagementService(repository, contractCompatibilityPort, null, ids))
             .isInstanceOf(NullPointerException.class).hasMessageContaining("clock");
-        assertThatThrownBy(() -> new EngineManagementService(repository, clock, null))
+        assertThatThrownBy(() -> new EngineManagementService(repository, contractCompatibilityPort, clock, null))
             .isInstanceOf(NullPointerException.class).hasMessageContaining("idGenerator");
     }
 
@@ -175,9 +189,10 @@ class EngineManagementServiceTest {
         @DisplayName("CT-03: Deve atualizar motor usando o relógio injetado e preservando identidade")
         void shouldUpdateEngine() {
             EngineManagementService laterService = new EngineManagementService(
-                repository, Clock.fixed(UPDATED_AT, ZoneOffset.UTC), () -> "nao-usado"
+                repository, contractCompatibilityPort, Clock.fixed(UPDATED_AT, ZoneOffset.UTC), () -> "nao-usado"
             );
-            when(repository.findByEngineKey(KEY)).thenReturn(Optional.of(persistedEngine(0L, null)));
+            DecisionEngine current = persistedEngine(0L, null);
+            when(repository.findByEngineKey(KEY)).thenReturn(Optional.of(current));
             DecisionEngine stored = persistedEngine(1L, null);
             when(repository.save(any())).thenReturn(stored);
 
@@ -185,6 +200,7 @@ class EngineManagementServiceTest {
                 new UpdateEngineCommand(KEY, "Elegibilidade PF", "Nova", minimalContract(), 0L)
             );
 
+            verify(contractCompatibilityPort).ensureCompatibleWithActiveDraft(KEY, current.contract(), minimalContract());
             ArgumentCaptor<DecisionEngine> captor = ArgumentCaptor.forClass(DecisionEngine.class);
             verify(repository).save(captor.capture());
             DecisionEngine saved = captor.getValue();
@@ -200,12 +216,35 @@ class EngineManagementServiceTest {
         }
 
         @Test
+        @DisplayName("CT-13: Deve recusar alteração incompatível de contrato quando houver rascunho ativo (RN-011)")
+        void shouldRejectIncompatibleContractChange() {
+            DecisionEngine current = persistedEngine(0L, null);
+            when(repository.findByEngineKey(KEY)).thenReturn(Optional.of(current));
+            doThrow(new IncompatibleContractChangeException(
+                ENGINE_KEY,
+                List.of(new Violation("rendaMensal", "Campo em uso no rascunho ativo."))
+            )).when(contractCompatibilityPort)
+                .ensureCompatibleWithActiveDraft(KEY, current.contract(), minimalContract());
+            UpdateEngineCommand command = new UpdateEngineCommand(KEY, "Motor", null, minimalContract(), 0L);
+
+            assertThatThrownBy(() -> service.update(command))
+                .isInstanceOf(IncompatibleContractChangeException.class)
+                .satisfies(ex -> {
+                    IncompatibleContractChangeException err = (IncompatibleContractChangeException) ex;
+                    assertThat(err.getCode()).isEqualTo("RN-011");
+                    assertThat(err.getViolations()).hasSize(1);
+                });
+            verify(repository, never()).save(any());
+        }
+
+        @Test
         @DisplayName("CT-10: Deve recusar versão obsoleta sem persistir")
         void shouldRejectStaleVersion() {
             when(repository.findByEngineKey(KEY)).thenReturn(Optional.of(persistedEngine(1L, null)));
             UpdateEngineCommand command = new UpdateEngineCommand(KEY, "Motor", null, minimalContract(), 0L);
 
             assertThatThrownBy(() -> service.update(command)).isInstanceOf(EngineConcurrencyException.class);
+            verifyNoInteractions(contractCompatibilityPort);
             verify(repository, never()).save(any());
         }
 

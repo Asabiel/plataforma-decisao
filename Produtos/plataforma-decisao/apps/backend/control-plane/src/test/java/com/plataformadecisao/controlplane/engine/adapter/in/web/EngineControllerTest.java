@@ -22,6 +22,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.plataformadecisao.controlplane.engine.domain.exception.EngineAlreadyExistsException;
 import com.plataformadecisao.controlplane.engine.domain.exception.EngineConcurrencyException;
 import com.plataformadecisao.controlplane.engine.domain.exception.EngineNotFoundException;
+import com.plataformadecisao.controlplane.engine.domain.exception.IncompatibleContractChangeException;
+import com.plataformadecisao.controlplane.engine.domain.exception.IncompatibleContractChangeException.Violation;
 import com.plataformadecisao.controlplane.engine.domain.model.EnginePage;
 import com.plataformadecisao.controlplane.engine.domain.model.EngineSortField;
 import com.plataformadecisao.controlplane.engine.domain.model.SortDirection;
@@ -310,6 +312,21 @@ class EngineControllerTest {
 
         expectProblem(result, 409, "OPTIMISTIC_LOCK_CONFLICT");
         result.andExpect(jsonPath("$.errors[0].field").value("version"));
+    }
+
+    @Test
+    @DisplayName("CT-13: alteração incompatível com rascunho retorna 409 RN-011")
+    void shouldReturnIncompatibleContractConflict() throws Exception {
+        when(updateEngineUseCase.update(any())).thenThrow(new IncompatibleContractChangeException(
+            ENGINE_KEY,
+            List.of(new Violation("rendaMensal", "Campo em uso no rascunho ativo."))
+        ));
+
+        ResultActions result = putJson(ENGINE_KEY, VALID_UPDATE);
+
+        expectProblem(result, 409, "RN-011");
+        result.andExpect(jsonPath("$.errors[0].field").value("rendaMensal"))
+            .andExpect(jsonPath("$.errors[0].message").value("Campo em uso no rascunho ativo."));
     }
 
     @Test

@@ -2,9 +2,11 @@ package com.plataformadecisao.controlplane.engine.config;
 
 import com.plataformadecisao.controlplane.engine.adapter.out.persistence.EnginePersistenceMapper;
 import com.plataformadecisao.controlplane.engine.application.service.EngineManagementService;
+import com.plataformadecisao.controlplane.engine.domain.port.out.EngineContractCompatibilityPort;
 import com.plataformadecisao.controlplane.engine.domain.port.out.EngineRepositoryPort;
 import java.time.Clock;
 import java.util.UUID;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -25,7 +27,23 @@ public class EngineBeanConfig {
     }
 
     @Bean
-    EngineManagementService engineManagementService(EngineRepositoryPort repositoryPort, Clock systemClock) {
-        return new EngineManagementService(repositoryPort, systemClock, () -> UUID.randomUUID().toString());
+    @ConditionalOnMissingBean(EngineContractCompatibilityPort.class)
+    EngineContractCompatibilityPort defaultEngineContractCompatibilityPort() {
+        return (engineKey, currentContract, proposedContract) -> {
+        };
+    }
+
+    @Bean
+    EngineManagementService engineManagementService(
+        EngineRepositoryPort repositoryPort,
+        EngineContractCompatibilityPort contractCompatibilityPort,
+        Clock systemClock
+    ) {
+        return new EngineManagementService(
+            repositoryPort,
+            contractCompatibilityPort,
+            systemClock,
+            () -> UUID.randomUUID().toString()
+        );
     }
 }

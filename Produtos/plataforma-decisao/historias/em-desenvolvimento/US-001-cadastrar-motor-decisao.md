@@ -4,7 +4,7 @@ epico: EP-001
 titulo: "Cadastrar motor de decisão e definir contrato de entrada e saída"
 status: em-desenvolvimento
 prioridade: alta
-regras_negocio: [RN-001, RN-002]
+regras_negocio: [RN-001, RN-002, RN-011]
 adrs: [ADR-0001]
 atualizado_em: 2026-11-20
 tags: [historia, control-plane, motor]
@@ -30,16 +30,17 @@ Para que o Portal Único consiga governar múltiplos domínios isolados (como `e
 *(Registradas em [regras-negocio.md](../../contexto/regras-negocio.md))*
 - `RN-001`: Todo motor deve possuir um `engineKey` único em formato `kebab-case` (letras minúsculas, números e hífen).
 - `RN-002`: Um motor deve declarar ao menos 1 campo de entrada e 1 campo de saída no seu contrato antes de publicar regras.
+- `RN-011`: Alterações no contrato que removam ou mudem o tipo de campo referenciado pelo rascunho (`DRAFT`) ativo são bloqueadas com conflito (`409` / `RN-011`); versões publicadas permanecem isoladas via `contractSnapshot`.
 
 ### 1.4 Critérios de Aceite de Negócio
 - `CA-01`: O usuário consegue criar um motor informando `engineKey`, `nome`, `descrição`, campos de entrada (`nome`, `tipo`: `STRING | NUMBER | BOOLEAN | LIST`, `obrigatório`) e campos de saída (`nome`, `tipo`).
 - `CA-02`: O sistema bloqueia o cadastro se o `engineKey` já existir ou não estiver no formato `kebab-case` (`RN-001`), exibindo mensagem clara ao usuário.
 - `CA-03`: O Portal exibe a listagem dos motores cadastrados com `engineKey`, nome, quantidade de campos do contrato e status da última versão publicada (ou "Sem versão publicada").
-- `CA-04`: É possível visualizar e editar metadados/contrato de um motor já cadastrado enquanto não houver quebra incompatível ou conforme evolução do rascunho.
+- `CA-04`: É possível visualizar e editar metadados/contrato de um motor já cadastrado; alterações incompatíveis que removam ou alterem o tipo de campos usados por um rascunho ativo são bloqueadas (`409` / `RN-011`).
 
 ### 1.5 Escopo, Fora de Escopo e Dependências
 - **Inclui:** Criação, listagem e visualização/edição básica de motores e seus contratos de entrada/saída no Portal (API + UI Angular + persistência MongoDB).
-- **Não inclui (fora de escopo desta fatia):** Edição da tabela de decisão (`US-002`), simulação (`US-003`), publicação (`US-004`) e execução em containers (`US-005`).
+- **Não inclui (fora de escopo desta fatia):** Edição da tabela de decisão (`US-002`), simulação (`US-003`), publicação (`US-004`), execução em containers (`US-005`), arquivamento/exclusão de motores e autenticação/RBAC (fora do escopo do MVP conforme [visao-produto.md](../../contexto/visao-produto.md)).
 - **Dependências:** Nenhuma (primeira história fundacional do produto).
 
 ---
@@ -49,7 +50,7 @@ Para que o Portal Único consiga governar múltiplos domínios isolados (como `e
 ### 2.1 Análise de Impacto Arquitetural
 - **Decisões Arquiteturais / ADRs:** [ADR-0001](../../contexto/adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md) — define o **Reactor Maven Multi-Módulo** em `Produtos/plataforma-decisao/apps/backend/`.
 - **Backend (`Produtos/plataforma-decisao/apps/backend/`):**
-  - **Parent `pom.xml`:** Java 25 LTS (`--release 25`), Spring Boot `4.1.x` (última patch GA no scaffold), Jackson 3 (`tools.jackson.*`), JUnit 6 + Maven Surefire/Failsafe `3.5.x+`, PITest `1.30.0+` (`pitest-junit5-plugin`).
+  - **Parent `pom.xml`:** Java 25 LTS (`--release 25`), Spring Boot `4.2.0`, Jackson 3 (`tools.jackson.*`), JUnit 6 + Maven Surefire/Failsafe `3.5.x+`, PITest `1.30.2` (`pitest-junit5-plugin`).
   - **Módulo `decision-core` (Java 25 puro — zero dependências Spring/Mongo/Kafka):**
     - Pacote `com.plataformadecisao.core.engine`:
       - `EngineKey` (`record`): valida e normaliza (`trim`) formato `kebab-case` `^[a-z0-9]+(?:-[a-z0-9]+)*$`, comprimento `3..64` (`RN-001`).
@@ -58,11 +59,11 @@ Para que o Portal Único consiga governar múltiplos domínios isolados (como `e
       - `OutputFieldDefinition` (`record`): `name`, `type`, `description`.
       - `EngineContract` (`record`): garante `>= 1` campo de entrada e `>= 1` campo de saída (`RN-002`), máximo de `50` campos por lista, nomes no padrão `^[a-zA-Z][a-zA-Z0-9_]{0,63}$` e unicidade *case-insensitive* dentro de `inputFields` e dentro de `outputFields`.
       - Exceções de domínio puras: `InvalidEngineKeyException`, `InvalidEngineContractException`.
-  - **Módulo `control-plane` (Spring Boot 4.1.x `:8080`, Arquitetura Hexagonal no contexto `engine`):**
+  - **Módulo `control-plane` (Spring Boot 4.2.0 `:8080`, Arquitetura Hexagonal no contexto `engine`):**
     - `domain/model`: `DecisionEngine` (`id`, `engineKey` imutável, `name`, `description`, `contract`, `latestPublishedVersion` nullable, `version`, `createdAt`, `updatedAt`, `update(...)`, `hasValidContractForPublication()`), `EnginePage` (`items`, `page`, `size`, `totalElements`, `totalPages`).
-    - `domain/exception`: `EngineAlreadyExistsException`, `EngineNotFoundException`, `EngineConcurrencyException`.
+    - `domain/exception`: `EngineAlreadyExistsException`, `EngineNotFoundException`, `EngineConcurrencyException`, `InvalidEngineMetadataException`, `IncompatibleContractChangeException` (`RN-011`).
     - `domain/port/in`: `CreateEngineUseCase`, `ListEnginesUseCase`, `GetEngineUseCase`, `UpdateEngineUseCase`.
-    - `domain/port/out`: `EngineRepositoryPort` (interface preparada para suportar futuras checagens de compatibilidade quando existirem rascunhos/versões na `US-002`/`US-004`).
+    - `domain/port/out`: `EngineRepositoryPort`, `EngineContractCompatibilityPort` (valida `RN-011` na atualização de contrato; implementação padrão *no-op* via `@ConditionalOnMissingBean` em `EngineBeanConfig`, substituída pelo adaptador real de rascunho na `US-002`).
     - `application/service`: `EngineManagementService`.
     - `adapter/in/web`: `EngineController`, DTOs `record`, `EngineWebMapper`, `GlobalExceptionHandler` (`ProblemDetail` RFC 9457), `CorrelationIdFilter`.
     - `adapter/out/persistence`: `EngineDocument`, `SpringDataEngineRepository`, `EnginePersistenceMapper`, `MongoEngineRepositoryAdapter`.
@@ -82,7 +83,7 @@ Para que o Portal Único consiga governar múltiplos domínios isolados (como `e
 | :--- | :--- | :--- | :--- | :--- |
 | `POST /api/v1/engines` | `CreateEngineRequest` | `201 Created` (`EngineResponse` + header `Location: /api/v1/engines/{engineKey}`) | `400`, `409`, `422` | Não (`engineKey` único) |
 | `GET /api/v1/engines?page=0&size=20&sort=createdAt,desc&search=` | `—` | `200 OK` (`PagedResponse<EngineSummaryResponse>`) | `400` | Sim (leitura) |
-| `GET /api/v1/engines/{engineKey}` | `—` | `200 OK` (`EngineResponse`) | `400`, `404` | Sim (leitura) |
+| `GET /api/v1/engines/{engineKey}` | `—` | `200 OK` (`EngineResponse`) | `400`, `404`, `422` | Sim (leitura) |
 | `PUT /api/v1/engines/{engineKey}` | `UpdateEngineRequest` | `200 OK` (`EngineResponse`) | `400`, `404`, `409`, `422` | Condicional (via `version`) |
 
 #### Exemplo `POST /api/v1/engines` (`CreateEngineRequest`)
@@ -151,10 +152,12 @@ Para que o Portal Único consiga governar múltiplos domínios isolados (como `e
 | `400 Bad Request` | `VALIDATION_ERROR` | JSON malformado, campos obrigatórios nulos/em branco, `page`/`size` fora de faixa ou `FieldType` inválido |
 | `404 Not Found` | `ENGINE_NOT_FOUND` | `engineKey` inexistente em `GET` ou `PUT` |
 | `409 Conflict` | `RN-001` | Tentativa de cadastrar `engineKey` já existente |
+| `409 Conflict` | `RN-011` | Alteração de contrato remove ou muda o tipo de campo referenciado pelo rascunho ativo |
 | `409 Conflict` | `OPTIMISTIC_LOCK_CONFLICT` | `version` enviada no `PUT` diverge da versão persistida |
 | `422 Unprocessable Entity` | `RN-001` | `engineKey` fora do padrão `kebab-case` (`3..64` caracteres) |
 | `422 Unprocessable Entity` | `RN-002` | `inputFields` ou `outputFields` vazio (ou > 50 campos) |
-| `422 Unprocessable Entity` | `DUPLICATE_CONTRACT_FIELD` | Nomes de campos duplicados (*case-insensitive*) ou fora do padrão identificador |
+| `422 Unprocessable Entity` | `DUPLICATE_CONTRACT_FIELD` | Nomes de campos duplicados (*case-insensitive*) em `inputFields` ou `outputFields` |
+| `422 Unprocessable Entity` | `INVALID_CONTRACT_FIELD` | Identificador fora do padrão, tipo nulo, descrição > 255 chars ou elemento nulo no contrato |
 
 ---
 
@@ -215,9 +218,9 @@ Para que o Portal Único consiga governar múltiplos domínios isolados (como `e
 ---
 
 ### 2.7 Decomposição em Tarefas Técnicas
-- [x] **T1 — Scaffold Maven Multi-Módulo & `decision-core` + Domínio `control-plane`:** criar `pom.xml` pai (Java 25, Spring Boot 4.1.x última GA, Jackson 3, JUnit 6, PITest 1.30+), implementar `EngineKey`, `FieldType`, `InputFieldDefinition`, `OutputFieldDefinition`, `EngineContract` no `decision-core`, e `DecisionEngine`, portas e `EngineManagementService` no `control-plane`.
+- [x] **T1 — Scaffold Maven Multi-Módulo & `decision-core` + Domínio `control-plane`:** criar `pom.xml` pai (Java 25, Spring Boot 4.2.0, Jackson 3, JUnit 6, PITest 1.30.2), implementar `EngineKey`, `FieldType`, `InputFieldDefinition`, `OutputFieldDefinition`, `EngineContract` no `decision-core`, e `DecisionEngine`, portas (`EngineRepositoryPort`, `EngineContractCompatibilityPort`), `IncompatibleContractChangeException` e `EngineManagementService` no `control-plane`.
 - [x] **T2 — Persistência MongoDB (`control-plane`):** criar `EngineDocument`, `SpringDataEngineRepository`, índices (`idx_engines_engine_key_unique`, `idx_engines_created_at_desc`, `idx_engines_name`), `EnginePersistenceMapper` e `MongoEngineRepositoryAdapter` traduzindo `DuplicateKeyException` e `OptimisticLockingFailureException`.
-- [x] **T3 — Camada Web REST & Config (`control-plane`):** implementar `EngineController`, DTOs `record`, `EngineWebMapper`, `GlobalExceptionHandler` (`ProblemDetail` RFC 9457), `CorrelationIdFilter`, `LocalCorsConfig`, OpenAPI e `application.yml` / `application-local.yml`.
+- [x] **T3 — Camada Web REST & Config (`control-plane`):** implementar `EngineController`, DTOs `record`, `EngineWebMapper`, `GlobalExceptionHandler` (`ProblemDetail` RFC 9457, incluindo `409 RN-011`), `CorrelationIdFilter`, `LocalCorsConfig`, OpenAPI e `application.yml` / `application-local.yml`.
 - [ ] **T4 — Scaffold & Feature Frontend Angular 22+:** gerar app Angular Standalone + Zoneless + Vitest + StrykerJS + `proxy.conf.json`, estruturar `core/` e `shared/`, e implementar `features/engines/` (modelos, store com Signals, listagem paginada, detalhe e formulário com editor dinâmico de contrato).
 - [ ] **T5 — Qualidade Completa:** escrever cenários BDD (Camada 3 antes do código), unitários Java (JUnit 6 + AssertJ + Mockito) e Angular (Vitest), validar mutação no PITest (`>= 80%`) e StrykerJS (`>= 75%`), integração com Testcontainers (`MongoDBContainer` + `@ServiceConnection`) e jornada E2E crítica no Playwright.
 - [ ] **T6 — Documentação & Sync do Cofre:** atualizar `Produtos/plataforma-decisao/README.md`, `CHANGELOG.md`, `estado-sessao.md` e preencher Camada 4 da `US-001`.
@@ -344,15 +347,23 @@ Funcionalidade: Cadastro, listagem e atualização de motor de decisão e seu co
     Quando o usuário abre a tela de edição do motor "elegibilidade-credito"
     Então o campo "engineKey" é apresentado como somente leitura
     E os campos de entrada e saída possuem rótulos associados e validação acessível permitindo adicionar, remover e salvar via teclado
+
+  Cenário: CT-13 - Recusar alteração incompatível de contrato quando houver rascunho ativo (RN-011)
+    Dado que existe o motor "elegibilidade-credito" na versão de controle 0 com o campo de entrada "rendaMensal"
+      E existe um rascunho ativo referenciando o campo "rendaMensal"
+    Quando o usuário tenta atualizar o contrato de "elegibilidade-credito" removendo ou alterando o tipo do campo "rendaMensal"
+    Então a solicitação deve ser recusada com conflito (409) informando código "RN-011" e os campos impactados
+    E o contrato atual do motor permanece inalterado
 ```
 
 ### 3.2 Matriz de Rastreabilidade
 | Regra (`RN`) | Critério (`CA`) | Caso BDD (`CT`) | Camada de Teste Automatizado |
 | :--- | :--- | :--- | :--- |
-| `RN-001` | `CA-01`, `CA-02` | `CT-01`, `CT-04`, `CT-05`, `CT-06` | Unitário (`EngineKeyTest`, `EngineManagementServiceTest`) + Integração (`EngineRepositoryIT`, `EngineControllerIT`) |
-| `RN-002` | `CA-01`, `CA-04` | `CT-01`, `CT-07`, `CT-08` | Unitário (`EngineContractTest`) + Integração (`EngineControllerIT`) + Unitário Angular (`ContractFieldsEditor`) |
-| `—` | `CA-03` | `CT-02`, `CT-09`, `CT-11` | Unitário + Integração (`EngineControllerIT`) + Vitest (`EngineListPage`, `EnginesStore`) + E2E (`Playwright`) |
-| `—` | `CA-04` | `CT-03`, `CT-09`, `CT-10`, `CT-12` | Unitário (`DecisionEngineTest`, `EngineManagementServiceTest`) + Integração (`EngineControllerIT`) + Vitest + E2E |
+| `RN-001` | `CA-01`, `CA-02` | `CT-01`, `CT-04`, `CT-05`, `CT-06` | Unitário (`EngineKeyTest`, `EngineManagementServiceTest`) + WebMvc (`EngineControllerTest`) + Integração (`EngineControlPlaneIT`) |
+| `RN-002` | `CA-01`, `CA-04` | `CT-01`, `CT-07`, `CT-08` | Unitário (`EngineContractTest`) + WebMvc (`EngineControllerTest`) + Integração (`EngineControlPlaneIT`) + Unitário Angular (`ContractFieldsEditor`) |
+| `RN-011` | `CA-04` | `CT-13` | Unitário (`DecisionEngineTest`, `EngineManagementServiceTest`) + WebMvc (`EngineControllerTest`) + Integração real com rascunho (`US-002`) |
+| `—` | `CA-03` | `CT-02`, `CT-09`, `CT-11` | Unitário (`MongoEngineRepositoryAdapterTest`) + WebMvc (`EngineControllerTest`) + Integração (`EngineControlPlaneIT`) + Vitest (`EngineListPage`, `EnginesStore`) + E2E (`Playwright`) |
+| `—` | `CA-04` | `CT-03`, `CT-09`, `CT-10`, `CT-12` | Unitário (`DecisionEngineTest`, `EngineManagementServiceTest`) + WebMvc (`EngineControllerTest`) + Integração (`EngineControlPlaneIT`) + Vitest + E2E |
 
 ### 3.3 Alvos de Qualidade e Mutação
 - **Testes Unitários Backend (JUnit 6 + AssertJ + Mockito):** invariantes de `EngineKey`, `EngineContract`, `DecisionEngine` e orquestração em `EngineManagementService` cobrindo fronteiras exatas (3 e 64 chars em `engineKey`; 1 e 50 campos em `EngineContract`; duplicidade *case-insensitive*).
@@ -362,9 +373,9 @@ Funcionalidade: Cadastro, listagem e atualização de motor de decisão e seu co
 - **E2E (Playwright):** jornada principal (`CT-01` -> `CT-02` -> `CT-03`) e exibição acessível de erro `ProblemDetail` (`CT-11`).
 
 ### 3.4 Validação do Gate DoR (Checklist Aprovada em 2026-11-20)
-- [x] **Camada 1 (Negócio):** narrativa clara, valor definido, critérios `CA-01`..`CA-04` objetivos e `RN-001`, `RN-002` registradas em [regras-negocio.md](../../contexto/regras-negocio.md).
+- [x] **Camada 1 (Negócio):** narrativa clara, valor definido, critérios `CA-01`..`CA-04` objetivos e `RN-001`, `RN-002`, `RN-011` registradas em [regras-negocio.md](../../contexto/regras-negocio.md).
 - [x] **Camada 2 (Técnica):** arquitetura multi-módulo ([ADR-0001](../../contexto/adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md)), contratos REST/OpenAPI, modelagem/índices MongoDB, impactos Angular, RNFs e tarefas técnicas (`T1`..`T6`) completos.
-- [x] **Camada 3 (BDD):** cenários `CT-01`..`CT-12` cobrindo feliz, regras, limites, erros/concorrência e UX/acessibilidade com matriz de rastreabilidade preenchida.
+- [x] **Camada 3 (BDD):** cenários `CT-01`..`CT-13` cobrindo feliz, regras (`RN-001`, `RN-002`, `RN-011`), limites, erros/concorrência e UX/acessibilidade com matriz de rastreabilidade preenchida.
 - [x] **Fatiamento Vertical:** história independente (`US-001`) pronta para avançar para `historias/refinadas/`.
 
 ---

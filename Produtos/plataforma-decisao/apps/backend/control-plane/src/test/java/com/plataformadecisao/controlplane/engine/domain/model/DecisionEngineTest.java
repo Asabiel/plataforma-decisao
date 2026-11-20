@@ -13,6 +13,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.plataformadecisao.controlplane.engine.domain.exception.EngineAlreadyExistsException;
 import com.plataformadecisao.controlplane.engine.domain.exception.EngineConcurrencyException;
 import com.plataformadecisao.controlplane.engine.domain.exception.EngineNotFoundException;
+import com.plataformadecisao.controlplane.engine.domain.exception.IncompatibleContractChangeException;
+import com.plataformadecisao.controlplane.engine.domain.exception.IncompatibleContractChangeException.Violation;
 import com.plataformadecisao.controlplane.engine.domain.exception.InvalidEngineMetadataException;
 import com.plataformadecisao.core.engine.EngineContract;
 import com.plataformadecisao.core.engine.EngineKey;
@@ -265,5 +267,15 @@ class DecisionEngineTest {
         assertThat(exists.getMessage()).contains(ENGINE_KEY).contains("RN-001");
         assertThat(notFound.getCode()).isEqualTo("ENGINE_NOT_FOUND");
         assertThat(notFound.getMessage()).contains(ENGINE_KEY);
+
+        List<Violation> source = new ArrayList<>(List.of(new Violation("rendaMensal", "Em uso no rascunho")));
+        IncompatibleContractChangeException incompatible = new IncompatibleContractChangeException(ENGINE_KEY, source);
+        source.clear();
+        IncompatibleContractChangeException emptyViolations = new IncompatibleContractChangeException(ENGINE_KEY, null);
+
+        assertThat(incompatible.getCode()).isEqualTo("RN-011");
+        assertThat(incompatible.getMessage()).contains(ENGINE_KEY).contains("RN-011");
+        assertThat(incompatible.getViolations()).containsExactly(new Violation("rendaMensal", "Em uso no rascunho"));
+        assertThat(emptyViolations.getViolations()).isEmpty();
     }
 }

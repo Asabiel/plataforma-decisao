@@ -4,6 +4,7 @@ import com.plataformadecisao.controlplane.engine.adapter.in.web.dto.FieldViolati
 import com.plataformadecisao.controlplane.engine.domain.exception.EngineAlreadyExistsException;
 import com.plataformadecisao.controlplane.engine.domain.exception.EngineConcurrencyException;
 import com.plataformadecisao.controlplane.engine.domain.exception.EngineNotFoundException;
+import com.plataformadecisao.controlplane.engine.domain.exception.IncompatibleContractChangeException;
 import com.plataformadecisao.controlplane.engine.domain.exception.InvalidEngineMetadataException;
 import com.plataformadecisao.core.engine.InvalidEngineContractException;
 import com.plataformadecisao.core.engine.InvalidEngineKeyException;
@@ -119,6 +120,18 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, "optimistic-lock-conflict", "Conflito de concorrência otimista",
             ex.getMessage(), ex.getCode(),
             List.of(new FieldViolationResponse("version", ex.getMessage())), request);
+    }
+
+    @ExceptionHandler(IncompatibleContractChangeException.class)
+    ResponseEntity<ProblemDetail> onIncompatibleContract(
+        IncompatibleContractChangeException ex,
+        HttpServletRequest request
+    ) {
+        List<FieldViolationResponse> errors = ex.getViolations().stream()
+            .map(v -> new FieldViolationResponse(v.field(), v.message()))
+            .toList();
+        return build(HttpStatus.CONFLICT, "incompatible-contract-change", "Alteração incompatível de contrato",
+            ex.getMessage(), ex.getCode(), errors, request);
     }
 
     @ExceptionHandler(InvalidEngineKeyException.class)
