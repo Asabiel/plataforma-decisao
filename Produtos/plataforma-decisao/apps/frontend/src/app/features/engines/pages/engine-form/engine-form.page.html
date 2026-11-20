@@ -1,0 +1,129 @@
+<section aria-labelledby="engine-form-title">
+  <div class="breadcrumb">
+    <a [routerLink]="isEditMode() ? ['/engines', engineKey()] : ['/engines']">
+      ← {{ isEditMode() ? 'Voltar para detalhes' : 'Voltar para motores' }}
+    </a>
+  </div>
+
+  <header class="page-header">
+    <div>
+      <h1 id="engine-form-title">
+        {{ isEditMode() ? 'Editar Motor de Decisão' : 'Cadastrar Motor de Decisão' }}
+      </h1>
+      <p>
+        {{
+          isEditMode()
+            ? 'Atualize metadados e contrato preservando o engineKey imutável.'
+            : 'Defina um engineKey único em kebab-case e os campos do contrato.'
+        }}
+      </p>
+    </div>
+  </header>
+
+  <app-problem-detail-alert
+    [problem]="store.error()"
+    [dismissible]="true"
+    (dismissed)="store.clearError()"
+  />
+
+  @if (isEditMode() && store.loading()) {
+    <div class="state-box" aria-busy="true" aria-live="polite">
+      <p>Carregando dados do motor...</p>
+    </div>
+  } @else {
+    <form class="engine-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <section class="card metadata-section" aria-label="Identificação e metadados">
+        <div class="metadata-fields">
+          <div class="form-field">
+            <label class="form-label" for="engine-key">engineKey *</label>
+            <input
+              id="engine-key"
+              type="text"
+              class="form-input mono"
+              formControlName="engineKey"
+              placeholder="ex.: elegibilidade-credito"
+              [readonly]="isEditMode()"
+              [attr.aria-readonly]="isEditMode()"
+              [attr.aria-invalid]="showFieldError(form.controls.engineKey)"
+              [attr.aria-describedby]="showFieldError(form.controls.engineKey) ? 'engine-key-error' : 'engine-key-hint'"
+            />
+            <span id="engine-key-hint" class="form-hint">
+              {{
+                isEditMode()
+                  ? 'Identificador imutável após o cadastro.'
+                  : '3 a 64 caracteres em kebab-case (letras minúsculas, números e hífen).'
+              }}
+            </span>
+            @if (showFieldError(form.controls.engineKey)) {
+              <span id="engine-key-error" class="form-error">{{ engineKeyErrorMessage() }}</span>
+            }
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="engine-name">Nome *</label>
+            <input
+              id="engine-name"
+              type="text"
+              class="form-input"
+              formControlName="name"
+              placeholder="ex.: Elegibilidade de Crédito"
+              [attr.aria-invalid]="showFieldError(form.controls.name)"
+              [attr.aria-describedby]="showFieldError(form.controls.name) ? 'engine-name-error' : null"
+            />
+            @if (showFieldError(form.controls.name)) {
+              <span id="engine-name-error" class="form-error">{{ nameErrorMessage() }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="engine-description">Descrição</label>
+          <textarea
+            id="engine-description"
+            rows="3"
+            class="form-textarea"
+            formControlName="description"
+            placeholder="Descreva a finalidade de negócio deste motor (até 500 caracteres)"
+            [attr.aria-invalid]="showFieldError(form.controls.description)"
+            [attr.aria-describedby]="showFieldError(form.controls.description) ? 'engine-desc-error' : null"
+          ></textarea>
+          @if (showFieldError(form.controls.description)) {
+            <span id="engine-desc-error" class="form-error">Descrição não pode exceder 500 caracteres.</span>
+          }
+        </div>
+      </section>
+
+      <app-contract-fields-editor
+        title="Campos de Entrada"
+        mode="input"
+        [fields]="inputFieldsArray"
+        [duplicateNames]="duplicateInputNames()"
+        [submitted]="submitted()"
+        (addField)="addInputField()"
+        (removeField)="removeInputField($event)"
+      />
+
+      <app-contract-fields-editor
+        title="Campos de Saída"
+        mode="output"
+        [fields]="outputFieldsArray"
+        [duplicateNames]="duplicateOutputNames()"
+        [submitted]="submitted()"
+        (addField)="addOutputField()"
+        (removeField)="removeOutputField($event)"
+      />
+
+      <div class="form-actions">
+        <a
+          class="btn btn--secondary"
+          [routerLink]="isEditMode() ? ['/engines', engineKey()] : ['/engines']"
+        >
+          Cancelar
+        </a>
+        <button type="submit" class="btn btn--primary" [disabled]="store.saving()">
+          {{ store.saving() ? 'Salvando...' : isEditMode() ? 'Salvar alterações' : 'Cadastrar motor' }}
+        </button>
+      </div>
+    </form>
+  }
+</section>

@@ -1,0 +1,72 @@
+<section aria-labelledby="engines-page-title">
+  <header class="page-header">
+    <div>
+      <h1 id="engines-page-title">Motores de Decisão</h1>
+      <p>Gerencie os motores isolados e seus contratos de entrada e saída.</p>
+    </div>
+
+    <a class="btn btn--primary" routerLink="/engines/new">Novo motor</a>
+  </header>
+
+  <form class="filters card" (ngSubmit)="onSearchSubmit()" role="search" aria-label="Filtrar motores">
+    <div class="form-field filters__search">
+      <label class="form-label" for="engine-search">Buscar por engineKey ou nome</label>
+      <input
+        id="engine-search"
+        name="search"
+        type="search"
+        class="form-input"
+        placeholder="ex.: elegibilidade-credito"
+        [ngModel]="searchInput()"
+        (ngModelChange)="searchInput.set($event)"
+      />
+    </div>
+
+    <div class="form-field filters__sort">
+      <label class="form-label" for="engine-sort">Ordenar por</label>
+      <select
+        id="engine-sort"
+        name="sort"
+        class="form-select"
+        [ngModel]="sortInput()"
+        (ngModelChange)="onSortChange($event)"
+      >
+        <option value="createdAt,desc">Mais recentes</option>
+        <option value="name,asc">Nome (A-Z)</option>
+        <option value="engineKey,asc">engineKey (A-Z)</option>
+      </select>
+    </div>
+
+    <div class="filters__action">
+      <button type="submit" class="btn btn--secondary">Buscar</button>
+    </div>
+  </form>
+
+  <app-problem-detail-alert
+    [problem]="store.error()"
+    [dismissible]="true"
+    (dismissed)="store.clearError()"
+  />
+
+  @if (store.loading()) {
+    <div class="state-box" aria-busy="true" aria-live="polite">
+      <p>Carregando motores cadastrados...</p>
+    </div>
+  } @else if (store.isEmpty()) {
+    <section class="state-box">
+      <h2>Nenhum motor cadastrado</h2>
+      <p>Cadastre o primeiro motor de decisão para definir seu contrato de entrada e saída.</p>
+      <a class="btn btn--primary" routerLink="/engines/new">Cadastrar primeiro motor</a>
+    </section>
+  } @else if (!store.error()) {
+    <app-engine-table
+      [engines]="store.engines()"
+      [page]="store.page()"
+      [totalPages]="store.totalPages()"
+      [totalElements]="store.totalElements()"
+      (pageChange)="onPageChange($event)"
+      (viewEngine)="onViewEngine($event)"
+      (editEngine)="onEditEngine($event)"
+    />
+  }
+</section>

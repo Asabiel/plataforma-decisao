@@ -1,0 +1,27 @@
+<a class="skip-link" href="#main-content">Ir para o conteúdo principal</a>
+
+<header class="topbar">
+  <div class="container topbar__inner">
+    <a class="brand" routerLink="/engines">
+      <span class="brand__mark" aria-hidden="true">PD</span>
+      <span class="brand__text">
+        <strong>Plataforma de Decisão</strong>
+        <small>Control Plane</small>
+      </span>
+    </a>
+
+    <nav class="main-nav" aria-label="Navegação principal">
+      <a
+        class="main-nav__link"
+        routerLink="/engines"
+        routerLinkActive="main-nav__link--active"
+      >
+        Motores
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main id="main-content" class="container page-content" tabindex="-1">
+  <router-outlet />
+</main>

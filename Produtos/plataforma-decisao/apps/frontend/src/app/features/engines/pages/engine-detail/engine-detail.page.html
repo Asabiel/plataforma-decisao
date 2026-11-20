@@ -1,0 +1,97 @@
+<section aria-labelledby="engine-detail-title">
+  <div class="breadcrumb">
+    <a routerLink="/engines">← Voltar para motores</a>
+  </div>
+
+  <app-problem-detail-alert [problem]="store.error()" />
+
+  @if (store.loading()) {
+    <div class="state-box" aria-busy="true" aria-live="polite">
+      <p>Carregando detalhes do motor...</p>
+    </div>
+  } @else if (store.selectedEngine(); as engine) {
+    <header class="page-header">
+      <div>
+        <div class="detail-title">
+          <h1 id="engine-detail-title">{{ engine.name }}</h1>
+          <app-engine-status-badge [latestPublishedVersion]="engine.latestPublishedVersion" />
+        </div>
+        <p class="mono">{{ engine.engineKey }}</p>
+      </div>
+
+      <a class="btn btn--primary" [routerLink]="['/engines', engine.engineKey, 'edit']">Editar motor</a>
+    </header>
+
+    <section class="card metadata-card" aria-label="Metadados do motor">
+      @if (engine.description) {
+        <p class="metadata-card__desc">{{ engine.description }}</p>
+      }
+      <dl class="metadata-grid">
+        <div>
+          <dt>Versão de controle</dt>
+          <dd class="mono">{{ engine.version }}</dd>
+        </div>
+        <div>
+          <dt>Criado em</dt>
+          <dd>{{ engine.createdAt | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC' }} UTC</dd>
+        </div>
+        <div>
+          <dt>Atualizado em</dt>
+          <dd>{{ engine.updatedAt | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC' }} UTC</dd>
+        </div>
+      </dl>
+    </section>
+
+    <div class="contract-sections">
+      <section class="card" aria-labelledby="input-contract-heading">
+        <h2 id="input-contract-heading">Contrato de Entrada ({{ engine.inputFields.length }})</h2>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Campo</th>
+                <th scope="col">Tipo</th>
+                <th scope="col">Obrigatório</th>
+                <th scope="col">Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (field of engine.inputFields; track field.name) {
+                <tr>
+                  <td class="mono">{{ field.name }}</td>
+                  <td>{{ field.type }}</td>
+                  <td>{{ field.required ? 'Sim' : 'Não' }}</td>
+                  <td>{{ field.description || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="output-contract-heading">
+        <h2 id="output-contract-heading">Contrato de Saída ({{ engine.outputFields.length }})</h2>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Campo</th>
+                <th scope="col">Tipo</th>
+                <th scope="col">Descrição</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (field of engine.outputFields; track field.name) {
+                <tr>
+                  <td class="mono">{{ field.name }}</td>
+                  <td>{{ field.type }}</td>
+                  <td>{{ field.description || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  }
+</section>

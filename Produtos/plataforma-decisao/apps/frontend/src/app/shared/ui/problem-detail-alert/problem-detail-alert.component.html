@@ -1,0 +1,39 @@
+@if (problem(); as err) {
+  <section class="problem-alert" role="alert" aria-live="assertive">
+    <div class="problem-alert__header">
+      <div class="problem-alert__title-group">
+        <strong class="problem-alert__title">{{ err.title }}</strong>
+        @if (err.code) {
+          <span class="problem-alert__code">{{ err.code }}</span>
+        }
+      </div>
+
+      @if (dismissible()) {
+        <button
+          type="button"
+          class="btn btn--ghost btn--sm"
+          (click)="onDismiss()"
+          aria-label="Fechar mensagem de erro"
+        >
+          Fechar
+        </button>
+      }
+    </div>
+
+    <p class="problem-alert__detail">{{ err.detail }}</p>
+
+    @if (err.errors && err.errors.length > 0) {
+      <ul class="problem-alert__list">
+        @for (violation of err.errors; track violation.field + violation.message) {
+          <li>
+            <strong>{{ violation.field }}:</strong> {{ violation.message }}
+          </li>
+        }
+      </ul>
+    }
+
+    @if (err.correlationId) {
+      <p class="problem-alert__meta">Correlation ID: <code>{{ err.correlationId }}</code></p>
+    }
+  </section>
+}

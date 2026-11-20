@@ -23,7 +23,7 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001]
 - **Épicos:** [EP-001](./epicos/EP-001-portal-parametrizacao-regras.md) e [EP-002](./epicos/EP-002-runtime-isolado-sincrono-observabilidade.md).
 - **ADRs do Projeto:** [ADR-0001](./adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md) (Reactor Maven multi-módulo `decision-core`, `control-plane`, `engine-runtime`) e [ADR-0002](./adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md) (`aceita` — modelo polimórfico de regras, Embedded Outbox, fan-out Kafka e topologia reativa).
 - **Histórias:**
-  - `US-001` em [historias/em-desenvolvimento/](../historias/em-desenvolvimento/US-001-cadastrar-motor-decisao.md) (`status: em-desenvolvimento`, Camadas 1, 2 e 3 + `CT-13` `RN-011` + DoR completo, e tarefas backend `T1`, `T2` e `T3` concluídas).
+  - `US-001` em [historias/em-desenvolvimento/](../historias/em-desenvolvimento/US-001-cadastrar-motor-decisao.md) (`status: em-desenvolvimento`, Camadas 1, 2 e 3 + `CT-13` `RN-011` + DoR completo, e tarefas `T1`–`T3` backend + `T4` frontend concluídas).
   - `US-002` a `US-006` em `historias/backlog/` (`status: backlog`) com **Fase 1 (Negócio) e Fase 2 (Refinamento Técnico — Camada 2) concluídas e alinhadas** (`RN-001`..`RN-012`), pendentes apenas da Fase 3 (BDD / DoR).
 
 ### Backend da `US-001` Concluído e Validado (`Produtos/plataforma-decisao/apps/backend/`)
@@ -40,31 +40,39 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001]
   - **Pureza Hexagonal & Empacotamento:** `0` imports proibidos (`org.springframework`, `tools.jackson`, `com.fasterxml`, `jakarta.`) em `decision-core/src/main/java` e `control-plane/.../engine/{domain,application}`; `.\mvnw.cmd package -DskipTests` concluído com `BUILD SUCCESS`.
   - Documentação atualizada em [apps/backend/README.md](../apps/backend/README.md).
 
+### Frontend Angular 22.3.0 da `US-001` Concluído (`Produtos/plataforma-decisao/apps/frontend/`)
+- **Workspace & Config:** Angular `22.3.0` (Standalone, Zoneless, `@angular/build`, Vitest `5.x`, TypeScript `strict: true` + `strictTemplates: true`), `proxy.conf.json` (`/api` -> `http://localhost:8080`) e `stryker.config.json`.
+- **Núcleo & Compartilhado (`src/app/core/`, `src/app/shared/`):**
+  - `ProblemDetail` + `ProblemDetailError` + `normalizeHttpError()` (RFC 9457), `correlationIdInterceptor` (`X-Correlation-Id`), `problemDetailInterceptor`, `LayoutShellComponent` e `ProblemDetailAlertComponent`.
+- **Feature `features/engines/`:**
+  - `engine.model.ts`, `EnginesApiService`, `EnginesStore` (Signals), `EngineStatusBadgeComponent`, `EngineTableComponent`, `ContractFieldsEditorComponent` (entrada/saída com duplicidade *case-insensitive* e acessibilidade), `EngineListPageComponent`, `EngineDetailPageComponent`, `EngineFormPageComponent` (criação e edição com `engineKey` `readonly` e preservação de formulário em erros) e `engines.routes.ts`.
+- **Qualidade & Auditoria Frontend:** `npm.cmd run build` (`0` erros/warnings) e `npm.cmd test` (`11` arquivos, `27` testes Vitest passando, `0` falhas/skips); auditoria de padrões Angular 22+ (`0` ocorrências de `NgModule`, `*ngIf`, `*ngFor`, `BehaviorSubject`; `9/9` componentes com `ChangeDetectionStrategy.OnPush`). Documentação atualizada em [apps/frontend/README.md](../apps/frontend/README.md).
+
 ---
 
 ## 2. Onde Paramos e O Que Falta na `US-001`
 
-### Pendente para Concluir a `US-001`
-1. **Frontend Angular 22+ (`T4`):** scaffold e implementação de `core/`, `shared/ui/ProblemDetailAlertComponent` e `features/engines/` em `Produtos/plataforma-decisao/apps/frontend/` usando a skill `desenvolver-frontend-angular`.
-2. **Qualidade Final (`T5`):**
-   - Testes unitários Vitest + mutação StrykerJS (`>= 75%`) e E2E Playwright no frontend.
+### Pendente para Concluir a `US-001` (Fases 5, 6 e 7)
+1. **Qualidade Final (`T5`):**
+   - Instalar e executar **StrykerJS** (`>= 75%`) e **Playwright E2E** no frontend.
    - Executar `./mvnw.cmd verify` no backend quando Docker estiver disponível para validar `EngineControlPlaneIT` com MongoDB 8 real.
-3. **Documentação & Sync do Cofre (`T6`):** atualizar `Produtos/plataforma-decisao/README.md`, `CHANGELOG.md`, preencher Camada 4 da `US-001`, mover para `historias/concluidas/` e sincronizar o Cofre (`escrever-documentacao`).
+2. **Documentação, Execução Local & Sync do Cofre (`T6`):**
+   - Validar execução local ponta a ponta (`rodar-projeto-local`), atualizar `Produtos/plataforma-decisao/README.md`, `CHANGELOG.md`, preencher Camada 4 da `US-001`, mover para `historias/concluidas/` e sincronizar o Cofre (`escrever-documentacao`).
 
 ---
 
 ## 3. Pontos de Atenção do Ambiente Local
 
 - **JDK 25:** instalado em `C:\Program Files\Java\jdk-25`, porém `JAVA_HOME` global aponta para JDK 21. Sempre exportar `$env:JAVA_HOME = 'C:\Program Files\Java\jdk-25'; $env:Path = "$env:JAVA_HOME\bin;$env:Path"` antes de rodar `./mvnw.cmd`.
-- **Node/npm:** `node.exe` e `npm.ps1` disponíveis no `PATH` (`C:\Program Files\nodejs\`).
-- **Docker / Angular CLI:** `docker` e `ng` global não foram encontrados no `PATH` no diagnóstico local (para Angular CLI pode-se usar `npx @angular/cli` ou instalação local; para Testcontainers/infra local é necessário Docker).
+- **Node/npm:** atualizado para **Node `v22.23.5`** / `npm 10.9.9` (`C:\Program Files\nodejs\`). No PowerShell, execute `npm.cmd` / `npx.cmd` pois `npm.ps1` é bloqueado pela ExecutionPolicy local.
+- **Docker:** `docker` não estava instalado/disponível no último diagnóstico (necessário para Testcontainers `*IT` e infra local).
 
 ---
 
 ## 4. Próximo Passo Recomendado na Nova Sessão
 
-> **Opção A — Continuar implementação da `US-001` (Frontend Angular 22+ `T4`):**
-> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e use a skill `desenvolver-frontend-angular` para realizar o scaffold Angular 22+ e implementar a feature `engines` (`T4`) da `US-001` do projeto `plataforma-decisao`."*
+> **Opção A — Concluir Qualidade e Fechamento da `US-001` (Fase 5 — StrykerJS + Playwright):**
+> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e use a skill `garantir-qualidade` (Modos 3 e 4) para configurar e executar StrykerJS e Playwright E2E na `US-001` de `plataforma-decisao`."*
 >
 > **Opção B — Avançar o backlog para DoR (`Fase 3 BDD` em `US-002`..`US-006`):**
 > *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e use a skill `garantir-qualidade` (Modo 1: BDD) para escrever os casos de teste Gherkin da Camada 3 e aprovar o DoR de `US-002` a `US-006`."*

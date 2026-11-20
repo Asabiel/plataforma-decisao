@@ -1,0 +1,94 @@
+<fieldset class="fields-editor card">
+  <legend class="fields-editor__legend">{{ title() }}</legend>
+
+  <div class="fields-editor__toolbar">
+    <p class="form-hint">
+      Declare de {{ minFields() }} a {{ maxFields() }} campo(s). Atual: {{ fields().length }}.
+    </p>
+    <button
+      type="button"
+      class="btn btn--secondary btn--sm"
+      [disabled]="!canAdd()"
+      (click)="onAdd()"
+    >
+      + Adicionar campo
+    </button>
+  </div>
+
+  @if (duplicateNames().size > 0) {
+    <p class="form-error" role="alert">
+      Existem nomes de campos duplicados nesta lista. Ajuste antes de salvar.
+    </p>
+  }
+
+  <div class="fields-editor__list">
+    @for (group of fieldControls(); track group; let i = $index) {
+      <div class="field-row" [formGroup]="group">
+        <div class="form-field">
+          <label class="form-label" [for]="controlId(i, 'name')">Nome do campo *</label>
+          <input
+            [id]="controlId(i, 'name')"
+            type="text"
+            class="form-input mono"
+            formControlName="name"
+            placeholder="ex.: scoreCredito"
+            [attr.aria-invalid]="hasNameError(group)"
+            [attr.aria-describedby]="hasNameError(group) ? nameErrorId(i) : null"
+          />
+          @if (hasNameError(group)) {
+            <span [id]="nameErrorId(i)" class="form-error">{{ nameErrorMessage(group) }}</span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" [for]="controlId(i, 'type')">Tipo *</label>
+          <select [id]="controlId(i, 'type')" class="form-select" formControlName="type">
+            @for (typeOption of fieldTypes; track typeOption) {
+              <option [value]="typeOption">{{ typeOption }}</option>
+            }
+          </select>
+        </div>
+
+        @if (mode() === 'input' && isInputGroup(group)) {
+          <div class="field-row__checkbox">
+            <label class="checkbox-label" [for]="controlId(i, 'required')">
+              <input
+                [id]="controlId(i, 'required')"
+                type="checkbox"
+                formControlName="required"
+              />
+              <span>Obrigatório</span>
+            </label>
+          </div>
+        }
+
+        <div class="form-field field-row__desc">
+          <label class="form-label" [for]="controlId(i, 'desc')">Descrição</label>
+          <input
+            [id]="controlId(i, 'desc')"
+            type="text"
+            class="form-input"
+            formControlName="description"
+            placeholder="Descrição opcional (até 255 caracteres)"
+            [attr.aria-invalid]="hasDescriptionError(group)"
+          />
+          @if (hasDescriptionError(group)) {
+            <span class="form-error">Descrição do campo não pode exceder 255 caracteres.</span>
+          }
+        </div>
+
+        <div class="field-row__remove">
+          <button
+            type="button"
+            class="btn btn--danger-outline btn--sm"
+            [disabled]="!canRemove()"
+            (click)="onRemove(i)"
+            [attr.aria-label]="'Remover campo ' + (i + 1) + ' de ' + title()"
+          >
+            Remover
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</fieldset>

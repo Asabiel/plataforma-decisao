@@ -1,0 +1,20 @@
+import { Routes } from '@angular/router';
+
+export const ENGINES_ROUTES: Routes = [
+  {
+    path: '',
+    loadComponent: () => import('./pages/engine-list/engine-list.page').then((m) => m.EngineListPageComponent),
+  },
+  {
+    path: 'new',
+    loadComponent: () => import('./pages/engine-form/engine-form.page').then((m) => m.EngineFormPageComponent),
+  },
+  {
+    path: ':engineKey',
+    loadComponent: () => import('./pages/engine-detail/engine-detail.page').then((m) => m.EngineDetailPageComponent),
+  },
+  {
+    path: ':engineKey/edit',
+    loadComponent: () => import('./pages/engine-form/engine-form.page').then((m) => m.EngineFormPageComponent),
+  },
+];
