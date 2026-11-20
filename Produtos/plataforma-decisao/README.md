@@ -38,6 +38,7 @@ flowchart LR
 - **Checkpoint Atual da Sessão:** [estado-sessao.md](./contexto/estado-sessao.md)
 - **Contexto de Negócio:** [visao-produto.md](./contexto/visao-produto.md), [personas.md](./contexto/personas.md), [regras-negocio.md](./contexto/regras-negocio.md), [glossario-dominio.md](./contexto/glossario-dominio.md)
 - **Épicos:** [EP-001](./contexto/epicos/EP-001-portal-parametrizacao-regras.md), [EP-002](./contexto/epicos/EP-002-runtime-isolado-sincrono-observabilidade.md)
+- **ADRs do Projeto:** [ADR-0001](./contexto/adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md)
 - **Histórias:** `historias/backlog/`, `historias/refinadas/`, `historias/em-desenvolvimento/`, `historias/concluidas/`
 - **Aplicações:** [apps/backend/](./apps/backend/README.md) e [apps/frontend/](./apps/frontend/README.md)
 - **Changelog do Produto:** [CHANGELOG.md](./CHANGELOG.md)

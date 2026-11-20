@@ -29,17 +29,18 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao]
   - **Formato Inicial das Regras:** Tabela de Decisão + Condições JSON (estilo DMN simplificado, *Hit Policies* `FIRST` e `PRIORITY`), desenhado de forma extensível para suportar **CEL** ou **Python sandboxed** no futuro.
   - **Forma de Execução:** Começar com execução **síncrona REST** (`POST /api/v1/evaluate`) e evoluir posteriormente para execução **assíncrona via Kafka**; distribuição de snapshots publicados e heartbeats via Kafka KRaft.
   - **Domínios de Exemplo:** `elegibilidade-credito` e `alerta-fraude`.
-- **Artefatos de Negócio Criados:**
+- **Artefatos de Negócio e Arquitetura Criados:**
   - [visao-produto.md](./visao-produto.md), [personas.md](./personas.md), [glossario-dominio.md](./glossario-dominio.md), [regras-negocio.md](./regras-negocio.md) (`RN-001` a `RN-010`).
   - Épicos: [EP-001](./epicos/EP-001-portal-parametrizacao-regras.md) e [EP-002](./epicos/EP-002-runtime-isolado-sincrono-observabilidade.md).
-  - Histórias no `backlog/` (Camada 1 completa): `US-001` a `US-006`.
+  - ADRs do Projeto: [ADR-0001](./adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md) (Reactor Maven multi-módulo `decision-core`, `control-plane`, `engine-runtime`).
+  - Histórias no `backlog/`: `US-001` (Camadas 1 e 2 completas) e `US-002` a `US-006` (Camada 1 completa).
 
 ---
 
 ## 2. Onde Paramos (Status Atual do SDLC)
 
-- **Fase atual:** Fim da **Fase 1 (Negócio)** para o MVP inicial (`US-001` a `US-006`).
-- **Nenhuma história foi refinada tecnicamente ainda** (Camada 2 pendente) e **nenhum código foi gerado ainda** em `Produtos/plataforma-decisao/apps/`.
+- **Fase atual:** **US-001** concluiu a **Fase 2 (Refinamento Técnico)** e aguarda a **Fase 3 (Casos de Teste BDD)** para cumprir o DoR e avançar para `historias/refinadas/`.
+- **Nenhum código foi gerado ainda** em `Produtos/plataforma-decisao/apps/`.
 
 ---
 
@@ -52,7 +53,7 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao]
 
 ## 4. Próximo Passo Recomendado na Nova Sessão
 
-Iniciar a **Fase 2 (Refinamento Técnico)** e **Fase 3 (BDD)** começando pela `US-001`:
+Executar a **Fase 3 (Casos de Teste BDD — Modo 1)** na `US-001` para completar o DoR antes de iniciar a implementação:
 
 > **Prompt sugerido para retomar:**
-> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e use a skill `refinar-historia-tecnica` para evoluir tecnicamente a história `US-001` do projeto `plataforma-decisao`."*
+> *"Use a skill `garantir-qualidade` para escrever os casos de teste BDD (Camada 3) da `US-001` do projeto `plataforma-decisao` e validar o DoR."*

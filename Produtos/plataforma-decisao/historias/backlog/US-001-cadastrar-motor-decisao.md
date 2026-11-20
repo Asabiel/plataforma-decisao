@@ -5,7 +5,7 @@ titulo: "Cadastrar motor de decisão e definir contrato de entrada e saída"
 status: backlog
 prioridade: alta
 regras_negocio: [RN-001, RN-002]
-adrs: []
+adrs: [ADR-0001]
 atualizado_em: 2026-11-20
 tags: [historia, control-plane, motor]
 ---
@@ -45,7 +45,182 @@ Para que o Portal Único consiga governar múltiplos domínios isolados (como `e
 ---
 
 ## Camada 2 — Refinamento Técnico / Engenharia de Software (`refinar-historia-tecnica`)
-*(Pendente — acionar skill `refinar-historia-tecnica`)*
+
+### 2.1 Análise de Impacto Arquitetural
+- **Decisões Arquiteturais / ADRs:** [ADR-0001](../../contexto/adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md) — define o **Reactor Maven Multi-Módulo** em `Produtos/plataforma-decisao/apps/backend/`.
+- **Backend (`Produtos/plataforma-decisao/apps/backend/`):**
+  - **Parent `pom.xml`:** Java 25 LTS (`--release 25`), Spring Boot `4.1.x` (última patch GA no scaffold), Jackson 3 (`tools.jackson.*`), JUnit 6 + Maven Surefire/Failsafe `3.5.x+`, PITest `1.30.0+` (`pitest-junit5-plugin`).
+  - **Módulo `decision-core` (Java 25 puro — zero dependências Spring/Mongo/Kafka):**
+    - Pacote `com.plataformadecisao.core.engine`:
+      - `EngineKey` (`record`): valida e normaliza (`trim`) formato `kebab-case` `^[a-z0-9]+(?:-[a-z0-9]+)*$`, comprimento `3..64` (`RN-001`).
+      - `FieldType` (`enum`): `STRING`, `NUMBER`, `BOOLEAN`, `LIST`.
+      - `InputFieldDefinition` (`record`): `name`, `type`, `required`, `description`.
+      - `OutputFieldDefinition` (`record`): `name`, `type`, `description`.
+      - `EngineContract` (`record`): garante `>= 1` campo de entrada e `>= 1` campo de saída (`RN-002`), máximo de `50` campos por lista, nomes no padrão `^[a-zA-Z][a-zA-Z0-9_]{0,63}$` e unicidade *case-insensitive* dentro de `inputFields` e dentro de `outputFields`.
+      - Exceções de domínio puras: `InvalidEngineKeyException`, `InvalidEngineContractException`.
+  - **Módulo `control-plane` (Spring Boot 4.1.x `:8080`, Arquitetura Hexagonal no contexto `engine`):**
+    - `domain/model`: `DecisionEngine` (`id`, `engineKey` imutável, `name`, `description`, `contract`, `latestPublishedVersion` nullable, `version`, `createdAt`, `updatedAt`, `update(...)`, `hasValidContractForPublication()`), `EnginePage` (`items`, `page`, `size`, `totalElements`, `totalPages`).
+    - `domain/exception`: `EngineAlreadyExistsException`, `EngineNotFoundException`, `EngineConcurrencyException`.
+    - `domain/port/in`: `CreateEngineUseCase`, `ListEnginesUseCase`, `GetEngineUseCase`, `UpdateEngineUseCase`.
+    - `domain/port/out`: `EngineRepositoryPort` (interface preparada para suportar futuras checagens de compatibilidade quando existirem rascunhos/versões na `US-002`/`US-004`).
+    - `application/service`: `EngineManagementService`.
+    - `adapter/in/web`: `EngineController`, DTOs `record`, `EngineWebMapper`, `GlobalExceptionHandler` (`ProblemDetail` RFC 9457), `CorrelationIdFilter`.
+    - `adapter/out/persistence`: `EngineDocument`, `SpringDataEngineRepository`, `EnginePersistenceMapper`, `MongoEngineRepositoryAdapter`.
+    - `config`: `EngineBeanConfig`, `MongoAuditingConfig`, `LocalCorsConfig` (`@Profile("local")`), `OpenApiConfig`.
+- **Frontend (`Produtos/plataforma-decisao/apps/frontend/`):**
+  - Scaffold Angular 22+ (Standalone Components, Zoneless, `ChangeDetectionStrategy.OnPush`, `@angular/build`, TypeScript `strict: true`, Vitest + StrykerJS, `proxy.conf.json` redirecionando `/api` para `http://localhost:8080`).
+  - `core/`: `LayoutShellComponent`, `correlation-id.interceptor.ts`, `problem-detail.model.ts`, `problem-detail.interceptor.ts`.
+  - `shared/ui/`: `ProblemDetailAlertComponent`.
+  - `features/engines/`: `models/`, `data/`, `ui/`, `pages/`, `engines.routes.ts`.
+
+---
+
+### 2.2 Contratos REST (OpenAPI)
+**Headers padrão:** `Content-Type: application/json` e propagação de `X-Correlation-Id` (gerado automaticamente quando ausente e devolvido na resposta).
+
+| Método e Rota | Request DTO | Response (`2xx`) | Erros (`ProblemDetail`) | Idempotência |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST /api/v1/engines` | `CreateEngineRequest` | `201 Created` (`EngineResponse` + header `Location: /api/v1/engines/{engineKey}`) | `400`, `409`, `422` | Não (`engineKey` único) |
+| `GET /api/v1/engines?page=0&size=20&sort=createdAt,desc&search=` | `—` | `200 OK` (`PagedResponse<EngineSummaryResponse>`) | `400` | Sim (leitura) |
+| `GET /api/v1/engines/{engineKey}` | `—` | `200 OK` (`EngineResponse`) | `400`, `404` | Sim (leitura) |
+| `PUT /api/v1/engines/{engineKey}` | `UpdateEngineRequest` | `200 OK` (`EngineResponse`) | `400`, `404`, `409`, `422` | Condicional (via `version`) |
+
+#### Exemplo `POST /api/v1/engines` (`CreateEngineRequest`)
+```json
+{
+  "engineKey": "elegibilidade-credito",
+  "name": "Elegibilidade de Crédito",
+  "description": "Avalia elegibilidade inicial de limite de crédito para pessoa física.",
+  "inputFields": [
+    { "name": "idade", "type": "NUMBER", "required": true, "description": "Idade do solicitante em anos" },
+    { "name": "rendaMensal", "type": "NUMBER", "required": true, "description": "Renda mensal declarada" },
+    { "name": "scoreCredito", "type": "NUMBER", "required": true, "description": "Pontuação de score (0 a 1000)" }
+  ],
+  "outputFields": [
+    { "name": "aprovado", "type": "BOOLEAN", "description": "Indica se foi aprovado" },
+    { "name": "limiteSugerido", "type": "NUMBER", "description": "Limite sugerido em BRL" },
+    { "name": "motivo", "type": "STRING", "description": "Justificativa da decisão" }
+  ]
+}
+```
+
+#### Exemplo Response `201 Created` / `200 OK` (`EngineResponse`)
+```json
+{
+  "id": "01934a8b-7f21-7000-8a11-3c9f01a2b3c4",
+  "engineKey": "elegibilidade-credito",
+  "name": "Elegibilidade de Crédito",
+  "description": "Avalia elegibilidade inicial de limite de crédito para pessoa física.",
+  "inputFields": [
+    { "name": "idade", "type": "NUMBER", "required": true, "description": "Idade do solicitante em anos" },
+    { "name": "rendaMensal", "type": "NUMBER", "required": true, "description": "Renda mensal declarada" },
+    { "name": "scoreCredito", "type": "NUMBER", "required": true, "description": "Pontuação de score (0 a 1000)" }
+  ],
+  "outputFields": [
+    { "name": "aprovado", "type": "BOOLEAN", "description": "Indica se foi aprovado" },
+    { "name": "limiteSugerido", "type": "NUMBER", "description": "Limite sugerido em BRL" },
+    { "name": "motivo", "type": "STRING", "description": "Justificativa da decisão" }
+  ],
+  "latestPublishedVersion": null,
+  "version": 0,
+  "createdAt": "2026-11-20T17:15:00Z",
+  "updatedAt": "2026-11-20T17:15:00Z"
+}
+```
+
+#### Exemplo `PUT /api/v1/engines/{engineKey}` (`UpdateEngineRequest`)
+- `engineKey` é imutável após o cadastro (identificado pela rota).
+- Exige `version` (`Long >= 0`) para controle de concorrência otimista:
+```json
+{
+  "name": "Elegibilidade de Crédito PF",
+  "description": "Avalia elegibilidade inicial de crédito pessoal.",
+  "inputFields": [
+    { "name": "idade", "type": "NUMBER", "required": true, "description": "Idade do solicitante" }
+  ],
+  "outputFields": [
+    { "name": "aprovado", "type": "BOOLEAN", "description": "Status de aprovação" }
+  ],
+  "version": 0
+}
+```
+
+#### Mapeamento de Erros (`ProblemDetail` — RFC 9457)
+| Status | `code` | Cenário |
+| :--- | :--- | :--- |
+| `400 Bad Request` | `VALIDATION_ERROR` | JSON malformado, campos obrigatórios nulos/em branco, `page`/`size` fora de faixa ou `FieldType` inválido |
+| `404 Not Found` | `ENGINE_NOT_FOUND` | `engineKey` inexistente em `GET` ou `PUT` |
+| `409 Conflict` | `RN-001` | Tentativa de cadastrar `engineKey` já existente |
+| `409 Conflict` | `OPTIMISTIC_LOCK_CONFLICT` | `version` enviada no `PUT` diverge da versão persistida |
+| `422 Unprocessable Entity` | `RN-001` | `engineKey` fora do padrão `kebab-case` (`3..64` caracteres) |
+| `422 Unprocessable Entity` | `RN-002` | `inputFields` ou `outputFields` vazio (ou > 50 campos) |
+| `422 Unprocessable Entity` | `DUPLICATE_CONTRACT_FIELD` | Nomes de campos duplicados (*case-insensitive*) ou fora do padrão identificador |
+
+---
+
+### 2.3 Mensageria Kafka (KRaft)
+- **Tópicos produzidos:** N/A na `US-001` *(tópico `plataforma-decisao.rules.published.v1` será introduzido na `US-004`)*.
+- **Tópicos consumidos:** N/A na `US-001` *(consumo e heartbeat entram na `US-005` e `US-006`)*.
+- **Partition Key / Retry / DLT / Idempotência:** N/A na `US-001`. O módulo `control-plane` não deve incluir dependência/autoconfiguração ativa de broker Kafka enquanto não houver produtores/consumidores reais, evitando exigir Kafka ativo para o CRUD inicial de motores.
+
+---
+
+### 2.4 Modelagem MongoDB
+- **Banco / Coleção:** `plataforma_decisao_db` / `engines` (`EngineDocument`)
+- **Estrutura do Documento:**
+  - `_id`: `String` (UUID gerado na criação do agregado `DecisionEngine`)
+  - `engineKey`: `String` (imutável após criação)
+  - `name`: `String`
+  - `description`: `String` (nullable)
+  - `inputFields`: `List<InputFieldSubdocument>` (`{ name: String, type: String, required: boolean, description: String }`)
+  - `outputFields`: `List<OutputFieldSubdocument>` (`{ name: String, type: String, description: String }`)
+  - `latestPublishedVersion`: `Integer` (nullable — `null` enquanto nenhuma versão foi publicada)
+  - `version`: `Long` (`@Version` para controle otimista)
+  - `createdAt`: `Instant` UTC (`@CreatedDate`)
+  - `updatedAt`: `Instant` UTC (`@LastModifiedDate`)
+- **Índices Obrigatórios:**
+  - `{ engineKey: 1 }` (`unique: true`, nome `idx_engines_engine_key_unique`) — garante `RN-001` atomicamente.
+  - `{ createdAt: -1 }` (nome `idx_engines_created_at_desc`) — ordenação padrão paginada.
+  - `{ name: 1 }` (nome `idx_engines_name`) — ordenação/busca por nome.
+- **Migração / Retrocompatibilidade:** Coleção nova; `latestPublishedVersion: null` reflete `"Sem versão publicada"` na listagem (`CA-03`).
+
+---
+
+### 2.5 Impacto Frontend Angular 22+
+- **Rotas (lazy-loaded):**
+  - `/` -> redireciona para `/engines`
+  - `/engines` (`EngineListPageComponent`)
+  - `/engines/new` (`EngineFormPageComponent` — modo criação)
+  - `/engines/:engineKey` (`EngineDetailPageComponent`)
+  - `/engines/:engineKey/edit` (`EngineFormPageComponent` — modo edição)
+- **Componentes Smart (`pages/`) & Presentational (`ui/`):**
+  - **Pages:** `EngineListPageComponent`, `EngineDetailPageComponent`, `EngineFormPageComponent`.
+  - **UI:** `EngineTableComponent`, `ContractFieldsEditorComponent` (editor dinâmico de campos de entrada/saída com adicionar/remover e toggle `required`), `EngineStatusBadgeComponent` (`Sem versão publicada` vs `vN`).
+  - **Shared UI:** `ProblemDetailAlertComponent` (exibe título, detalhe e lista de erros de campo retornados pelo backend).
+- **Store / Service (`data/`) & Signals:**
+  - `EnginesApiService` usando `inject(HttpClient)`.
+  - `EnginesStore` (`providedIn: 'root'`) gerenciando `engines`, `selectedEngine`, `pagination`, `loading`, `saving`, `error` (`ProblemDetail | null`) e `isEmpty` (`computed()`).
+- **UX, Erros & Acessibilidade:**
+  - Estados explícitos de `loading` (`aria-busy="true"`), `empty` (com botão "Cadastrar primeiro motor") e `error` (`role="alert"`).
+  - Formulário tipado com `NonNullableFormBuilder` e `FormArray`; validação imediata do padrão `kebab-case` para `engineKey` na criação e campo `engineKey` bloqueado (`readonly`) na edição.
+  - Associação explícita de `<label for="...">`, `aria-invalid`, `aria-describedby` e navegação completa por teclado nos botões de adicionar/remover campos do contrato.
+
+---
+
+### 2.6 Requisitos Não Funcionais (Segurança, Performance, Observabilidade)
+- **Segurança & Validação:** validação na borda (Bean Validation no `control-plane`) + invariantes revalidadas no núcleo puro (`decision-core`). Limites explícitos: `name` (`3..100`), `description` (`<= 500`), `inputFields` e `outputFields` (`1..50` itens cada), `size` máximo de página (`100`). CORS liberando `http://localhost:4200` restrito ao perfil `local`.
+- **Performance & Limites:** consultas paginadas suportadas por índices (`idx_engines_created_at_desc`, `idx_engines_engine_key_unique`); Virtual Threads habilitadas (`spring.threads.virtual.enabled=true`).
+- **Observabilidade (Logs/Métricas/Tracing):** `CorrelationIdFilter` injetando `correlationId` no MDC e nos logs SLF4J (sem registrar payloads sensíveis); Spring Boot Actuator (`/actuator/health`) e OpenAPI (`/v3/api-docs`, `/swagger-ui.html` no perfil `local`).
+
+---
+
+### 2.7 Decomposição em Tarefas Técnicas
+- [ ] **T1 — Scaffold Maven Multi-Módulo & `decision-core` + Domínio `control-plane`:** criar `pom.xml` pai (Java 25, Spring Boot 4.1.x última GA, Jackson 3, JUnit 6, PITest 1.30+), implementar `EngineKey`, `FieldType`, `InputFieldDefinition`, `OutputFieldDefinition`, `EngineContract` no `decision-core`, e `DecisionEngine`, portas e `EngineManagementService` no `control-plane`.
+- [ ] **T2 — Persistência MongoDB (`control-plane`):** criar `EngineDocument`, `SpringDataEngineRepository`, índices (`idx_engines_engine_key_unique`, `idx_engines_created_at_desc`, `idx_engines_name`), `EnginePersistenceMapper` e `MongoEngineRepositoryAdapter` traduzindo `DuplicateKeyException` e `OptimisticLockingFailureException`.
+- [ ] **T3 — Camada Web REST & Config (`control-plane`):** implementar `EngineController`, DTOs `record`, `EngineWebMapper`, `GlobalExceptionHandler` (`ProblemDetail` RFC 9457), `CorrelationIdFilter`, `LocalCorsConfig`, OpenAPI e `application.yml` / `application-local.yml`.
+- [ ] **T4 — Scaffold & Feature Frontend Angular 22+:** gerar app Angular Standalone + Zoneless + Vitest + StrykerJS + `proxy.conf.json`, estruturar `core/` e `shared/`, e implementar `features/engines/` (modelos, store com Signals, listagem paginada, detalhe e formulário com editor dinâmico de contrato).
+- [ ] **T5 — Qualidade Completa:** escrever cenários BDD (Camada 3 antes do código), unitários Java (JUnit 6 + AssertJ + Mockito) e Angular (Vitest), validar mutação no PITest (`>= 80%`) e StrykerJS (`>= 75%`), integração com Testcontainers (`MongoDBContainer` + `@ServiceConnection`) e jornada E2E crítica no Playwright.
+- [ ] **T6 — Documentação & Sync do Cofre:** atualizar `Produtos/plataforma-decisao/README.md`, `CHANGELOG.md`, `estado-sessao.md` e preencher Camada 4 da `US-001`.
 
 ---
 
