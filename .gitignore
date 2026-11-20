@@ -1,0 +1,54 @@
+# Java / Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar.tmp
+
+# Gradle
+build/
+.gradle/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+out-tsc/
+tmp/
+
+# Relatorios de Testes, Cobertura e Mutacao
+pit-reports/
+**/target/pit-reports/
+reports/mutation/
+**/reports/mutation/
+.stryker-tmp/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# Ambiente Local e Segredos
+.env
+.env.local
+.env.*.local
+*.local.yml
+*.local.yaml
+
+# IDEs e Editores
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.settings/
+.classpath
+.project
+
+# Sistema Operacional e Logs
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+logs/
