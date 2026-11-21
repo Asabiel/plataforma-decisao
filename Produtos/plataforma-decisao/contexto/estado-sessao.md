@@ -4,7 +4,7 @@ camada: contexto-projeto
 projeto: plataforma-decisao
 status: ativo
 atualizado_em: 2026-11-20
-tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003]
+tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003, us-004]
 ---
 
 # Estado da Sessão e Checkpoint — Plataforma Interna de Decisão
@@ -25,7 +25,8 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003]
 - **Histórias:**
   - `US-001` em [historias/concluidas/US-001-cadastrar-motor-decisao.md](../historias/concluidas/US-001-cadastrar-motor-decisao.md) (`status: concluida`, Fases 1 a 7 concluídas, Camadas 1 a 4 preenchidas, DoR e DoD 100% aprovados e validados localmente).
   - `US-002` em [historias/concluidas/US-002-editar-tabela-decisao-rascunho.md](../historias/concluidas/US-002-editar-tabela-decisao-rascunho.md) (`status: concluida`, Fases 1 a 7 concluídas, Camadas 1 a 4 preenchidas, DoR e DoD 100% aprovados e validados localmente).
-  - `US-003` a `US-006` em `historias/refinadas/` (`status: refinada`) com **Fases 1, 2 e 3 (Negócio, Refinamento Técnico, BDD e Gate DoR) 100% concluídas e auditadas** quanto à consistência entre histórias, `ADR-0001`/`ADR-0002` e `regras-negocio.md`.
+  - `US-003` em [historias/concluidas/US-003-simular-regras-sandbox-portal.md](../historias/concluidas/US-003-simular-regras-sandbox-portal.md) (`status: concluida`, Fases 1 a 7 concluídas, Camadas 1 a 4 preenchidas, DoR e DoD 100% aprovados e validados localmente).
+  - `US-004` a `US-006` em `historias/refinadas/` (`status: refinada`) com **Fases 1, 2 e 3 (Negócio, Refinamento Técnico, BDD e Gate DoR) 100% concluídas e auditadas** quanto à consistência entre histórias, `ADR-0001`/`ADR-0002` e `regras-negocio.md`.
 
 ### Backend da `US-001` Concluído e Validado (`Produtos/plataforma-decisao/apps/backend/`)
 - **Reactor & Wrapper:** `pom.xml` pai (`spring-boot-starter-parent:4.2.0`, Java 25, `springdoc:3.2.1`, `pitest-maven:1.30.2`, `pitest-junit5-plugin:1.2.3`), `mvnw`, `mvnw.cmd`.
@@ -84,12 +85,21 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003]
   - `npm.cmd run test:e2e` (Playwright Chromium): **`4/4` testes passando** nos modos mock (`8.0s`) e **backend real + MongoDB 8** (`$env:E2E_LIVE_BACKEND='true'`, `6.4s`), cobrindo `engines.spec.ts` (`2/2`) e `rules.spec.ts` (`2/2` com estado vazio `404 DRAFT_NOT_FOUND`, filtro de operadores, reordenação, persistência `v0 -> v1` após `page.reload()` e preservação do editor em `422 INVALID_RULE_DEFINITION`).
   - **Execução Local (`rodar-projeto-local`):** `control-plane` atualizado reiniciado em `:8080` (`UP 200`), `healthcheck-local.ps1` validado (MongoDB `:27017` `UP`, Kafka `:9092` `UP`, Kafka UI `:8085` `UP 200`, Angular `:4200` `UP 200`) e documentação/governança sincronizada (`RN-003` e `RN-011` -> `ativa`, `README.md`, `CHANGELOG.md`, `apps/frontend/README.md`, `US-002` movida para `historias/concluidas/`).
 
+### Entrega Completa da `US-003` — Sandbox de Simulação (Fases 4A, 4B, 5, 6 e 7)
+- **Backend (`decision-core` & `control-plane`):**
+  - `decision-core` (`com.plataformadecisao.core.evaluation` + `NumericValues` em `com.plataformadecisao.core.rule`): `InputPayloadValidator`, `DecisionTableEvaluator`, `RuleEvaluator`, `EvaluationResult`, `RuleEvaluationTrace`, `ConditionEvaluationTrace`, `InvalidEvaluationInputException`, `InputViolation`, `RuleEvaluationStatus` — avaliação determinística `AND` intralinha, campos opcionais ausentes/nulos -> `false`, `FIRST`/`PRIORITY` com desempate por `order`, comparação numérica `BigDecimal.compareTo`, fallback único e saída padrão (`RN-009`).
+  - `control-plane` (`com.plataformadecisao.controlplane.sandbox`): `SimulationTarget`, `SimulationCommand`, `PublishedRuleSnapshot`, `SimulationOutcome`, `PublishedSnapshotNotFoundException`, `SimulateRuleUseCase`, `PublishedSnapshotReaderPort`, `SandboxSimulationService` (*read-only*, sem escrita em banco nem Kafka), `NoOpPublishedSnapshotReaderAdapter`, `SandboxBeanConfig`, `SandboxController` (`POST /api/v1/engines/{engineKey}/simulate`), `SandboxWebMapper`, DTOs `record` e handlers em `GlobalExceptionHandler`.
+  - **Qualidade Backend (`US-003`):** `145` testes passando (`.\mvnw.cmd verify`: `44` em `decision-core`, `92` unitários/`@WebMvcTest` em `control-plane`, `9` Testcontainers `mongo:8` ITs incluindo `SandboxControlPlaneIT`), PITest **`90%`** em `decision-core` (`217/241`, Line Coverage `545/560 = 97%`) e **`94%`** em `control-plane` (`110/117`, Line Coverage `299/299 = 100%`, `0` sem cobertura), além de `0` imports proibidos na auditoria hexagonal.
+- **Frontend Angular 22.3.0 (`features/sandbox/`):**
+  - `models/sandbox.model.ts`, `data/sandbox-api.service.ts`, `data/sandbox.store.ts`, `ui/simulation-result-panel/simulation-result-panel.component.ts` e `pages/sandbox/sandbox.page.{ts,html,scss}` na rota lazy `/engines/:engineKey/sandbox` (links em `engine-detail.page.html` e `decision-table-editor.page.html`), com aviso *read-only*, suporte `?target=PUBLISHED&version=N`, abas acessíveis **Formulário Dinâmico** <-> **Editor JSON** sincronizadas, validação imediata de sintaxe JSON e anúncios `aria-live="polite"`.
+  - **Qualidade Frontend & Execução Local (`US-003`):** `23` arquivos / `62` testes Vitest passando (`0` falhas), `npm.cmd run build` OK (`sandbox-page` chunk lazy), StrykerJS **`82,99%`** geral (`888` mortos, `167` sobreviventes, `15` sem cobertura; **`75,36%`** em `features/sandbox/`), Playwright E2E **`6/6` passando** em modo mock (`11.2s`) e backend real (`$env:E2E_LIVE_BACKEND='true'`, `10.6s`), `control-plane` ativo em `:8080` (`UP 200`), `RN-004`/`RN-005`/`RN-009`/`RN-012` ativadas em `regras-negocio.md`, docs REST/READMEs/CHANGELOG atualizados e `US-003` movida para `historias/concluidas/`.
+
 ---
 
 ## 2. Onde Paramos e Próximo Passo do Backlog
 
-- **`US-001` e `US-002` 100% Concluídas** (`T1` a `T6` finalizadas e movidas para `historias/concluidas/`).
-- **`US-003` a `US-006` Refinadas (`historias/refinadas/`, DoR aprovado):** o próximo item prioritário do backlog é a **`US-003` — Avaliar Tabela de Decisão em memória no `decision-core` e simular execução via REST no Sandbox (`POST /api/v1/engines/{engineKey}/draft:simulate`)** (Fases 4A Backend -> 4B Frontend -> 5 QA -> 6/7).
+- **`US-001`, `US-002` e `US-003` 100% Concluídas** (`T1` a `T6` finalizadas e movidas para `historias/concluidas/`).
+- **`US-004` a `US-006` Refinadas (`historias/refinadas/`, DoR aprovado):** o próximo item prioritário do backlog é a **`US-004` — Publicar versão imutável de regras com Embedded Outbox e distribuir via Apache Kafka (`rules.published.v1`)** (Fases 4A Backend -> 4B Frontend -> 5 QA -> 6/7).
 
 ---
 
@@ -104,5 +114,5 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003]
 
 ## 4. Próximo Passo Recomendado na Nova Sessão
 
-> **Conduzir a `US-003` (Fase 4A Backend Java -> Fase 4B Frontend Angular -> Fase 5 QA -> Fases 6/7):**
-> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e conduza a execução da `US-003` (`historias/refinadas/US-003-simular-regras-sandbox.md`), começando pela Fase 4A (`desenvolver-backend-java`)."*
+> **Conduzir a `US-004` (Fase 4A Backend Java -> Fase 4B Frontend Angular -> Fase 5 QA -> Fases 6/7):**
+> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e conduza a execução da `US-004` (`historias/refinadas/US-004-publicar-versao-regras-e-distribuir.md`), começando pela Fase 4A (`desenvolver-backend-java`)."*

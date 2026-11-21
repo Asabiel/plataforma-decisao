@@ -5,7 +5,6 @@ import com.plataformadecisao.core.engine.FieldType;
 import com.plataformadecisao.core.engine.InputFieldDefinition;
 import com.plataformadecisao.core.engine.OutputFieldDefinition;
 import java.math.BigDecimal;
-import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -269,29 +268,8 @@ public final class RuleContractValidator {
         FieldType fieldType,
         boolean conditionContext
     ) {
-        if (rawValue instanceof BigDecimal bd) {
-            return bd;
-        }
-        if (rawValue instanceof BigInteger bi) {
-            return new BigDecimal(bi);
-        }
-        if (rawValue instanceof Integer || rawValue instanceof Long
-            || rawValue instanceof Short || rawValue instanceof Byte) {
-            return BigDecimal.valueOf(((Number) rawValue).longValue());
-        }
-        if (rawValue instanceof Double d) {
-            if (Double.isNaN(d) || Double.isInfinite(d)) {
-                throw valueMismatch(fieldPath, fieldName, fieldType, conditionContext);
-            }
-            return BigDecimal.valueOf(d);
-        }
-        if (rawValue instanceof Float f) {
-            if (Float.isNaN(f) || Float.isInfinite(f)) {
-                throw valueMismatch(fieldPath, fieldName, fieldType, conditionContext);
-            }
-            return new BigDecimal(Float.toString(f));
-        }
-        throw valueMismatch(fieldPath, fieldName, fieldType, conditionContext);
+        return NumericValues.toFiniteBigDecimal(rawValue)
+            .orElseThrow(() -> valueMismatch(fieldPath, fieldName, fieldType, conditionContext));
     }
 
     private static InvalidRuleDefinitionException valueMismatch(

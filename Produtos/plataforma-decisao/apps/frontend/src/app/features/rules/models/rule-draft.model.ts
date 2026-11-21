@@ -81,7 +81,7 @@ function parseScalarToken(token: string, fieldType: FieldType): unknown {
   return token;
 }
 
-function parseAutoScalar(token: string): unknown {
+export function parseAutoScalar(token: string): unknown {
   if (token === 'true') {
     return true;
   }

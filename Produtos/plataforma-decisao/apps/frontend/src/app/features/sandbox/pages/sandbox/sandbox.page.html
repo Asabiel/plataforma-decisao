@@ -1,0 +1,220 @@
+<section aria-labelledby="sandbox-page-title">
+  <div class="breadcrumb">
+    <a [routerLink]="['/engines', engineKey()]">← Voltar para detalhes do motor</a>
+    <span aria-hidden="true">·</span>
+    <a [routerLink]="['/engines', engineKey(), 'rules']">Editar tabela de decisão (Rascunho)</a>
+  </div>
+
+  <header class="page-header">
+    <div>
+      <h1 id="sandbox-page-title">Sandbox de Simulação</h1>
+      @if (store.engine(); as engine) {
+        <p>
+          Motor: <strong>{{ engine.name }}</strong>
+          (<span class="mono">{{ engine.engineKey }}</span>)
+        </p>
+      }
+    </div>
+  </header>
+
+  <aside class="sandbox-notice card" role="note">
+    <strong>Ambiente Sandbox (somente leitura):</strong>
+    esta simulação executa em memória e não altera rascunhos salvos, versões publicadas nem
+    containers em produção.
+  </aside>
+
+  <app-problem-detail-alert
+    [problem]="store.error()"
+    [dismissible]="true"
+    (dismissed)="store.clearError()"
+  />
+
+  <div class="sr-only-status" role="status" aria-live="polite">
+    {{ liveAnnouncement() }}
+  </div>
+
+  @if (store.loadingEngine()) {
+    <div class="state-box" aria-busy="true" aria-live="polite">
+      <p>Carregando contrato do motor para simulação...</p>
+    </div>
+  } @else if (store.engine()) {
+    <form class="sandbox-form" (submit)="$event.preventDefault(); onSimulate()" novalidate>
+      <section class="card target-card" aria-labelledby="sandbox-target-heading">
+        <h2 id="sandbox-target-heading">Alvo da Simulação</h2>
+        <div class="target-grid">
+          <div class="form-field">
+            <label class="form-label" for="sandbox-target-select">Origem das regras *</label>
+            <select
+              id="sandbox-target-select"
+              class="form-select mono"
+              [value]="store.target()"
+              (change)="onTargetChange($any($event.target).value)"
+            >
+              <option value="DRAFT" [selected]="store.target() === 'DRAFT'">
+                DRAFT (Rascunho atual)
+              </option>
+              <option value="PUBLISHED" [selected]="store.target() === 'PUBLISHED'">
+                PUBLISHED (Versão publicada)
+              </option>
+            </select>
+          </div>
+
+          @if (store.target() === 'PUBLISHED') {
+            <div class="form-field">
+              <label class="form-label" for="sandbox-version-input">
+                Versão publicada (opcional)
+              </label>
+              <input
+                id="sandbox-version-input"
+                type="number"
+                min="1"
+                class="form-input mono"
+                [value]="store.versionNumber() ?? ''"
+                placeholder="Vazio usa a mais recente"
+                (input)="onVersionNumberInput($any($event.target).value)"
+              />
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="card payload-card" aria-labelledby="sandbox-payload-heading">
+        <div class="payload-card__header">
+          <h2 id="sandbox-payload-heading">Payload de Entrada</h2>
+
+          <div role="tablist" aria-label="Modo de entrada de dados" class="mode-tabs">
+            <button
+              type="button"
+              role="tab"
+              id="tab-form"
+              class="mode-tab"
+              [class.mode-tab--active]="store.inputMode() === 'FORM'"
+              [attr.aria-selected]="store.inputMode() === 'FORM'"
+              aria-controls="panel-input"
+              (click)="switchMode('FORM')"
+            >
+              Formulário Dinâmico
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-json"
+              class="mode-tab"
+              [class.mode-tab--active]="store.inputMode() === 'JSON'"
+              [attr.aria-selected]="store.inputMode() === 'JSON'"
+              aria-controls="panel-input"
+              (click)="switchMode('JSON')"
+            >
+              Editor JSON
+            </button>
+          </div>
+        </div>
+
+        <div
+          id="panel-input"
+          role="tabpanel"
+          [attr.aria-labelledby]="store.inputMode() === 'FORM' ? 'tab-form' : 'tab-json'"
+        >
+          @if (store.inputMode() === 'FORM') {
+            <div class="inputs-grid">
+              @for (field of inputFields(); track field.name) {
+                <div class="form-field">
+                  <label class="form-label" [for]="'sandbox-input-' + field.name">
+                    {{ field.name }}
+                    <span class="mono">({{ field.type }})</span>
+                    @if (field.required) {
+                      <span>*</span>
+                    } @else {
+                      <span class="optional-tag">(opcional)</span>
+                    }
+                  </label>
+
+                  @if (field.type === 'BOOLEAN') {
+                    <select
+                      [id]="'sandbox-input-' + field.name"
+                      class="form-select mono"
+                      [value]="formValues()[field.name] ?? ''"
+                      (change)="updateFormField(field.name, $any($event.target).value)"
+                    >
+                      @if (!field.required) {
+                        <option value="" [selected]="!formValues()[field.name]">— Omitir —</option>
+                      }
+                      <option value="true" [selected]="formValues()[field.name] === 'true'">
+                        true
+                      </option>
+                      <option value="false" [selected]="formValues()[field.name] === 'false'">
+                        false
+                      </option>
+                    </select>
+                  } @else if (field.type === 'NUMBER') {
+                    <input
+                      [id]="'sandbox-input-' + field.name"
+                      type="number"
+                      step="any"
+                      class="form-input mono"
+                      [value]="formValues()[field.name] ?? ''"
+                      [placeholder]="field.required ? 'Número obrigatório' : 'Opcional (vazio omite)'"
+                      (input)="updateFormField(field.name, $any($event.target).value)"
+                    />
+                  } @else {
+                    <input
+                      [id]="'sandbox-input-' + field.name"
+                      type="text"
+                      class="form-input mono"
+                      [value]="formValues()[field.name] ?? ''"
+                      [placeholder]="
+                        field.type === 'LIST'
+                          ? 'Itens separados por vírgula (ex.: OURO, 100)'
+                          : field.required
+                            ? 'Texto obrigatório'
+                            : 'Opcional (vazio omite)'
+                      "
+                      (input)="updateFormField(field.name, $any($event.target).value)"
+                    />
+                  }
+
+                  @if (field.description) {
+                    <span class="form-hint">{{ field.description }}</span>
+                  }
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="form-field">
+              <label class="form-label" for="sandbox-json-textarea">
+                Objeto JSON de entrada *
+              </label>
+              <textarea
+                id="sandbox-json-textarea"
+                rows="10"
+                class="form-textarea mono"
+                [value]="jsonText()"
+                [attr.aria-invalid]="jsonSyntaxError() !== null"
+                (input)="onJsonTextInput($any($event.target).value)"
+              ></textarea>
+            </div>
+          }
+
+          @if (jsonSyntaxError(); as syntaxError) {
+            <p class="form-error" role="alert">{{ syntaxError }}</p>
+          }
+        </div>
+
+        <div class="form-actions">
+          <button
+            type="submit"
+            class="btn btn--primary"
+            [disabled]="!store.canSimulate() || jsonSyntaxError() !== null"
+            [attr.aria-busy]="store.running()"
+          >
+            {{ store.running() ? 'Simulando...' : 'Simular' }}
+          </button>
+        </div>
+      </section>
+    </form>
+
+    @if (store.result(); as simulationResult) {
+      <app-simulation-result-panel [result]="simulationResult" />
+    }
+  }
+</section>

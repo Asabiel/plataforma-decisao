@@ -24,4 +24,9 @@ export const ENGINES_ROUTES: Routes = [
         (m) => m.DecisionTableEditorPageComponent
       ),
   },
+  {
+    path: ':engineKey/sandbox',
+    loadComponent: () =>
+      import('../sandbox/pages/sandbox/sandbox.page').then((m) => m.SandboxPageComponent),
+  },
 ];

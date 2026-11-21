@@ -2,7 +2,7 @@
 id: US-003
 epico: EP-001
 titulo: "Simular execução de regras no Sandbox do portal antes de publicar"
-status: refinada
+status: concluida
 prioridade: alta
 regras_negocio: [RN-004, RN-005, RN-009, RN-012]
 adrs: [ADR-0001, ADR-0002]
@@ -207,12 +207,12 @@ Alterar regras sem testá-las gera alto risco de erro em produção. O Sandbox p
 ---
 
 ### 2.7 Decomposição em Tarefas Técnicas
-- [ ] **T1 — Avaliador Puro (`decision-core`) & Aplicação (`control-plane`):** implementar `InputPayloadValidator`, `DecisionTableEvaluator`, `EvaluationResult`, `RuleEvaluationTrace`, `InvalidEvaluationInputException` no `decision-core`, e `SandboxSimulationService` + `PublishedSnapshotReaderPort` no `control-plane`.
-- [ ] **T2 — Integração Leitura (`control-plane`):** conectar `RuleDraftReaderPort` a `rule_drafts` e stub/leitura de `PublishedSnapshotReaderPort` (preparado para `US-004`) garantindo zero escrita no MongoDB.
-- [ ] **T3 — Camada Web REST (`control-plane`):** implementar `SandboxController` (`POST /api/v1/engines/{engineKey}/simulate`), DTOs `record`, `SandboxWebMapper`, tratamento de `InvalidEvaluationInputException` / `PublishedSnapshotNotFoundException` no `GlobalExceptionHandler` e OpenAPI.
-- [ ] **T4 — Frontend Angular 22+ (`features/sandbox/`):** implementar `SandboxApiService`, `SandboxStore`, `SandboxPageComponent`, formulário dinâmico sincronizado com editor JSON e painel detalhado de rastreio das regras avaliadas.
-- [ ] **T5 — Qualidade Completa:** cenários BDD na Camada 3 (DoR), unitários JUnit 6 + AssertJ + Mockito cobrindo toda a matriz de operadores, `BigDecimal`, desempates, fallback e `RN-009`, PITest (`>= 80%`), Testcontainers `*IT.java`, Vitest + StrykerJS (`>= 75%`) e Playwright E2E.
-- [ ] **T6 — Documentação & Sync do Cofre:** atualizar OpenAPI, READMEs, `CHANGELOG.md` e Camada 4 da `US-003`.
+- [x] **T1 — Avaliador Puro (`decision-core`) & Aplicação (`control-plane`):** implementar `InputPayloadValidator`, `DecisionTableEvaluator`, `EvaluationResult`, `RuleEvaluationTrace`, `InvalidEvaluationInputException` no `decision-core`, e `SandboxSimulationService` + `PublishedSnapshotReaderPort` no `control-plane`.
+- [x] **T2 — Integração Leitura (`control-plane`):** conectar `RuleDraftReaderPort` a `rule_drafts` e stub/leitura de `PublishedSnapshotReaderPort` (preparado para `US-004`) garantindo zero escrita no MongoDB.
+- [x] **T3 — Camada Web REST (`control-plane`):** implementar `SandboxController` (`POST /api/v1/engines/{engineKey}/simulate`), DTOs `record`, `SandboxWebMapper`, tratamento de `InvalidEvaluationInputException` / `PublishedSnapshotNotFoundException` no `GlobalExceptionHandler` e OpenAPI.
+- [x] **T4 — Frontend Angular 22+ (`features/sandbox/`):** implementar `SandboxApiService`, `SandboxStore`, `SandboxPageComponent`, formulário dinâmico sincronizado com editor JSON e painel detalhado de rastreio das regras avaliadas.
+- [x] **T5 — Qualidade Completa:** cenários BDD na Camada 3 (DoR), unitários JUnit 6 + AssertJ + Mockito cobrindo toda a matriz de operadores, `BigDecimal`, desempates, fallback e `RN-009`, PITest (`>= 80%`), Testcontainers `*IT.java`, Vitest + StrykerJS (`>= 75%`) e Playwright E2E.
+- [x] **T6 — Documentação & Sync do Cofre:** atualizar OpenAPI, READMEs, `CHANGELOG.md` e Camada 4 da `US-003`.
 
 ---
 
@@ -326,4 +326,32 @@ Funcionalidade: Simulação de execução de Tabela de Decisão no Sandbox do Po
 ---
 
 ## Camada 4 — Registro de Entrega e Sincronização (`escrever-documentacao`)
-*(Pendente)*
+
+### 4.1 Checklist Definition of Done (DoD)
+- [x] Código backend/frontend implementado segundo padrões do Cofre (Java 25 puro em `decision-core` com pacote `evaluation` + `NumericValues`; Spring Boot 4.2.0 Hexagonal em `control-plane` com contexto `sandbox`; Angular 22.3.0 Standalone, Zoneless, Signals e `OnPush`)
+- [x] Testes unitários verdes e limiares de mutação (PITest `>= 80%` / StrykerJS `>= 75%`) atendidos sem exclusões de domínio ou features
+- [x] Testes de integração Testcontainers (`MongoDB 8.0` — `SandboxControlPlaneIT`) e Playwright E2E (mock e backend real) verdes
+- [x] Executado e validado localmente (`rodar-projeto-local` com Docker Compose + Backend `:8080` + Frontend `:4200`)
+- [x] Regras `RN-004`, `RN-005`, `RN-009` e `RN-012` ativadas em `regras-negocio.md`; `CHANGELOG.md`, `README.md`, `apps/backend/README.md`, `apps/frontend/README.md`, `docs/contratos-rest-control-plane.md` e `estado-sessao.md` sincronizados
+
+### 4.2 Evidências e Documentos Atualizados
+- **Comandos executados / Scores observados:**
+  - **Backend Unitários + `@WebMvcTest` + Integração Testcontainers (`.\mvnw.cmd verify`):** `BUILD SUCCESS` (`145` testes passando, `0` falhas, `0` skips — `44` em `decision-core`, `92` unitários/`@WebMvcTest` em `control-plane` e `9` testes de integração Testcontainers `mongo:8` em `EngineControlPlaneIT`, `RuleDraftControlPlaneIT` e `SandboxControlPlaneIT`).
+  - **Mutação Backend (PITest `1.30.2`):**
+    - `decision-core`: **90%** *mutation score* (`217/241` mutantes mortos, Line Coverage `545/560 = 97%`, `Test strength 91%`).
+    - `control-plane`: **94%** *mutation score* (`110/117` mutantes mortos, Line Coverage `299/299 = 100%`, `0` sem cobertura).
+  - **Pureza Hexagonal Backend:** `0` imports proibidos (`org.springframework`, `tools.jackson`, `com.fasterxml`, `jakarta.`) em `decision-core` e em `{engine,ruleset,sandbox}/{domain,application}`.
+  - **Frontend Unitários (`npm.cmd test`):** `23` arquivos / `62` testes Vitest passando (`0` falhas, `0` skips).
+  - **Frontend Build (`npm.cmd run build`):** `Application bundle generation complete` (`0` erros, lazy chunk `sandbox-page` gerado).
+  - **Auditoria Angular 22+:** `0` ocorrências de `NgModule`, `*ngIf`, `*ngFor` ou `BehaviorSubject`.
+  - **Mutação Frontend (`npm.cmd run test:mutation` — StrykerJS):** **82,99%** *mutation score* geral (`888` mortos, `167` sobreviventes, `15` sem cobertura) e **75,36%** na feature `features/sandbox/` (`sandbox-api.service.ts` `100%`, `sandbox.model.ts` `94,55%`, `sandbox.store.ts` `90,20%`, `simulation-result-panel.component.ts` `63,64%`, `sandbox.page.ts` `56,52%`).
+  - **Frontend E2E (`npm.cmd run test:e2e` — Playwright Chromium):** `6/6` cenários passando nos modos **mock** (`11.2s`) e **backend real + MongoDB 8** (`$env:E2E_LIVE_BACKEND='true'`, `10.6s`), cobrindo `engines.spec.ts` (`2/2`), `rules.spec.ts` (`2/2`) e `sandbox.spec.ts` (`2/2`: formulário dinâmico sincronizado com aba Editor JSON, comparação `BigDecimal`, fallback, saída padrão `RN-009` e `404 SNAPSHOT_NOT_FOUND`).
+  - **Execução Local (`rodar-projeto-local`):** `docker compose ps` (`local-mongodb` e `local-kafka` `healthy`) e `healthcheck-local.ps1 -Projeto plataforma-decisao` validando MongoDB `:27017` `UP`, Kafka `:9092` `UP`, Kafka UI `:8085` `UP (200)`, Backend `:8080/actuator/health` `UP (200)` e Angular `:4200` `UP (200)`.
+- **Arquivos atualizados no Projeto / Cofre:**
+  - [regras-negocio.md](../../contexto/regras-negocio.md) (`RN-004`, `RN-005`, `RN-009`, `RN-012` -> `ativa`)
+  - [README.md](../../README.md)
+  - [CHANGELOG.md](../../CHANGELOG.md)
+  - [contratos-rest-control-plane.md](../../docs/contratos-rest-control-plane.md)
+  - [apps/backend/README.md](../../apps/backend/README.md)
+  - [apps/frontend/README.md](../../apps/frontend/README.md)
+  - [estado-sessao.md](../../contexto/estado-sessao.md)

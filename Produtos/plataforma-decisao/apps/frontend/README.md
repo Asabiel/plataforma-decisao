@@ -15,10 +15,11 @@ apps/frontend/
 ├── stryker.config.json             # Mutação via @stryker-mutator/vitest-runner
 ├── vitest.config.ts                # Config Vitest standalone (@analogjs/vite-plugin-angular)
 ├── e2e/
-│   ├── pages/                      # Page Objects (POM): engines.page.ts, rules-editor.page.ts
-│   ├── support/                    # Mock stateful (/api/v1/engines e /draft; desativado com E2E_LIVE_BACKEND=true)
+│   ├── pages/                      # Page Objects (POM): engines.page.ts, rules-editor.page.ts, sandbox.page.ts
+│   ├── support/                    # Mock stateful (/api/v1/engines, /draft e /simulate; desativado com E2E_LIVE_BACKEND=true)
 │   ├── engines.spec.ts             # US-001: Fluxos CT-01->CT-02->CT-03->CT-12 e CT-11 (409 RN-001)
-│   └── rules.spec.ts               # US-002: Tabela de Decisão em rascunho (v0/v1, filtro FieldType, erro 422)
+│   ├── rules.spec.ts               # US-002: Tabela de Decisão em rascunho (v0/v1, filtro FieldType, erro 422)
+│   └── sandbox.spec.ts             # US-003: Simulação Sandbox read-only (Form <-> JSON, trace, fallback, RN-009, 404)
 └── src/
     ├── index.html
     ├── styles.scss                 # Design tokens, acessibilidade WCAG AA e estilos globais
@@ -39,11 +40,16 @@ apps/frontend/
             │   ├── ui/             # EngineStatusBadge, EngineTable, ContractFieldsEditor
             │   ├── pages/          # EngineListPage, EngineDetailPage, EngineFormPage
             │   └── engines.routes.ts
-            └── rules/              # US-002: Editor de Tabela de Decisão em rascunho (/engines/:engineKey/rules)
-                ├── models/         # rule-draft.model.ts (HitPolicy, ConditionOperator por FieldType, parse/format)
-                ├── data/           # RulesDraftApiService + RuleDraftStore (Signals)
-                ├── ui/             # HitPolicySelectorComponent
-                └── pages/          # DecisionTableEditorPageComponent
+            ├── rules/              # US-002: Editor de Tabela de Decisão em rascunho (/engines/:engineKey/rules)
+            │   ├── models/         # rule-draft.model.ts (HitPolicy, ConditionOperator por FieldType, parse/format)
+            │   ├── data/           # RulesDraftApiService + RuleDraftStore (Signals)
+            │   ├── ui/             # HitPolicySelectorComponent
+            │   └── pages/          # DecisionTableEditorPageComponent
+            └── sandbox/            # US-003: Sandbox de simulação (/engines/:engineKey/sandbox)
+                ├── models/         # sandbox.model.ts (serialização Form/JSON e tipos de trace)
+                ├── data/           # SandboxApiService + SandboxStore (Signals)
+                ├── ui/             # SimulationResultPanelComponent
+                └── pages/          # SandboxPageComponent
 ```
 
 ---
@@ -62,11 +68,12 @@ apps/frontend/
 
 ---
 
-## Qualidade Validada (Fase 5 — `US-001` e `US-002`)
+## Qualidade Validada (Fase 5 — `US-001`, `US-002` e `US-003`)
 
-- **Testes Unitários (`npm.cmd test`):** `18` arquivos / `52` testes Vitest passando (`0` falhas, `0` skips).
-- **Testes de Mutação (`npm.cmd run test:mutation`):** **84,87%** *mutation score* geral (`729` mortos, `125` sobreviventes, `5` sem cobertura; mínimo exigido: `>= 75%`), alcançando **80,28%** na feature `features/rules/` (`rule-draft.store.ts` `97,22%`, `rules-draft-api.service.ts` `100%`, `hit-policy-selector.component.ts` `100%`, `rule-draft.model.ts` `94,00%`, `decision-table-editor.page.ts` `65,36%`).
-- **Testes E2E (`npm.cmd run test:e2e`):** `4/4` fluxos em Chromium passando (`0` falhas, `0` skips) tanto com mock *stateful* quanto contra o Control Plane real (`$env:E2E_LIVE_BACKEND='true'` + MongoDB 8):
+- **Testes Unitários (`npm.cmd test`):** `23` arquivos / `62` testes Vitest passando (`0` falhas, `0` skips).
+- **Testes de Mutação (`npm.cmd run test:mutation`):** **82,99%** *mutation score* geral (`888` mortos, `167` sobreviventes, `15` sem cobertura; mínimo exigido: `>= 75%`), com **80,28%** em `features/rules/` e **75,36%** em `features/sandbox/` (`sandbox-api.service.ts` `100%`, `sandbox.model.ts` `94,55%`, `sandbox.store.ts` `90,20%`, `simulation-result-panel.component.ts` `63,64%`, `sandbox.page.ts` `56,52%`).
+- **Testes E2E (`npm.cmd run test:e2e`):** `6/6` fluxos em Chromium passando (`0` falhas, `0` skips) tanto com mock *stateful* (`11.2s`) quanto contra o Control Plane real (`$env:E2E_LIVE_BACKEND='true'` + MongoDB 8, `10.6s`):
   - `engines.spec.ts` (`2/2`): `CT-01 -> CT-02 -> CT-03 -> CT-12` (persistência após `page.reload()` e `engineKey` `readonly`) e `CT-11` (`409 RN-001` preservando formulário).
   - `rules.spec.ts` (`2/2`): estado vazio (`404 DRAFT_NOT_FOUND`), filtro de operadores por `FieldType`, reordenação acessível (`Mover regra 2 para cima`), persistência `v0 -> v1` após `page.reload()` e preservação das regras editadas diante de `422 INVALID_RULE_DEFINITION`.
+  - `sandbox.spec.ts` (`2/2`): formulário dinâmico sincronizado com aba Editor JSON, avaliação com precisão `BigDecimal`, fallback, saída padrão (`RN-009`) sem match e erro `404 SNAPSHOT_NOT_FOUND`.
 - **Build de Produção (`npm.cmd run build`):** concluído com `0` erros.

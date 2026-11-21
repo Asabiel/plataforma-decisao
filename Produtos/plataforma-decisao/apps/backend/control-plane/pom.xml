@@ -92,10 +92,13 @@
                         <param>com.plataformadecisao.controlplane.engine.application.*</param>
                         <param>com.plataformadecisao.controlplane.ruleset.domain.*</param>
                         <param>com.plataformadecisao.controlplane.ruleset.application.*</param>
+                        <param>com.plataformadecisao.controlplane.sandbox.domain.*</param>
+                        <param>com.plataformadecisao.controlplane.sandbox.application.*</param>
                     </targetClasses>
                     <targetTests>
                         <param>com.plataformadecisao.controlplane.engine.*Test</param>
                         <param>com.plataformadecisao.controlplane.ruleset.*Test</param>
+                        <param>com.plataformadecisao.controlplane.sandbox.*Test</param>
                     </targetTests>
                     <mutators>
                         <mutator>DEFAULTS</mutator>

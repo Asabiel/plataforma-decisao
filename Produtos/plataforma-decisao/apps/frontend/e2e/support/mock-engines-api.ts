@@ -73,6 +73,44 @@ interface SaveDraftBody {
   readonly version: number | null;
 }
 
+interface SimulateBody {
+  readonly target?: 'DRAFT' | 'PUBLISHED';
+  readonly versionNumber?: number | null;
+  readonly input: Readonly<Record<string, unknown>> | null;
+}
+
+function evaluateMockCondition(cond: MockRuleCondition, actual: unknown): boolean {
+  if (actual === undefined || actual === null) {
+    return false;
+  }
+  switch (cond.operator) {
+    case 'EQUALS':
+      return typeof actual === 'number' && typeof cond.value === 'number'
+        ? actual === cond.value
+        : JSON.stringify(actual) === JSON.stringify(cond.value);
+    case 'NOT_EQUALS':
+      return typeof actual === 'number' && typeof cond.value === 'number'
+        ? actual !== cond.value
+        : JSON.stringify(actual) !== JSON.stringify(cond.value);
+    case 'GREATER_THAN':
+      return Number(actual) > Number(cond.value);
+    case 'GREATER_OR_EQUAL':
+      return Number(actual) >= Number(cond.value);
+    case 'LESS_THAN':
+      return Number(actual) < Number(cond.value);
+    case 'LESS_OR_EQUAL':
+      return Number(actual) <= Number(cond.value);
+    case 'CONTAINS':
+      return Array.isArray(actual)
+        ? actual.some((item) => item === cond.value)
+        : String(actual).includes(String(cond.value));
+    case 'IN':
+      return Array.isArray(cond.value) && cond.value.some((item) => item === actual);
+    default:
+      return false;
+  }
+}
+
 export async function installEnginesApiMock(
   page: Page,
   initialEngines: readonly MockEngineRecord[] = []
@@ -186,6 +224,184 @@ export async function installEnginesApiMock(
         headers: { Location: `/api/v1/engines/${encodeURIComponent(key)}` },
         contentType: 'application/json',
         body: JSON.stringify(created),
+      });
+      return;
+    }
+
+    // Intercepta /api/v1/engines/{engineKey}/simulate antes da rota genérica
+    const simulateMatch = /^\/api\/v1\/engines\/([^/]+)\/simulate$/.exec(pathname);
+    if (simulateMatch && method === 'POST') {
+      const key = decodeURIComponent(simulateMatch[1]);
+      const existingEngine = store.get(key);
+      if (!existingEngine) {
+        await route.fulfill({
+          status: 404,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({
+            type: 'https://api.plataforma-decisao.local/errors/not-found',
+            title: 'Motor não encontrado',
+            status: 404,
+            detail: `Motor '${key}' não encontrado.`,
+            instance: pathname,
+            code: 'ENGINE_NOT_FOUND',
+          }),
+        });
+        return;
+      }
+
+      const body = request.postDataJSON() as SimulateBody;
+      const target = body.target ?? 'DRAFT';
+      if (target === 'PUBLISHED') {
+        await route.fulfill({
+          status: 404,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({
+            type: 'https://api.plataforma-decisao.local/errors/snapshot-not-found',
+            title: 'Snapshot publicado não encontrado',
+            status: 404,
+            detail: `O motor '${key}' ainda não possui versão publicada.`,
+            instance: pathname,
+            code: 'SNAPSHOT_NOT_FOUND',
+          }),
+        });
+        return;
+      }
+
+      const existingDraft = draftStore.get(key);
+      if (!existingDraft) {
+        await route.fulfill({
+          status: 404,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({
+            type: 'https://api.plataforma-decisao.local/errors/draft-not-found',
+            title: 'Rascunho de regras não encontrado',
+            status: 404,
+            detail: `O motor '${key}' ainda não possui rascunho salvo.`,
+            instance: pathname,
+            code: 'DRAFT_NOT_FOUND',
+          }),
+        });
+        return;
+      }
+
+      const inputMap = body.input ?? {};
+      const missingRequired = existingEngine.inputFields.filter(
+        (f) => f.required && (inputMap[f.name] === undefined || inputMap[f.name] === null)
+      );
+      if (missingRequired.length > 0) {
+        await route.fulfill({
+          status: 422,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({
+            type: 'https://api.plataforma-decisao.local/errors/business-rule-violation',
+            title: 'Payload de entrada inválido',
+            status: 422,
+            detail: 'O payload de entrada não atende ao contrato do motor.',
+            instance: pathname,
+            code: 'INVALID_EVALUATION_INPUT',
+            errors: missingRequired.map((f) => ({
+              field: f.name,
+              message: `O campo obrigatório '${f.name}' está ausente ou nulo.`,
+            })),
+          }),
+        });
+        return;
+      }
+
+      let winner: MockDecisionRule | null = null;
+      let fallbackRule: MockDecisionRule | null = null;
+      const evaluatedRules: Array<Record<string, unknown>> = [];
+
+      for (let i = 0; i < existingDraft.rules.length; i += 1) {
+        const rule = existingDraft.rules[i];
+        if (!rule.enabled) {
+          evaluatedRules.push({
+            ruleId: rule.id,
+            order: rule.order ?? i,
+            priority: rule.priority,
+            description: rule.description,
+            status: 'SKIPPED_DISABLED',
+            fallback: rule.conditions.length === 0,
+            conditionResults: [],
+          });
+          continue;
+        }
+        if (rule.conditions.length === 0) {
+          fallbackRule = rule;
+          evaluatedRules.push({
+            ruleId: rule.id,
+            order: rule.order ?? i,
+            priority: rule.priority,
+            description: rule.description,
+            status: 'NOT_MATCHED',
+            fallback: true,
+            conditionResults: [],
+          });
+          continue;
+        }
+        if (existingDraft.hitPolicy === 'FIRST' && winner) {
+          evaluatedRules.push({
+            ruleId: rule.id,
+            order: rule.order ?? i,
+            priority: rule.priority,
+            description: rule.description,
+            status: 'SKIPPED_AFTER_FIRST',
+            fallback: false,
+            conditionResults: [],
+          });
+          continue;
+        }
+        const condTraces = rule.conditions.map((cond) => ({
+          field: cond.field,
+          operator: cond.operator,
+          expectedValue: cond.value,
+          actualValue: inputMap[cond.field] ?? null,
+          satisfied: evaluateMockCondition(cond, inputMap[cond.field]),
+        }));
+        const allOk = condTraces.every((c) => c.satisfied);
+        evaluatedRules.push({
+          ruleId: rule.id,
+          order: rule.order ?? i,
+          priority: rule.priority,
+          description: rule.description,
+          status: allOk ? 'MATCHED' : 'NOT_MATCHED',
+          fallback: false,
+          conditionResults: condTraces,
+        });
+        if (
+          allOk &&
+          (!winner ||
+            (existingDraft.hitPolicy === 'PRIORITY' && rule.priority > winner.priority))
+        ) {
+          winner = rule;
+        }
+      }
+
+      if (!winner && fallbackRule) {
+        const fbTrace = evaluatedRules.find((r) => r['ruleId'] === fallbackRule!.id);
+        if (fbTrace) {
+          fbTrace['status'] = 'MATCHED';
+        }
+      }
+
+      const applied = winner ?? fallbackRule;
+      const fallbackApplied = !winner && fallbackRule !== null;
+
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          engineKey: key,
+          target: 'DRAFT',
+          ruleVersion: null,
+          matched: applied !== null,
+          fallbackApplied,
+          appliedRuleId: applied?.id ?? null,
+          appliedRuleDescription: applied?.description ?? null,
+          output: applied?.outputs ?? existingDraft.defaultOutput,
+          evaluatedRules,
+          evaluationTimeMs: 0.42,
+        }),
       });
       return;
     }

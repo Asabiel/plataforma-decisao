@@ -8,8 +8,10 @@ import com.plataformadecisao.controlplane.engine.domain.exception.IncompatibleCo
 import com.plataformadecisao.controlplane.engine.domain.exception.InvalidEngineMetadataException;
 import com.plataformadecisao.controlplane.ruleset.domain.exception.RuleDraftConcurrencyException;
 import com.plataformadecisao.controlplane.ruleset.domain.exception.RuleDraftNotFoundException;
+import com.plataformadecisao.controlplane.sandbox.domain.exception.PublishedSnapshotNotFoundException;
 import com.plataformadecisao.core.engine.InvalidEngineContractException;
 import com.plataformadecisao.core.engine.InvalidEngineKeyException;
+import com.plataformadecisao.core.evaluation.InvalidEvaluationInputException;
 import com.plataformadecisao.core.rule.InvalidRuleDefinitionException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
@@ -169,6 +171,27 @@ public class GlobalExceptionHandler {
     ) {
         return build(HttpStatus.UNPROCESSABLE_CONTENT, BUSINESS_SLUG, BUSINESS_TITLE, ex.getMessage(), ex.getCode(),
             List.of(new FieldViolationResponse(ex.getField(), ex.getMessage())), request);
+    }
+
+    @ExceptionHandler(PublishedSnapshotNotFoundException.class)
+    ResponseEntity<ProblemDetail> onSnapshotNotFound(
+        PublishedSnapshotNotFoundException ex,
+        HttpServletRequest request
+    ) {
+        return build(HttpStatus.NOT_FOUND, "snapshot-not-found", "Snapshot publicado não encontrado",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(InvalidEvaluationInputException.class)
+    ResponseEntity<ProblemDetail> onInvalidEvaluationInput(
+        InvalidEvaluationInputException ex,
+        HttpServletRequest request
+    ) {
+        List<FieldViolationResponse> errors = ex.getViolations().stream()
+            .map(v -> new FieldViolationResponse(v.field(), v.message()))
+            .toList();
+        return build(HttpStatus.UNPROCESSABLE_CONTENT, BUSINESS_SLUG, "Payload de entrada inválido",
+            ex.getMessage(), ex.getCode(), errors, request);
     }
 
     @ExceptionHandler(Exception.class)
