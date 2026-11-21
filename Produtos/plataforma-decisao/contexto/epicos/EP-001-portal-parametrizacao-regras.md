@@ -4,7 +4,7 @@ tipo: epico
 camada: contexto-projeto
 status: ativo
 prioridade: alta
-atualizado_em: 2026-11-20
+atualizado_em: 2026-11-21
 tags: [epico, control-plane, portal, tabela-decisao]
 ---
 
@@ -32,10 +32,11 @@ tags: [epico, control-plane, portal, tabela-decisao]
 
 | Ordem | História | Foco de Valor (Vertical Slice) | Status |
 | :--- | :--- | :--- | :--- |
-| 1 | `US-001` | Cadastrar motor de decisão e contrato de entrada/saída | `em-desenvolvimento` |
-| 2 | `US-002` | Criar e editar tabela de decisão em rascunho (`DRAFT`) | `backlog` |
-| 3 | `US-003` | Simular regras no Sandbox do portal antes de publicar | `backlog` |
-| 4 | `US-004` | Publicar versão imutável e distribuir evento de atualização | `backlog` |
+| 1 | `US-001` | Cadastrar motor de decisão e contrato de entrada/saída | `concluida` |
+| 2 | `US-002` | Criar e editar tabela de decisão em rascunho (`DRAFT`) | `concluida` |
+| 3 | `US-003` | Simular regras no Sandbox do portal antes de publicar | `concluida` |
+| 4 | `US-004` | Publicar versão imutável e distribuir evento de atualização | `refinada` |
+| 5 | `US-007` | Coleção completa de 3 exemplos de motores (crédito, preço e antifraude), clientes fictícios, regras e massas para simulação (sem construção de código) | `backlog` |
 
 ---
 
