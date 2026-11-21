@@ -74,7 +74,7 @@ Este é o coração do **Execution Plane**: um runtime template configurável (p
   - `adapter/out/http`: `ControlPlaneRestClientAdapter` usando `RestClient` (Spring 7) chamando `GET {CONTROL_PLANE_URL}/api/v1/engines/{ENGINE_KEY}/versions/latest` (trata `404` como motor ainda sem versão publicada sem falhar o startup).
   - `adapter/in/web`: `EvaluationController`, `EvaluationWebMapper`, `RuntimeExceptionHandler` (`ProblemDetail`), `CorrelationIdFilter`.
   - `adapter/in/messaging`: `RulePublishedKafkaListener` (`@KafkaListener` em `plataforma-decisao.rules.published.v1`).
-  - `config`: `RuntimeStartupBootstrap` (executa carga inicial ao receber `ConsumerPartitionsAssignedEvent` e mantém retentativa em background com backoff caso o Control Plane esteja temporariamente indisponível no boot — `CA-01`, `RN-008`), `RuntimeHealthIndicator` (expõe `engineKey`, `instanceId`, `snapshotLoaded` e `activeVersion` em `/actuator/health`).
+  - `config`: `RuntimeStartupBootstrap` (executa carga inicial ao receber `ConsumerStartedEvent` / `ApplicationReadyEvent` e mantém retentativa em background com backoff caso o Control Plane esteja temporariamente indisponível no boot — `CA-01`, `RN-008`), `RuntimeHealthIndicator` (expõe `engineKey`, `instanceId`, `snapshotLoaded` e `activeVersion` em `/actuator/health`).
 - **Infraestrutura Multi-Container Local (`Produtos/plataforma-decisao/infra/local/`):**
   - `apps/backend/engine-runtime/Dockerfile` (multi-stage build com Java 25 JRE).
   - `Produtos/plataforma-decisao/infra/local/docker-compose.runtimes.yml` definindo como exemplo funcional (`CA-04`): 2 containers para `elegibilidade-credito` (`:8081`, `:8082`) e 1 container para `alerta-fraude` (`:8083`) conectados à `dev-local-net`.

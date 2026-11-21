@@ -33,7 +33,7 @@ tags: [epico, execution-plane, runtime-isolado, rest, observabilidade]
 | Ordem | História | Foco de Valor (Vertical Slice) | Status |
 | :--- | :--- | :--- | :--- |
 | 1 | `US-005` | Executar motor isolado configurável com avaliação síncrona REST e hot-reload | `concluida` |
-| 2 | `US-006` | Registrar heartbeat das instâncias isoladas e visualizar topologia no portal | `backlog` |
+| 2 | `US-006` | Registrar heartbeat das instâncias isoladas e visualizar topologia no portal | `refinada` |
 
 ---
 

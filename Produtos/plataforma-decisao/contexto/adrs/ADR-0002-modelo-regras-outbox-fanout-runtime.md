@@ -62,7 +62,7 @@ Com a conclusão do backend da `US-001` (`decision-core` e `control-plane` CRUD 
 
 3. **Snapshot Autocontido + Bootstrap HTTP + Fan-Out Kafka por Instância (`US-004`, `US-005`):**
    - Tanto `rule_snapshots` quanto o evento `plataforma-decisao.rules.published.v1` carregam o `contractSnapshot` completo daquela versão junto com `ruleDefinition` e `checksumSha256`. Assim, edições futuras do contrato na `US-001` não corrompem versões já publicadas e o runtime aplica o hot-reload sem consultar o Control Plane (`RN-008`).
-   - No startup, o `engine-runtime` se inscreve no tópico com `group.id = "plataforma-decisao.engine-runtime." + engineKey + "." + instanceId` (`auto-offset-reset=latest`) e, ao receber `ConsumerPartitionsAssignedEvent` (e com retry em background caso o Portal esteja indisponível), busca `GET {CONTROL_PLANE_URL}/api/v1/engines/{ENGINE_KEY}/versions/latest`.
+   - No startup, o `engine-runtime` se inscreve no tópico com `group.id = "plataforma-decisao.engine-runtime." + engineKey + "." + instanceId` (`auto-offset-reset=latest`) e, ao receber `ConsumerStartedEvent` / `ApplicationReadyEvent` (e com retry em background caso o Portal esteja indisponível), busca `GET {CONTROL_PLANE_URL}/api/v1/engines/{ENGINE_KEY}/versions/latest`.
    - O `engine-runtime` descarta qualquer evento cujo `engineKey != ENGINE_KEY` (`RN-007`), garante idempotência sem banco via guarda monotônica (`incoming.versionNumber <= activeVersion`) + cache LRU em memória de `1.000` `eventId`s, e usa `DefaultErrorHandler` com backoff exponencial + `DeadLetterPublishingRecoverer` para `plataforma-decisao.rules.published.v1-dlt` (evitando criação dinâmica de tópicos `-retry-*` por `instanceId`).
 
 4. **Topologia Reativa em Tempo de Leitura (`US-006`):**
@@ -89,6 +89,6 @@ Com a conclusão do backend da `US-001` (`decision-core` e `control-plane` CRUD 
 
 ## Links e Referências
 - ADR fundacional: [ADR-0001](./ADR-0001-arquitetura-multimodulo-control-execution-plane.md)
-- Histórias relacionadas: [US-001](../../historias/concluidas/US-001-cadastrar-motor-decisao.md), [US-002](../../historias/em-desenvolvimento/US-002-editar-tabela-decisao-rascunho.md), [US-003](../../historias/refinadas/US-003-simular-regras-sandbox-portal.md), [US-004](../../historias/refinadas/US-004-publicar-versao-regras-e-distribuir.md), [US-005](../../historias/refinadas/US-005-executar-motor-isolado-avaliacao-rest.md), [US-006](../../historias/refinadas/US-006-heartbeat-topologia-instancias-portal.md)
+- Histórias relacionadas: [US-001](../../historias/concluidas/US-001-cadastrar-motor-decisao.md), [US-002](../../historias/concluidas/US-002-editar-tabela-decisao-rascunho.md), [US-003](../../historias/concluidas/US-003-simular-regras-sandbox-portal.md), [US-004](../../historias/concluidas/US-004-publicar-versao-regras-e-distribuir.md), [US-005](../../historias/concluidas/US-005-executar-motor-isolado-avaliacao-rest.md), [US-006](../../historias/refinadas/US-006-heartbeat-topologia-instancias-portal.md), [US-007](../../historias/backlog/US-007-colecao-exemplos-motores-simulacao.md)
 - Infraestrutura local: [docker-compose.yml](../../../../infra/local/docker-compose.yml)
 - Padrões globais: [guia-asyncapi-kafka.md](../../../../vault/02-arquitetura/contratos/guia-asyncapi-kafka.md), [padroes-arquitetura.md](../../../../vault/02-arquitetura/padroes-arquitetura.md)

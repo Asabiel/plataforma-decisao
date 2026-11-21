@@ -29,7 +29,7 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003,
   - `US-004` em [historias/concluidas/US-004-publicar-versao-regras-e-distribuir.md](../historias/concluidas/US-004-publicar-versao-regras-e-distribuir.md) (`status: concluida`, Fases 1 a 7 concluídas, Camadas 1 a 4 preenchidas e validado ponta a ponta com MongoDB 8 e Kafka 4.2.2).
   - `US-005` em [historias/concluidas/US-005-executar-motor-isolado-avaliacao-rest.md](../historias/concluidas/US-005-executar-motor-isolado-avaliacao-rest.md) (`status: concluida`, Fases 1 a 7 concluídas, `engine-runtime` sem MongoDB validado com Kafka 4.2.2 real, PITest `96%` e hot-reload integrado ao `:8080`).
   - `US-006` em [historias/refinadas/US-006-heartbeat-topologia-instancias-portal.md](../historias/refinadas/US-006-heartbeat-topologia-instancias-portal.md) (`status: refinada`) com **Fases 1, 2 e 3 (Negócio, Refinamento Técnico, BDD e Gate DoR) 100% concluídas**.
-  - `US-007` em [historias/backlog/US-007-colecao-exemplos-motores-credito-preco-antifraude.md](../historias/backlog/US-007-colecao-exemplos-motores-credito-preco-antifraude.md) (`status: backlog`, coleção de 3 motores exemplo para simulação).
+  - `US-007` em [historias/backlog/US-007-colecao-exemplos-motores-simulacao.md](../historias/backlog/US-007-colecao-exemplos-motores-simulacao.md) (`status: backlog`, coleção de 3 motores exemplo para simulação).
 
 ### Backend da `US-001` Concluído e Validado (`Produtos/plataforma-decisao/apps/backend/`)
 - **Reactor & Wrapper:** `pom.xml` pai (`spring-boot-starter-parent:4.2.0`, Java 25, `springdoc:3.2.1`, `pitest-maven:1.30.2`, `pitest-junit5-plugin:1.2.3`), `mvnw`, `mvnw.cmd`.
@@ -128,7 +128,7 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003,
 - **`US-001` a `US-005` 100% Concluídas** (`T1` a `T6` finalizadas e movidas para `historias/concluidas/`). **EP-001 e a fatia principal do Execution Plane (`EP-002` / `US-005`) entregues!**
 - **Próximos itens disponíveis no Backlog / Refinadas:**
   - **`US-006` (`historias/refinadas/US-006-heartbeat-topologia-instancias-portal.md`, DoR aprovado):** heartbeat das instâncias `engine-runtime` via `runtime.heartbeat.v1`, monitoramento `ONLINE`/`OFFLINE`/`DEFASADA` (`RN-010`) no `control-plane` e painel de topologia em tempo real no Portal Angular (`apps/frontend`).
-  - **`US-007` (`historias/backlog/US-007-colecao-exemplos-motores-credito-preco-antifraude.md`):** elaboração da coleção de 3 exemplos completos (Crédito, Preço e Antifraude) sem construção de código.
+  - **`US-007` (`historias/backlog/US-007-colecao-exemplos-motores-simulacao.md`):** elaboração da coleção de 3 exemplos completos (Crédito, Preço e Antifraude) sem construção de código.
 
 ---
 
