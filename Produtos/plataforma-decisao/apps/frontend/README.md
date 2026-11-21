@@ -12,6 +12,7 @@ apps/frontend/
 ├── angular.json
 ├── proxy.conf.json                 # Encaminha /api -> http://localhost:8080
 ├── playwright.config.ts            # Suíte E2E Playwright (Chromium, porta 4200)
+├── playwright.e2e-suite.config.ts  # Suíte E2E integrada US-008 com gravação de vídeo e coleta de desempenho
 ├── stryker.config.json             # Mutação via @stryker-mutator/vitest-runner
 ├── vitest.config.ts                # Config Vitest standalone (@analogjs/vite-plugin-angular)
 ├── e2e/
@@ -22,6 +23,9 @@ apps/frontend/
 │   ├── sandbox.spec.ts             # US-003: Simulação Sandbox read-only (Form <-> JSON, trace, fallback, RN-009, 404)
 │   ├── versions.spec.ts            # US-004: Publicação imutável, bloqueio RN-006, gaveta read-only e simulação PUBLISHED
 │   └── topology.spec.ts            # US-006: Painel de topologia, filtros ONLINE/OFFLINE/DEFASADA e instâncias no detalhe do motor
+├── e2e-suite/                      # US-008: Jornada E2E integrada com os 17 cenários da US-007 + vídeo + relatórios
+│   ├── evidence-writer.ts          # Consolidador min/avg/p50/p95/max + geração de quadro-desempenho e resultado-execucao
+│   └── us007-integrado.spec.ts     # Portal + Control Plane + Kafka + 3 runtimes (:8081/:8082/:8083) + Topologia
 └── src/
     ├── index.html
     ├── styles.scss                 # Design tokens, acessibilidade WCAG AA e estilos globais
@@ -77,10 +81,11 @@ apps/frontend/
 - **Testes de mutação (StrykerJS):** `npm.cmd run test:mutation` (usa `vitest.config.ts` com `@analogjs/vite-plugin-angular` e `tsconfig.json`; relatório HTML gerado em `reports/mutation/mutation.html`)
 - **Instalar browser E2E (primeira execução):** `npx.cmd playwright install chromium`
 - **Testes E2E (Playwright Chromium):** `npm.cmd run test:e2e` (sobe `npm.cmd start` automaticamente e usa mock stateful de `/api/v1/engines`; para executar contra backend Spring Boot real, defina `$env:E2E_LIVE_BACKEND = 'true'` no PowerShell)
+- **Suíte E2E Integrada com Evidências (`US-008` / Casos `US-007`):** `npm.cmd run test:e2e:us007` (ou preferencialmente `.\Produtos\plataforma-decisao\e2e-suite\executar-e2e-us007.ps1` na raiz do repositório, com Control Plane `:8080`, Portal `:4200` e os 3 runtimes `:8081/:8082/:8083` ativos)
 
 ---
 
-## Qualidade Validada (Fase 5 — `US-001` a `US-006`)
+## Qualidade Validada (Fase 5 — `US-001` a `US-008`)
 
 - **Testes Unitários (`npm.cmd test`):** `37` arquivos / `87` testes Vitest passando (`0` falhas, `0` skips).
 - **Testes de Mutação (StrykerJS):**
@@ -93,4 +98,5 @@ apps/frontend/
   - `sandbox.spec.ts` (`2/2`): formulário dinâmico sincronizado com aba Editor JSON, avaliação com precisão `BigDecimal`, fallback, saída padrão (`RN-009`) sem match e erro `404 SNAPSHOT_NOT_FOUND`.
   - `versions.spec.ts` (`2/2`): bloqueio `RN-006`, publicação sequencial `v1`/`v2` com `Idempotency-Key`, gaveta *read-only*, simulação `PUBLISHED` e fechamento acessível por `Esc` com persistência após `page.reload()`.
   - `topology.spec.ts` (`2/2`): painel `/topology`, filtros (`engineKey`, `status`, `syncStatus`), badges `ONLINE`/`OFFLINE`/`DEFASADA` (`RN-010`), atualização e visualização das instâncias em `EngineDetailPageComponent`.
-- **Build de Produção & Angular 22+ Audit:** `npm.cmd run build` concluído (`Application bundle generation complete`) e `56` arquivos `ts`/`html` não-spec auditados com `0` padrões legados (`22/22` `@Component` com `ChangeDetectionStrategy.OnPush`).
+- **Suíte E2E Integrada com Evidências (`US-008` / `executar-e2e-us007.ps1`):** execução real em **`16.6s`** (`13.5s` de jornada) com **`34/34` asserções aprovadas** (`17` Sandbox DRAFT + `17` Runtime PUBLISHED `v2`, `0` falhas), convergência *hot-reload* Kafka (`17.06 ms`, `16.84 ms`, `24.52 ms`), Topologia `ONLINE`/`SYNCHRONIZED`, benchmark `10`x por motor (`p95` `14.01 ms`–`16.52 ms`) e geração de `quadro-desempenho.md` (`3.663` bytes), `resultado-execucao.md` (`7.479` bytes) e vídeo `navegacao-portal.webm` (`3.487.948` bytes).
+- **Build de Produção & Angular 22+ Audit:** `npm.cmd run build` concluído (`10.429s`) e `56` arquivos `ts`/`html` não-spec auditados com `0` padrões legados (`22/22` `@Component` com `ChangeDetectionStrategy.OnPush`).

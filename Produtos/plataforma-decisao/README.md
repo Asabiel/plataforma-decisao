@@ -48,8 +48,10 @@ flowchart LR
   - [US-005 — Executar motor isolado configurável com avaliação síncrona REST e hot-reload](./historias/concluidas/US-005-executar-motor-isolado-avaliacao-rest.md)
   - [US-006 — Registrar heartbeat das instâncias isoladas e visualizar topologia no portal](./historias/concluidas/US-006-heartbeat-topologia-instancias-portal.md)
   - [US-007 — Coleção completa de 3 exemplos de motores (crédito, precificação e antifraude), clientes fictícios e simulações](./historias/concluidas/US-007-colecao-exemplos-motores-simulacao.md)
+  - [US-008 — Estrutura de testes E2E integrados com casos da `US-007` gerando evidências de desempenho, resultado e vídeo](./historias/concluidas/US-008-estrutura-testes-e2e-evidencias-desempenho-precisao.md)
 - **Histórias em Backlog:** todos os itens atuais de `EP-001` e `EP-002` concluídos (`historias/backlog/` vazio).
 - **Coleção de Exemplos & Simulação (`US-007`):** [exemplos/](./exemplos/README.md) (`elegibilidade-credito-pf`, `precificacao-desconto-comercial`, `analise-fraude-transacao` + `12` perfis fictícios)
+- **Suíte E2E Integrada & Evidências (`US-008`):** [executar-e2e-us007.ps1](./e2e-suite/executar-e2e-us007.ps1) e [evidencias-e2e/README.md](./evidencias-e2e/README.md) (`quadro-desempenho.md`, `resultado-execucao.md`, `navegacao-portal.webm`)
 - **Aplicações:** [apps/backend/](./apps/backend/README.md) e [apps/frontend/](./apps/frontend/README.md)
 - **Changelog do Produto:** [CHANGELOG.md](./CHANGELOG.md)
 

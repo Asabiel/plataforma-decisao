@@ -34,6 +34,7 @@ tags: [epico, execution-plane, runtime-isolado, rest, observabilidade]
 | :--- | :--- | :--- | :--- |
 | 1 | `US-005` | Executar motor isolado configurável com avaliação síncrona REST e hot-reload | `concluida` |
 | 2 | `US-006` | Registrar heartbeat das instâncias isoladas e visualizar topologia no portal | `concluida` |
+| 3 | `US-008` | Estrutura E2E integrada com casos da `US-007` gerando evidências de desempenho, resultado da execução e vídeo do portal | `concluida` |
 
 ---
 

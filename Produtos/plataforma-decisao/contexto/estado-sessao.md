@@ -30,6 +30,7 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003,
   - `US-005` em [historias/concluidas/US-005-executar-motor-isolado-avaliacao-rest.md](../historias/concluidas/US-005-executar-motor-isolado-avaliacao-rest.md) (`status: concluida`, Fases 1 a 7 concluídas, `engine-runtime` sem MongoDB validado com Kafka 4.2.2 real, PITest `96%` e hot-reload integrado ao `:8080`).
   - `US-006` em [historias/concluidas/US-006-heartbeat-topologia-instancias-portal.md](../historias/concluidas/US-006-heartbeat-topologia-instancias-portal.md) (`status: concluida`, Fases 1 a 7 concluídas, heartbeat via `runtime.heartbeat.v1`, topologia `ONLINE`/`OFFLINE`/`DEFASADA` conforme `RN-010`, painel `/topology`, PITest `83%`/`86%`/`90%`, StrykerJS `77.78%` em `features/topology/`, Playwright `10/10` mock e live).
   - `US-007` em [historias/concluidas/US-007-colecao-exemplos-motores-simulacao.md](../historias/concluidas/US-007-colecao-exemplos-motores-simulacao.md) (`status: concluida`, coleção em `exemplos/` com `12` perfis fictícios, `3` motores completos e `17/17` cenários validados contra `:8080` real sem alterações de código).
+  - `US-008` em [historias/concluidas/US-008-estrutura-testes-e2e-evidencias-desempenho-precisao.md](../historias/concluidas/US-008-estrutura-testes-e2e-evidencias-desempenho-precisao.md) (`status: concluida`, suíte `e2e-suite/` executada em `16.6s` contra Control Plane `:8080` + Portal `:4200` + Kafka + 3 runtimes `:8081..:8083`, `34/34` aprovações e geração de `quadro-desempenho.md`, `resultado-execucao.md` e `navegacao-portal.webm`).
 
 ### Backend da `US-001` Concluído e Validado (`Produtos/plataforma-decisao/apps/backend/`)
 - **Reactor & Wrapper:** `pom.xml` pai (`spring-boot-starter-parent:4.2.0`, Java 25, `springdoc:3.2.1`, `pitest-maven:1.30.2`, `pitest-junit5-plugin:1.2.3`), `mvnw`, `mvnw.cmd`.
@@ -125,8 +126,8 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003,
 
 ## 2. Onde Paramos e Próximo Passo do Backlog
 
-- **`US-001` a `US-007` 100% Concluídas!** Todos os itens planejados de **`EP-001`** e **`EP-002`** estão finalizados e movidos para `historias/concluidas/` (incluindo a coleção executável em `Produtos/plataforma-decisao/exemplos/` validada em `17/17` cenários no Control Plane real).
-- **Backlog atual:** vazio (`historias/backlog/` com apenas `.gitkeep`), aguardando novas histórias ou solicitações de evolução.
+- **`US-001` a `US-008` 100% Concluídas!** (`historias/concluidas/`). Todos os épicos (`EP-001` e `EP-002`), incluindo a coleção executável `US-007` e a suíte E2E integrada com evidências `US-008` (`34/34` aprovações em `16.6s`, `quadro-desempenho.md`, `resultado-execucao.md` e `navegacao-portal.webm`), foram entregues.
+- **Backlog atual:** vazio (`historias/backlog/` com apenas `.gitkeep`), pronto para novas demandas ou commit da `US-008`.
 
 ---
 
@@ -141,5 +142,5 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003,
 
 ## 4. Próximo Passo Recomendado na Nova Sessão
 
-> **Revisar/commitar as alterações da `US-007` (`exemplos/` + documentação) ou especificar novas histórias no backlog:**
-> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e avalie novas funcionalidades/histórias ou execute a coleção `exemplos/scripts/validar-exemplos-local.ps1` no ambiente local."*
+> **Revisar/commitar as entregas da `US-008` ou rodar novamente a validação E2E integrada (`executar-e2e-us007.ps1`):**
+> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e utilize `.\Produtos\plataforma-decisao\e2e-suite\executar-e2e-us007.ps1` para gerar novas evidências E2E ou especifique uma nova história de evolução."*
