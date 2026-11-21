@@ -53,3 +53,14 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 - **Testes unitários + integração Testcontainers (`*IT.java`, requer Docker):** `.\mvnw.cmd verify`
 - **Testes de mutação (PITest):** `.\mvnw.cmd test-compile org.pitest:pitest-maven:mutationCoverage`
 - **Empacotamento:** `.\mvnw.cmd package -DskipTests`
+
+---
+
+## Qualidade Validada (Fase 5 — `US-001`)
+
+- **Testes Unitários & `@WebMvcTest` (`.\mvnw.cmd test`):** `104` testes passando (`27` em `decision-core` + `77` em `control-plane`), `0` falhas, `0` skips.
+- **Testes de Mutação PITest:**
+  - `decision-core`: **97%** *mutation score* (`31/32` mutantes mortos, `0` sem cobertura).
+  - `control-plane`: **99%** *mutation score* (`71/72` mutantes mortos, `0` sem cobertura).
+- **Testes de Integração Testcontainers (`.\mvnw.cmd verify` — `EngineControlPlaneIT` com `mongo:8.0` real):** `5` testes passando (`0` falhas, `0` skips) validando índices MongoDB (`idx_engines_engine_key_unique`, `idx_engines_created_at_desc`, `idx_engines_name`), jornada `CT-01 -> CT-02 -> CT-03`, `CT-06` (`409 RN-001`), `CT-10` (`409 OPTIMISTIC_LOCK_CONFLICT`) e erros `ProblemDetail` RFC 9457.
+- **Pureza Hexagonal:** `0` imports proibidos (`org.springframework`, `tools.jackson`, `com.fasterxml`, `jakarta.`) no núcleo e domínio/aplicação.
