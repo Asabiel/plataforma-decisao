@@ -23,7 +23,7 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001]
 - **Épicos:** [EP-001](./epicos/EP-001-portal-parametrizacao-regras.md) e [EP-002](./epicos/EP-002-runtime-isolado-sincrono-observabilidade.md).
 - **ADRs do Projeto:** [ADR-0001](./adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md) (Reactor Maven multi-módulo `decision-core`, `control-plane`, `engine-runtime`) e [ADR-0002](./adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md) (`aceita` — modelo polimórfico de regras, Embedded Outbox, fan-out Kafka e topologia reativa).
 - **Histórias:**
-  - `US-001` em [historias/em-desenvolvimento/](../historias/em-desenvolvimento/US-001-cadastrar-motor-decisao.md) (`status: em-desenvolvimento`, Camadas 1, 2 e 3 + `CT-13` `RN-011` + DoR completo, e tarefas `T1`–`T5` concluídas; resta apenas `T6`).
+  - `US-001` em [historias/concluidas/US-001-cadastrar-motor-decisao.md](../historias/concluidas/US-001-cadastrar-motor-decisao.md) (`status: concluida`, Fases 1 a 7 concluídas, Camadas 1 a 4 preenchidas, DoR e DoD 100% aprovados e validados localmente).
   - `US-002` a `US-006` em `historias/backlog/` (`status: backlog`) com **Fase 1 (Negócio) e Fase 2 (Refinamento Técnico — Camada 2) concluídas e alinhadas** (`RN-001`..`RN-012`), pendentes apenas da Fase 3 (BDD / DoR).
 
 ### Backend da `US-001` Concluído e Validado (`Produtos/plataforma-decisao/apps/backend/`)
@@ -50,19 +50,19 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001]
   - `npm.cmd test`: `13` arquivos, `40` testes Vitest passando (`0` falhas, `0` skips).
   - `npm.cmd run build`: build de produção concluído sem erros (`3.619 s`).
   - `npm.cmd run test:mutation` (StrykerJS `10.1.1` com `@analogjs/vite-plugin-angular`, `vitest.config.ts` e `tsconfig.json`, sem excluir módulos `core/`, `shared/` ou `features/engines/`): **88,10%** *mutation score* (`444` mortos, `60` sobreviventes, `0` sem cobertura; mínimo exigido: `>= 75%`).
-  - `npm.cmd run test:e2e` (Playwright `1.65.1` em Chromium com POM `e2e/pages/engines.page.ts` e mock stateful em `e2e/support/mock-engines-api.ts`, compatível com `$env:E2E_LIVE_BACKEND='true'`): `2` testes passando (`CT-01 -> CT-02 -> CT-03 -> CT-12` com `page.reload()` e `CT-11` `409 RN-001` preservando inputs), `0` skips.
-  - Documentação atualizada em [apps/frontend/README.md](../apps/frontend/README.md).
+  - `npm.cmd run test:e2e` (Playwright `1.65.1` em Chromium com POM `e2e/pages/engines.page.ts` e mock stateful em `e2e/support/mock-engines-api.ts`, também validado contra backend real com `$env:E2E_LIVE_BACKEND='true'`): `2/2` testes passando (`CT-01 -> CT-02 -> CT-03 -> CT-12` com `page.reload()` e `CT-11` `409 RN-001` preservando inputs), `0` skips.
+  - Documentação atualizada em [apps/frontend/README.md](../apps/frontend/README.md), [README.md](../README.md), [CHANGELOG.md](../CHANGELOG.md) e [contratos-rest-control-plane.md](../docs/contratos-rest-control-plane.md).
+
+### Execução Local & Sync do Cofre da `US-001` Concluídos (Fases 6 e 7)
+- **Infraestrutura Docker Compose (`infra/local/docker-compose.yml`):** `local-mongodb` (`:27017` `healthy`), `local-kafka` (`:9092` `healthy`), `local-kafka-ui` (`:8085` `UP 200`), `local-mongo-express` (`:8086` `Up`).
+- **Serviços da Aplicação:** `control-plane` em `http://localhost:8080/actuator/health` (`UP 200`) e Portal Angular em `http://localhost:4200` (`UP 200`), validados com `healthcheck-local.ps1 -Projeto plataforma-decisao` e Playwright E2E real (`$env:E2E_LIVE_BACKEND='true'`, `2/2` passando).
 
 ---
 
-## 2. Onde Paramos e O Que Falta na `US-001`
+## 2. Onde Paramos e Próximo Passo do Backlog
 
-### Pendente para Concluir a `US-001` (Fases 6 e 7 — `T6`)
-1. **Fase 5 (`T5` — Qualidade Completa Backend + Frontend) 100% Concluída:**
-   - Backend: `104` testes unitários/`@WebMvcTest` + `5` testes de integração Testcontainers (`EngineControlPlaneIT` com `mongo:8.0`) passando em `.\mvnw.cmd verify`, e PITest em `97%` (`decision-core`) / `99%` (`control-plane`).
-   - Frontend: `13` arquivos / `40` testes Vitest, StrykerJS em `88,10%` e Playwright E2E em `2/2` passando.
-2. **Documentação, Execução Local & Sync do Cofre (`T6` — Fases 6 e 7):**
-   - Validar execução local ponta a ponta (`rodar-projeto-local` com infra Docker), atualizar `Produtos/plataforma-decisao/README.md`, `CHANGELOG.md`, preencher Camada 4 da `US-001`, mover para `historias/concluidas/` e sincronizar o Cofre (`escrever-documentacao`).
+- **`US-001` 100% Concluída** (`T1` a `T6` finalizadas e movida para `historias/concluidas/`).
+- **Próxima História na Sequência de Dependências:** `US-002` (*Criar e editar rascunho de regras e condições do motor no Portal*) ou conclusão da **Fase 3 (BDD / DoR)** para `US-002` a `US-006`.
 
 ---
 
@@ -77,8 +77,8 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001]
 
 ## 4. Próximo Passo Recomendado na Nova Sessão
 
-> **Opção A — Concluir Fases 6 e 7 (`T6`: Documentação, Sync do Cofre e Execução Local da `US-001`):**
-> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e execute as Fases 6 e 7 (`escrever-documentacao` e `rodar-projeto-local`) para finalizar o DoD da `US-001`."*
->
-> **Opção B — Avançar o backlog para DoR (`Fase 3 BDD` em `US-002`..`US-006`):**
+> **Opção A — Executar Fase 3 (BDD / DoR) para `US-002` a `US-006`:**
 > *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e use a skill `garantir-qualidade` (Modo 1: BDD) para escrever os casos de teste Gherkin da Camada 3 e aprovar o DoR de `US-002` a `US-006`."*
+>
+> **Opção B — Focar diretamente na `US-002` (Fase 3 BDD -> Fase 4 Implementação):**
+> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e conduza a `US-002` a partir da Fase 3 (BDD / DoR) até a implementação."*

@@ -39,9 +39,37 @@ flowchart LR
 - **Contexto de Negócio:** [visao-produto.md](./contexto/visao-produto.md), [personas.md](./contexto/personas.md), [regras-negocio.md](./contexto/regras-negocio.md), [glossario-dominio.md](./contexto/glossario-dominio.md)
 - **Épicos:** [EP-001](./contexto/epicos/EP-001-portal-parametrizacao-regras.md), [EP-002](./contexto/epicos/EP-002-runtime-isolado-sincrono-observabilidade.md)
 - **ADRs do Projeto:** [ADR-0001](./contexto/adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md), [ADR-0002](./contexto/adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md)
-- **Histórias:** `historias/backlog/`, `historias/refinadas/`, `historias/em-desenvolvimento/`, `historias/concluidas/`
+- **Documentação Técnica (`docs/`):** [contratos-rest-control-plane.md](./docs/contratos-rest-control-plane.md)
+- **Histórias Concluídas:** [US-001 — Cadastrar motor de decisão e definir contrato de entrada e saída](./historias/concluidas/US-001-cadastrar-motor-decisao.md)
+- **Histórias no Backlog (Camadas 1 e 2 prontas):** `historias/backlog/` (`US-002` a `US-006`)
 - **Aplicações:** [apps/backend/](./apps/backend/README.md) e [apps/frontend/](./apps/frontend/README.md)
 - **Changelog do Produto:** [CHANGELOG.md](./CHANGELOG.md)
+
+---
+
+## Como Executar Localmente (Quickstart)
+
+1. **Subir infraestrutura compartilhada (MongoDB 8, Kafka 4.2.2 KRaft, Kafbat UI `:8085`, Mongo Express `:8086`):**
+   ```powershell
+   docker compose -f infra/local/docker-compose.yml up -d
+   ```
+2. **Subir o Control Plane Backend (`:8080`, perfil `local` com JDK 25):**
+   ```powershell
+   $env:JAVA_HOME = 'C:\Program Files\Java\jdk-25'
+   $env:Path = "$env:JAVA_HOME\bin;$env:Path"
+   Set-Location Produtos\plataforma-decisao\apps\backend
+   .\mvnw.cmd -pl decision-core install "-DskipTests"
+   .\mvnw.cmd -pl control-plane spring-boot:run "-Dspring-boot.run.profiles=local"
+   ```
+3. **Subir o Portal Frontend Angular (`:4200` com proxy `/api` -> `:8080`):**
+   ```powershell
+   Set-Location Produtos\plataforma-decisao\apps\frontend
+   npm.cmd start
+   ```
+4. **Validar saúde consolidada (na raiz do repositório):**
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .agents/skills/rodar-projeto-local/scripts/healthcheck-local.ps1 -Projeto plataforma-decisao
+   ```
 
 ---
 

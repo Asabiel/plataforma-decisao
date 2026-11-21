@@ -48,11 +48,11 @@ $env:JAVA_HOME = 'C:\Program Files\Java\jdk-25'
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 ```
 
-- **Rodar localmente (perfil `local`):** `.\mvnw.cmd -pl control-plane spring-boot:run -Dspring-boot.run.profiles=local`
+- **Rodar localmente (perfil `local`):** `.\mvnw.cmd -pl decision-core install "-DskipTests"; .\mvnw.cmd -pl control-plane spring-boot:run "-Dspring-boot.run.profiles=local"`
 - **Testes unitários e WebMvc (`*Test.java`):** `.\mvnw.cmd test`
 - **Testes unitários + integração Testcontainers (`*IT.java`, requer Docker):** `.\mvnw.cmd verify`
 - **Testes de mutação (PITest):** `.\mvnw.cmd test-compile org.pitest:pitest-maven:mutationCoverage`
-- **Empacotamento:** `.\mvnw.cmd package -DskipTests`
+- **Empacotamento:** `.\mvnw.cmd package "-DskipTests"`
 
 ---
 

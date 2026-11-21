@@ -2,7 +2,7 @@
 id: US-001
 epico: EP-001
 titulo: "Cadastrar motor de decisão e definir contrato de entrada e saída"
-status: em-desenvolvimento
+status: concluida
 prioridade: alta
 regras_negocio: [RN-001, RN-002, RN-011]
 adrs: [ADR-0001]
@@ -223,7 +223,7 @@ Para que o Portal Único consiga governar múltiplos domínios isolados (como `e
 - [x] **T3 — Camada Web REST & Config (`control-plane`):** implementar `EngineController`, DTOs `record`, `EngineWebMapper`, `GlobalExceptionHandler` (`ProblemDetail` RFC 9457, incluindo `409 RN-011`), `CorrelationIdFilter`, `LocalCorsConfig`, OpenAPI e `application.yml` / `application-local.yml`.
 - [x] **T4 — Scaffold & Feature Frontend Angular 22+:** gerar app Angular Standalone + Zoneless + Vitest + StrykerJS + `proxy.conf.json`, estruturar `core/` e `shared/`, e implementar `features/engines/` (modelos, store com Signals, listagem paginada, detalhe e formulário com editor dinâmico de contrato).
 - [x] **T5 — Qualidade Completa:** escrever cenários BDD (Camada 3 antes do código), unitários Java (JUnit 6 + AssertJ + Mockito) e Angular (Vitest), validar mutação no PITest (`>= 80%`) e StrykerJS (`>= 75%`), integração com Testcontainers (`MongoDBContainer` + `@ServiceConnection`) e jornada E2E crítica no Playwright.
-- [ ] **T6 — Documentação & Sync do Cofre:** atualizar `Produtos/plataforma-decisao/README.md`, `CHANGELOG.md`, `estado-sessao.md` e preencher Camada 4 da `US-001`.
+- [x] **T6 — Documentação & Sync do Cofre:** atualizar `Produtos/plataforma-decisao/README.md`, `CHANGELOG.md`, `estado-sessao.md` e preencher Camada 4 da `US-001`.
 
 ---
 
@@ -381,4 +381,29 @@ Funcionalidade: Cadastro, listagem e atualização de motor de decisão e seu co
 ---
 
 ## Camada 4 — Registro de Entrega e Sincronização (`escrever-documentacao`)
-*(Pendente)*
+
+### 4.1 Checklist Definition of Done (DoD)
+- [x] Código backend/frontend implementado segundo padrões do Cofre (Java 25 + Spring Boot 4.2.0 Hexagonal; Angular 22.3.0 Standalone, Zoneless, Signals e `OnPush`)
+- [x] Testes unitários verdes e limiares de mutação (PITest `>= 80%` / StrykerJS `>= 75%`) atendidos
+- [x] Testes de integração Testcontainers (`MongoDB 8.0`) e Playwright E2E (mock e backend real) verdes
+- [x] Executado e validado localmente (`rodar-projeto-local` com Docker Compose + Backend `:8080` + Frontend `:4200`)
+- [x] `CHANGELOG.md` do projeto, `README.md`, referência REST em `docs/` e `estado-sessao.md` sincronizados
+
+### 4.2 Evidências e Documentos Atualizados
+- **Comandos executados / Scores observados:**
+  - **Backend Unitários + Integração (`.\mvnw.cmd verify`):** `BUILD SUCCESS` (`109` testes passando, `0` falhas, `0` skips — `27` em `decision-core`, `77` unitários/`@WebMvcTest` em `control-plane` e `5` testes de integração em `EngineControlPlaneIT` com Testcontainers `mongo:8.0`).
+  - **Mutação Backend (PITest `1.30.2`):**
+    - `decision-core`: **97%** *mutation score* (`31/32` mutantes mortos, Line Coverage `68/70 = 97%`, `0` sem cobertura).
+    - `control-plane`: **99%** *mutation score* (`71/72` mutantes mortos, Line Coverage `134/134 = 100%`, `0` sem cobertura).
+  - **Frontend Unitários (`npm.cmd test`):** `13` arquivos / `40` testes Vitest passando (`0` falhas, `0` skips).
+  - **Frontend Build (`npm.cmd run build`):** `Application bundle generation complete` (`0` erros).
+  - **Mutação Frontend (`npm.cmd run test:mutation` — StrykerJS `10.1.1`):** **88,10%** *mutation score* (`444` mortos, `60` sobreviventes, `0` sem cobertura).
+  - **Frontend E2E (`npm.cmd run test:e2e` — Playwright Chromium):** `2/2` cenários passando tanto com mock *stateful* quanto contra o backend real (`$env:E2E_LIVE_BACKEND='true'`) conectado ao MongoDB 8 (`CT-01 -> CT-02 -> CT-03 -> CT-12` com `page.reload()` e `CT-11` `409 RN-001` preservando formulário).
+  - **Execução Local (`rodar-projeto-local`):** `check-prereqs.ps1` e `healthcheck-local.ps1 -Projeto plataforma-decisao` aprovados (`local-mongodb` `:27017` `healthy`, `local-kafka` `:9092` `healthy`, `local-kafka-ui` `:8085` `UP 200`, `local-mongo-express` `:8086` `Up`, `control-plane` `:8080/actuator/health` `UP 200`, Portal Angular `:4200` `UP 200`).
+- **Arquivos atualizados no Projeto / Cofre:**
+  - [README.md](../../README.md)
+  - [CHANGELOG.md](../../CHANGELOG.md)
+  - [contratos-rest-control-plane.md](../../docs/contratos-rest-control-plane.md)
+  - [apps/backend/README.md](../../apps/backend/README.md)
+  - [apps/frontend/README.md](../../apps/frontend/README.md)
+  - [estado-sessao.md](../../contexto/estado-sessao.md)
