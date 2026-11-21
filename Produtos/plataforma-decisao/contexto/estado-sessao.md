@@ -25,7 +25,7 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001]
 - **Histórias:**
   - `US-001` em [historias/concluidas/US-001-cadastrar-motor-decisao.md](../historias/concluidas/US-001-cadastrar-motor-decisao.md) (`status: concluida`, Fases 1 a 7 concluídas, Camadas 1 a 4 preenchidas, DoR e DoD 100% aprovados e validados localmente).
   - `US-002` em [historias/em-desenvolvimento/US-002-editar-tabela-decisao-rascunho.md](../historias/em-desenvolvimento/US-002-editar-tabela-decisao-rascunho.md) (`status: em-desenvolvimento`, Gate DoR aprovado + **Fase 4A Backend (`T1`–`T3`) concluída e validada** com PITest `95%`/`97%` e Testcontainers `RuleDraftControlPlaneIT` passando — pronta para a Fase 4B Frontend `T4`).
-  - `US-003` a `US-006` em `historias/backlog/` (`status: backlog`) com **Fase 1 (Negócio) e Fase 2 (Refinamento Técnico — Camada 2) concluídas e alinhadas** (`RN-001`..`RN-012`), pendentes apenas da Fase 3 (BDD / DoR).
+  - `US-003` a `US-006` em `historias/refinadas/` (`status: refinada`) com **Fases 1, 2 e 3 (Negócio, Refinamento Técnico, BDD e Gate DoR) 100% concluídas e auditadas** quanto à consistência entre histórias, `ADR-0001`/`ADR-0002` e `regras-negocio.md`.
 
 ### Backend da `US-001` Concluído e Validado (`Produtos/plataforma-decisao/apps/backend/`)
 - **Reactor & Wrapper:** `pom.xml` pai (`spring-boot-starter-parent:4.2.0`, Java 25, `springdoc:3.2.1`, `pitest-maven:1.30.2`, `pitest-junit5-plugin:1.2.3`), `mvnw`, `mvnw.cmd`.

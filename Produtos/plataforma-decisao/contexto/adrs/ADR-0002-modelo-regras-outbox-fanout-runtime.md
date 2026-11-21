@@ -89,6 +89,6 @@ Com a conclusão do backend da `US-001` (`decision-core` e `control-plane` CRUD 
 
 ## Links e Referências
 - ADR fundacional: [ADR-0001](./ADR-0001-arquitetura-multimodulo-control-execution-plane.md)
-- Histórias relacionadas: [US-001](../../historias/em-desenvolvimento/US-001-cadastrar-motor-decisao.md), [US-002](../../historias/backlog/US-002-editar-tabela-decisao-rascunho.md), [US-003](../../historias/backlog/US-003-simular-regras-sandbox-portal.md), [US-004](../../historias/backlog/US-004-publicar-versao-regras-e-distribuir.md), [US-005](../../historias/backlog/US-005-executar-motor-isolado-avaliacao-rest.md), [US-006](../../historias/backlog/US-006-heartbeat-topologia-instancias-portal.md)
+- Histórias relacionadas: [US-001](../../historias/concluidas/US-001-cadastrar-motor-decisao.md), [US-002](../../historias/em-desenvolvimento/US-002-editar-tabela-decisao-rascunho.md), [US-003](../../historias/refinadas/US-003-simular-regras-sandbox-portal.md), [US-004](../../historias/refinadas/US-004-publicar-versao-regras-e-distribuir.md), [US-005](../../historias/refinadas/US-005-executar-motor-isolado-avaliacao-rest.md), [US-006](../../historias/refinadas/US-006-heartbeat-topologia-instancias-portal.md)
 - Infraestrutura local: [docker-compose.yml](../../../../infra/local/docker-compose.yml)
 - Padrões globais: [guia-asyncapi-kafka.md](../../../../vault/02-arquitetura/contratos/guia-asyncapi-kafka.md), [padroes-arquitetura.md](../../../../vault/02-arquitetura/padroes-arquitetura.md)

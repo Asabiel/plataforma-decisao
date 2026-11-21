@@ -2,7 +2,7 @@
 id: US-003
 epico: EP-001
 titulo: "Simular execução de regras no Sandbox do portal antes de publicar"
-status: backlog
+status: refinada
 prioridade: alta
 regras_negocio: [RN-004, RN-005, RN-009, RN-012]
 adrs: [ADR-0001, ADR-0002]
@@ -54,7 +54,7 @@ Alterar regras sem testá-las gera alto risco de erro em produção. O Sandbox p
     - `RuleEvaluator` (interface funcional + `DecisionTableEvaluator` com despacho via *pattern matching* sobre `sealed interface RuleDefinition`).
     - `InputPayloadValidator`: valida mapa de entrada contra `EngineContract.inputFields()`:
       - Campos com `required = true` devem existir e não ser nulos;
-      - Tipos validados estritamente (`STRING`, `NUMBER` -> `BigDecimal` finito via `Number`/`String`? não: apenas JSON number convertível em `BigDecimal` sem `NaN`/`Infinity`, `BOOLEAN`, `LIST`);
+      - Tipos validados estritamente (`STRING`, `NUMBER` -> `BigDecimal` finito via número JSON válido, rejeitando textos numéricos, `NaN` e `Infinity`, `BOOLEAN`, `LIST`);
       - Campos extras não declarados no contrato são ignorados (*backward compatibility*);
       - Lança `InvalidEvaluationInputException` (`INVALID_EVALUATION_INPUT`) com a lista de violações por campo.
     - **Semântica Determinística de Avaliação (`RN-004`, `RN-005`, `RN-009`):**
@@ -217,7 +217,111 @@ Alterar regras sem testá-las gera alto risco de erro em produção. O Sandbox p
 ---
 
 ## Camada 3 — Qualidade e Casos de Teste BDD (`garantir-qualidade`)
-*(Pendente)*
+
+*(Nota: cenários de mensageria Kafka e DLT são N/A nesta história, pois a simulação no Sandbox é síncrona, stateless e read-only — `CA-03`.)*
+
+### 3.1 Cenários BDD (Gherkin)
+```gherkin
+Funcionalidade: Simulação de execução de Tabela de Decisão no Sandbox do Portal
+
+  Contexto:
+    Dado que o motor "elegibilidade-credito" está cadastrado com entradas "idade" (NUMBER, obrigatório), "rendaMensal" (NUMBER, obrigatório) e "clienteVip" (BOOLEAN, opcional)
+      E com saídas "aprovado" (BOOLEAN), "limiteSugerido" (NUMBER) e "motivo" (STRING)
+
+  Cenário: CT-01 - Simular execução no Sandbox contra o rascunho ativo com match e trace detalhado (RN-004, RN-005, CA-01, CA-02)
+    Dado que o motor "elegibilidade-credito" possui rascunho ativo (DRAFT) com Hit Policy "PRIORITY"
+      E a regra "regra-vip" (prioridade 100) exige "idade >= 21" e "rendaMensal > 3000.00" retornando "aprovado = true, limiteSugerido = 15000.00"
+    Quando o analista aciona a simulação com target "DRAFT" informando "idade = 28", "rendaMensal = 6500.00" e "clienteVip = true"
+    Então a simulação retorna status 200 com "matched = true", "fallbackApplied = false" e "appliedRuleId = regra-vip"
+    E retorna a saída "aprovado = true" e "limiteSugerido = 15000.00"
+    E a lista "evaluatedRules" detalha o resultado de cada condição e regra avaliada junto com "evaluationTimeMs"
+
+  Cenário: CT-02 - Garantir comparação numérica decimal exata BigDecimal e operador AND intralinha (RN-004, RN-012)
+    Dado que uma regra no rascunho exige "rendaMensal EQUALS 3000.5" e "idade GREATER_OR_EQUAL 21"
+    Quando o analista simula com "idade = 21" e "rendaMensal = 3000.50"
+    Então a condição numérica é satisfeita ("matched = true") via comparação exata BigDecimal
+    Mas quando o analista simula com "idade = 20" e "rendaMensal = 3000.50"
+    Então a regra não casa porque todas as condições da linha usam combinação lógica AND
+
+  Cenário: CT-03 - Avaliar campo opcional ausente ou nulo como falso, inclusive para NOT_EQUALS (RN-004)
+    Dado que uma regra no rascunho possui condição "clienteVip NOT_EQUALS true"
+    Quando o analista simula omitindo o campo opcional "clienteVip" (ou enviando null)
+    Então a condição sobre "clienteVip" avalia para "false" e a regra não casa
+
+  Esquema do Cenário: CT-04 - Resolver conflitos segundo Hit Policy FIRST ou PRIORITY e ignorar regras desabilitadas (RN-005)
+    Dado que o rascunho possui as regras "r1" (ordem 0, prioridade 10, habilitada="<r1Habilitada>"), "r2" (ordem 1, prioridade 100, habilitada="true") e "r3" (ordem 2, prioridade 100, habilitada="true"), todas satisfeitas pelo input
+    Quando o analista simula com Hit Policy "<hitPolicy>"
+    Então a regra aplicada deve ser "<regraVencedora>"
+
+    Exemplos:
+      | hitPolicy | r1Habilitada | regraVencedora |
+      | FIRST     | true         | r1             |
+      | FIRST     | false        | r2             |
+      | PRIORITY  | true         | r2             |
+
+  Cenário: CT-05 - Acionar linha fallback ou retornar matched=false com defaultOutput quando nenhuma regra casar (RN-004, RN-009)
+    Dado que nenhuma regra condicional do rascunho é satisfeita para o input informado
+    Quando existe uma linha fallback sem condições na tabela
+    Então a simulação retorna "matched = true", "fallbackApplied = true" e a saída da linha fallback
+    Mas quando não existe linha fallback (ou a tabela está vazia com 0 regras) e há "defaultOutput" configurado
+    Então a simulação retorna status 200 com "matched = false", "fallbackApplied = false", "appliedRuleId = null" e "output = defaultOutput"
+
+  Cenário: CT-06 - Garantir simulação estritamente read-only sem escrita em banco ou publicação Kafka (CA-03)
+    Dado que o motor "elegibilidade-credito" possui rascunho na versão 2 e nenhum snapshot publicado alterado
+    Quando o analista executa múltiplas simulações no Sandbox com "target = DRAFT"
+    Então nenhuma escrita é realizada nas coleções do MongoDB e nenhum evento é publicado no Kafka
+    E a versão do rascunho permanece inalterada em 2
+
+  Esquema do Cenário: CT-07 - Validar payload de entrada contra o contrato do motor e ignorar campos extras (RN-012)
+    Quando o analista simula no Sandbox com o payload "<situacaoInput>"
+    Então a resposta deve ser status <statusHttp> com código "<codigoErro>"
+
+    Exemplos:
+      | situacaoInput                                                               | statusHttp | codigoErro               |
+      | campo obrigatório "idade" ausente                                           | 422        | INVALID_EVALUATION_INPUT |
+      | campo "idade" (NUMBER) informado como string textual "28"                   | 422        | INVALID_EVALUATION_INPUT |
+      | campo extra não declarado no contrato "canalTeste" junto com input válido   | 200        | —                        |
+      | JSON malformado ou objeto "input" nulo                                      | 400        | VALIDATION_ERROR         |
+
+  Esquema do Cenário: CT-08 - Tratar recursos ausentes e targets inválidos no Sandbox
+    Quando o analista envia uma simulação para "<cenario>"
+    Então o sistema responde com status <statusHttp> e código "<codigoErro>"
+
+    Exemplos:
+      | cenario                                                        | statusHttp | codigoErro         |
+      | motor inexistente "motor-fantasma"                             | 404        | ENGINE_NOT_FOUND   |
+      | target "DRAFT" em motor sem rascunho salvo                     | 404        | DRAFT_NOT_FOUND    |
+      | target "PUBLISHED" em motor sem versão publicada               | 404        | SNAPSHOT_NOT_FOUND |
+      | engineKey inválido "Motor_Invalido"                            | 422        | RN-001             |
+
+  Cenário: CT-09 - Simular alternando entre Formulário Dinâmico e Editor JSON de forma acessível no Portal Angular
+    Dado que o analista acessou a rota "/engines/elegibilidade-credito/sandbox"
+    Quando o analista preenche os campos no formulário dinâmico, alterna para a aba JSON e aciona "Simular"
+    Então o Portal anuncia o resultado na região aria-live="polite" exibindo o status "matched", saída e tabela de regras avaliadas
+    E exibe claramente o aviso de que a simulação no Sandbox não altera regras em produção
+```
+
+### 3.2 Matriz de Rastreabilidade
+| Regra (`RN`) | Critério (`CA`) | Caso BDD (`CT`) | Camada de Teste Automatizado |
+| :--- | :--- | :--- | :--- |
+| `RN-004` | `CA-01`, `CA-02` | `CT-01`, `CT-02`, `CT-03`, `CT-05` | Unitário (`DecisionTableEvaluatorTest`) + Integração (`SandboxControlPlaneIT`) |
+| `RN-005` | `CA-02` | `CT-01`, `CT-04` | Unitário (`DecisionTableEvaluatorTest`, `SandboxSimulationServiceTest`) + Integração (`SandboxControlPlaneIT`) |
+| `RN-009` | `CA-02` | `CT-05` | Unitário (`DecisionTableEvaluatorTest`) + WebMvc (`SandboxControllerTest`) |
+| `RN-012` | `CA-01`, `CA-02` | `CT-02`, `CT-07` | Unitário (`InputPayloadValidatorTest`, `DecisionTableEvaluatorTest`) + WebMvc (`SandboxControllerTest`) |
+| `—` | `CA-03` | `CT-06`, `CT-08`, `CT-09` | Unitário (`SandboxSimulationServiceTest`) + Integração (`SandboxControlPlaneIT`) + Vitest (`SandboxPage`) + Playwright E2E |
+
+### 3.3 Alvos de Qualidade e Mutação
+- **Testes Unitários Backend (JUnit 6 + AssertJ + Mockito):** 100% da matriz `FieldType x ConditionOperator` em `DecisionTableEvaluator`, precisão `BigDecimal`, desempates `PRIORITY` por `order`, `SKIPPED_DISABLED`, `SKIPPED_AFTER_FIRST`, fallback e `InputPayloadValidator`.
+- **Mutação Backend (PITest `1.30.2`):** `>= 80%` (meta `>= 85%`) sobre `com.plataformadecisao.core.evaluation.*` e `com.plataformadecisao.controlplane.sandbox.{domain,application}.*`.
+- **Integração Backend (Testcontainers `MongoDBContainer("mongo:8")` + `@ServiceConnection`):** `SandboxControlPlaneIT.java` validando leitura de `engines` e `rule_drafts` sem escrita no MongoDB, `evaluationTimeMs` e `ProblemDetail`.
+- **Testes Unitários & Mutação Frontend (Vitest + StrykerJS):** specs para `SandboxApiService`, `SandboxStore`, `DynamicInputFormComponent` e `SandboxPageComponent` com StrykerJS `>= 75%` (meta `>= 80%`).
+- **E2E (Playwright Chromium):** preenchimento dinâmico/JSON, disparo de simulação, renderização do trace de regras e anúncio acessível.
+
+### 3.4 Validação do Gate DoR (Checklist Aprovada em 2026-11-20)
+- [x] **Camada 1 (Negócio):** narrativa clara, critérios `CA-01`..`CA-03` objetivos e regras `RN-004`, `RN-005`, `RN-009`, `RN-012` registradas em [regras-negocio.md](../../contexto/regras-negocio.md).
+- [x] **Camada 2 (Técnica):** arquitetura em `decision-core` (`com.plataformadecisao.core.evaluation`), `control-plane` (`sandbox`), contrato `POST /api/v1/engines/{engineKey}/simulate`, impacto Angular (`features/sandbox/`), RNFs e tarefas `T1`..`T6` completos.
+- [x] **Camada 3 (BDD):** cenários `CT-01`..`CT-09` cobrindo feliz, regras, limites, erros, read-only e acessibilidade com matriz de rastreabilidade.
+- [x] **Fatiamento Vertical:** história pronta e movida para `historias/refinadas/` (DoR aprovado).
 
 ---
 

@@ -2,7 +2,7 @@
 id: US-006
 epico: EP-002
 titulo: "Registrar heartbeat das instâncias isoladas e visualizar topologia no portal"
-status: backlog
+status: refinada
 prioridade: media
 regras_negocio: [RN-010]
 adrs: [ADR-0001, ADR-0002]
@@ -249,7 +249,93 @@ Quando vários containers isolados estão rodando para diferentes motores, o tim
 ---
 
 ## Camada 3 — Qualidade e Casos de Teste BDD (`garantir-qualidade`)
-*(Pendente)*
+
+### 3.1 Cenários BDD (Gherkin)
+```gherkin
+Funcionalidade: Registro de heartbeat das instâncias isoladas e visualização de topologia no Portal
+
+  Contexto:
+    Dado que o timeout de heartbeat configurado no Control Plane é de 30 segundos
+      E o motor "elegibilidade-credito" está cadastrado com última versão publicada "3"
+
+  Cenário: CT-01 - Emitir heartbeat periódico no runtime e disparo imediato após hot-reload (CA-01)
+    Dado que a instância "elegibilidade-credito-01" do "engine-runtime" está ativa
+    Quando o agendador periódico executa ou ocorre um hot-reload ativando a versão "3"
+    Então um evento de heartbeat contendo "engineKey = elegibilidade-credito", "instanceId = elegibilidade-credito-01", "activeVersion = 3", "startedAt" e "timestamp" é publicado em "plataforma-decisao.runtime.heartbeat.v1" com key "elegibilidade-credito:elegibilidade-credito-01"
+    E caso o Kafka esteja temporariamente indisponível, o runtime apenas registra alerta sem interromper a avaliação REST (RN-008)
+
+  Esquema do Cenário: CT-02 - Classificar conectividade (ONLINE/OFFLINE) e sincronia de versão (DEFASADA) com limites exatos (RN-010, CA-02)
+    Dado que existe registro da instância "elegibilidade-credito-01" com "activeVersion = <activeVersion>" e último heartbeat há <segundosAtras> segundos
+      E a última versão publicada do motor é "<latestPublished>"
+    Quando o usuário consulta "GET /api/v1/topology" ou "GET /api/v1/engines/elegibilidade-credito/instances"
+    Então a instância deve apresentar conectividade "<conectividade>", sincronização "<syncStatus>" e flag "outdated = <outdated>"
+
+    Exemplos:
+      | activeVersion | segundosAtras | latestPublished | conectividade | syncStatus           | outdated |
+      | 3             | 29            | 3               | ONLINE        | SYNCHRONIZED         | false    |
+      | 3             | 30            | 3               | ONLINE        | SYNCHRONIZED         | false    |
+      | 3             | 31            | 3               | OFFLINE       | SYNCHRONIZED         | false    |
+      | 2             | 10            | 3               | ONLINE        | OUT_OF_SYNC          | true     |
+      | 2             | 45            | 3               | OFFLINE       | OUT_OF_SYNC          | true     |
+      | null          | 5             | 3               | ONLINE        | OUT_OF_SYNC          | true     |
+      | null          | 5             | null            | ONLINE        | NO_PUBLISHED_VERSION | false    |
+
+  Cenário: CT-03 - Processar múltiplos heartbeats com upsert monotônico preservando o registro mais recente (CA-02)
+    Dado que o Control Plane já registrou um heartbeat para "elegibilidade-credito-01" com timestamp "2026-11-20T19:05:00Z" e "activeVersion = 3"
+    Quando chega um evento duplicado ou atrasado fora de ordem com timestamp "2026-11-20T19:04:50Z" e "activeVersion = 2"
+    Então o upsert condicional descarta a atualização atrasada preservando "timestamp = 2026-11-20T19:05:00Z" e "activeVersion = 3"
+    Mas quando chega um heartbeat mais recente com timestamp "2026-11-20T19:05:10Z"
+    Então o documento único da instância em "runtime_instances" é atualizado no lugar sem duplicação
+
+  Cenário: CT-04 - Exibir instâncias órfãs (engineKey não cadastrado) com registered=false e filtrar topologia via REST (CA-02)
+    Dado que chegou heartbeat de um container configurado com engineKey "motor-nao-cadastrado"
+    Quando o usuário consulta "GET /api/v1/topology"
+    Então o grupo aparece com "registered = false" e "latestPublishedVersion = null" para diagnóstico
+    Quando o usuário consulta com filtro "status=ONLINE&syncStatus=OUT_OF_SYNC"
+    Então apenas as instâncias que atendem aos filtros solicitados são retornadas
+
+  Esquema do Cenário: CT-05 - Tratar parâmetros inválidos e motor inexistente nas rotas de topologia
+    Quando o cliente chama "<chamada>"
+    Então o sistema responde com status <statusHttp> e código "<codigoErro>"
+
+    Exemplos:
+      | chamada                                                       | statusHttp | codigoErro       |
+      | GET /api/v1/topology?status=DESCONHECIDO                      | 400        | VALIDATION_ERROR |
+      | GET /api/v1/engines/motor-inexistente/instances               | 404        | ENGINE_NOT_FOUND |
+      | GET /api/v1/engines/Chave_Invalida/instances                  | 422        | RN-001           |
+
+  Cenário: CT-06 - Encaminhar heartbeats inválidos para a DLT no Control Plane após retentativas
+    Dado que uma mensagem corrompida ou com "engineKey" inválido chega no tópico "plataforma-decisao.runtime.heartbeat.v1"
+    Quando o consumidor do Control Plane processa a mensagem
+    Então o evento inválido é encaminhado para a DLT "plataforma-decisao.runtime.heartbeat.v1-dlt" sem derrubar o consumidor
+
+  Cenário: CT-07 - Visualizar painel de Topologia, alertas acessíveis e auto-refresh no Portal Angular (CA-03)
+    Dado que existem instâncias "ONLINE", "OFFLINE" e "DEFASADA" retornadas pela API de topologia
+    Quando o engenheiro acessa a rota "/topology" (ou a seção "Instâncias em execução" em "/engines/elegibilidade-credito")
+    Então o Portal exibe cards de resumo com totais, badges com texto explícito (ONLINE, OFFLINE, DEFASADA) sem depender apenas de cor
+    E permite filtrar por motor/status, acionar "Atualizar agora" e alternar a atualização automática anunciando em região aria-live="polite"
+    E quando não há nenhuma instância detectada, exibe o estado vazio "Nenhuma instância de motor detectada ainda"
+```
+
+### 3.2 Matriz de Rastreabilidade
+| Regra (`RN`) | Critério (`CA`) | Caso BDD (`CT`) | Camada de Teste Automatizado |
+| :--- | :--- | :--- | :--- |
+| `RN-010` | `CA-02`, `CA-03` | `CT-02`, `CT-04`, `CT-07` | Unitário (`TopologyStatusCalculatorTest`, `TopologyQueryServiceTest`) + WebMvc (`TopologyControllerTest`) + Vitest (`TopologyDashboardPage`, `InstanceStatusBadge`) + Playwright E2E |
+| `—` | `CA-01` | `CT-01` | Unitário (`HeartbeatEmissionServiceTest`, `ImmediateHeartbeatOnReloadHookTest`) + Integração (`EngineRuntimeHeartbeatIT` + `KafkaContainer`) |
+| `—` | `CA-02` | `CT-03`, `CT-05`, `CT-06` | Unitário (`MongoRuntimeInstanceRepositoryAdapterTest`) + Integração (`TopologyControlPlaneIT` com `MongoDBContainer` + `KafkaContainer` + `Awaitility` + DLT) |
+
+### 3.3 Alvos de Qualidade e Mutação
+- **Testes Unitários Backend (JUnit 6 + AssertJ + Mockito):** fronteiras exatas de `29s`, `30s` e `31s` em `TopologyStatusCalculator`, combinação ortogonal `ONLINE`/`OFFLINE` x `SYNCHRONIZED`/`OUT_OF_SYNC`/`NO_PUBLISHED_VERSION`, emissão periódica e imediata de heartbeat.
+- **Mutação Backend (PITest `1.30.2`):** `>= 80%` (meta `>= 85%`) sobre `com.plataformadecisao.controlplane.topology.{domain,application}.*` e `com.plataformadecisao.runtime.heartbeat.{domain,application}.*`.
+- **Integração Backend (Testcontainers `MongoDBContainer("mongo:8")` + `KafkaContainer("apache/kafka:4.2.2")` + `Awaitility`):** `TopologyControlPlaneIT.java` validando índice TTL 24h (`idx_runtime_instances_ttl_24h`), upsert monotônico fora de ordem e encaminhamento à DLT `plataforma-decisao.runtime.heartbeat.v1-dlt`.
+- **Testes Unitários & Mutação Frontend (Vitest + StrykerJS):** specs para `TopologyApiService`, `TopologyStore`, `InstanceStatusBadgeComponent`, `AutoRefreshControlsComponent` (limpeza de timer com `DestroyRef`) e `TopologyDashboardPageComponent` com StrykerJS `>= 75%` (meta `>= 80%`).
+- **E2E (Playwright Chromium):** renderização de instâncias `ONLINE`/`OFFLINE`/`DEFASADA`, filtros, estado vazio e atualização manual.
+
+### 3.4 Validação do Gate DoR (Checklist Aprovada em 2026-11-20)
+- [x] **Camada 1 (Negócio):** narrativa clara, critérios `CA-01`..`CA-03` objetivos e regra `RN-010` registrada em [regras-negocio.md](../../contexto/regras-negocio.md).
+- [x] **Camada 2 (Técnica):** arquitetura alinhada às [ADR-0001](../../contexto/adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md) e [ADR-0002](../../contexto/adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md), tópico `plataforma-decisao.runtime.heartbeat.v1`, upsert monotônico com TTL 24h em `runtime_instances`, endpoints REST, impacto Angular (`features/topology/`), RNFs e tarefas `T1`..`T6` completos.
+- [x] **Camada 3 (BDD):** cenários `CT-01`..`CT-07` cobrindo emissão/hook, fronteiras de timeout/defasagem, upsert fora de ordem, DLT e UI acessível com matriz de rastreabilidade.
+- [x] **Fatiamento Vertical:** história pronta e movida para `historias/refinadas/` (DoR aprovado).
 
 ---
 

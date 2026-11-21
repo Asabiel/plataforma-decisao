@@ -2,7 +2,7 @@
 id: US-004
 epico: EP-001
 titulo: "Publicar versão imutável de regras e distribuir evento via Kafka"
-status: backlog
+status: refinada
 prioridade: alta
 regras_negocio: [RN-002, RN-006, RN-007]
 adrs: [ADR-0001, ADR-0002]
@@ -270,7 +270,92 @@ Para que os motores isolados em execução passem a aplicar uma regra validada n
 ---
 
 ## Camada 3 — Qualidade e Casos de Teste BDD (`garantir-qualidade`)
-*(Pendente)*
+
+### 3.1 Cenários BDD (Gherkin)
+```gherkin
+Funcionalidade: Publicação imutável de versão de regras e distribuição via Kafka
+
+  Contexto:
+    Dado que o motor "elegibilidade-credito" está cadastrado com contrato mínimo válido (RN-002)
+      E possui um rascunho (DRAFT) válido na versão de controle 1 com ao menos 1 regra habilitada
+
+  Cenário: CT-01 - Publicar primeira versão de regras gerando snapshot v1, checksum SHA-256 e evento Kafka (RN-002, RN-006, RN-007, CA-01, CA-02)
+    Dado que o motor "elegibilidade-credito" ainda não possui versões publicadas
+    Quando o analista aciona a publicação informando "expectedDraftVersion = 1" e "releaseNotes = Versão inicial PF"
+    Então a publicação retorna status 201 com header Location "/api/v1/engines/elegibilidade-credito/versions/1"
+    E o snapshot "v1" é gravado em "rule_snapshots" com "contractSnapshot" congelado e "checksumSha256" válido
+    E o motor passa a registrar "latestPublishedVersion = 1" e o rascunho atualiza "basedOnVersion = 1" sem ser apagado
+    E um evento com "engineKey = elegibilidade-credito" e "versionNumber = 1" é publicado no tópico "plataforma-decisao.rules.published.v1" com partition key "elegibilidade-credito"
+
+  Cenário: CT-02 - Publicar versões sequenciais e consultar histórico e snapshot read-only (RN-006, CA-04)
+    Dado que o motor "elegibilidade-credito" já possui as versões publicadas "1" e "2"
+    Quando o analista publica uma nova alteração do rascunho
+    Então a nova versão recebe automaticamente o número sequencial "3"
+    E a consulta de histórico lista as versões em ordem decrescente destacando "3" como versão ativa
+    E a consulta a "/versions/1" e "/versions/latest" retorna os respectivos snapshots imutáveis
+
+  Esquema do Cenário: CT-03 - Recusar publicação de rascunho sem regras ativas ou com contrato inválido (RN-002, RN-006, CA-03)
+    Dado que o motor "elegibilidade-credito" se encontra na condição "<condicaoBloqueio>"
+    Quando o analista tenta publicar uma nova versão
+    Então a publicação deve ser recusada com status <statusHttp> e código "<codigoErro>"
+    E nenhuma nova versão deve ser criada em "rule_snapshots" nem publicada no Kafka
+
+    Exemplos:
+      | condicaoBloqueio                                           | statusHttp | codigoErro       |
+      | rascunho existente com 0 regras (lista vazia)              | 422        | RN-006           |
+      | rascunho existente apenas com regras disabled (enabled=false)| 422        | RN-006           |
+      | motor sem rascunho salvo em rule_drafts                    | 404        | DRAFT_NOT_FOUND  |
+      | motor inexistente "motor-ausente"                          | 404        | ENGINE_NOT_FOUND |
+
+  Cenário: CT-04 - Bloquear alteração de versão já publicada por imutabilidade (RN-006, CA-03)
+    Dado que existe a versão publicada "1" para o motor "elegibilidade-credito"
+    Quando um cliente tenta enviar requisição PUT, PATCH ou DELETE para "/api/v1/engines/elegibilidade-credito/versions/1"
+    Então o Control Plane recusa a operação com status 405 Method Not Allowed preservando o snapshot "v1" intacto
+
+  Cenário: CT-05 - Proteger publicação contra duplo clique via Idempotency-Key e conflito otimista de rascunho
+    Dado que o analista enviou uma publicação com "Idempotency-Key = req-uuid-1" e "expectedDraftVersion = 1" obtendo 201 na versão "1"
+    Quando a mesma requisição é reenviada com o mesmo "Idempotency-Key = req-uuid-1" e mesmo payload
+    Então o Control Plane retorna status 200 com o mesmo snapshot "v1" sem incrementar novamente a sequência de versões
+    Mas quando o mesmo "Idempotency-Key = req-uuid-1" é reutilizado com payload divergente
+    Então retorna conflito (409) com código "IDEMPOTENCY_CONFLICT"
+    E quando o "expectedDraftVersion" diverge da versão atual do rascunho
+    Então retorna conflito (409) com código "OPTIMISTIC_LOCK_CONFLICT"
+
+  Cenário: CT-06 - Garantir resiliência via Embedded Outbox quando o Kafka estiver temporariamente indisponível
+    Dado que o broker Kafka está temporariamente indisponível no instante da publicação
+    Quando o analista publica a versão "1" de "elegibilidade-credito"
+    Então o snapshot "v1" é persistido no MongoDB com "publicationDispatch.status = PENDING" e "eventId" fixo
+    Quando o broker Kafka volta a responder e o relay agendado executa
+    Então o evento é enviado ao tópico "plataforma-decisao.rules.published.v1" reutilizando o mesmo "eventId"
+    E o registro "publicationDispatch.status" é atualizado para "SENT"
+
+  Cenário: CT-07 - Publicar versão e inspecionar histórico e snapshot read-only de forma acessível no Portal Angular
+    Dado que o analista está na página "/engines/elegibilidade-credito/versions"
+    Quando o analista aciona "Publicar", informa "releaseNotes" no diálogo modal acessível e confirma
+    Então o Portal bloqueia duplo envio durante a requisição, exibe a nova versão com badge "Versão ativa" e status de envio
+    E ao abrir uma versão na gaveta de visualização, exibe todas as regras em modo somente leitura com link para simular no Sandbox
+```
+
+### 3.2 Matriz de Rastreabilidade
+| Regra (`RN`) | Critério (`CA`) | Caso BDD (`CT`) | Camada de Teste Automatizado |
+| :--- | :--- | :--- | :--- |
+| `RN-002` | `CA-01` | `CT-01`, `CT-03` | Unitário (`RulePublicationServiceTest`) + Integração (`RulePublicationControlPlaneIT`) |
+| `RN-006` | `CA-01`, `CA-03`, `CA-04` | `CT-01`, `CT-02`, `CT-03`, `CT-04` | Unitário (`RuleSnapshotChecksumTest`, `RulePublicationServiceTest`) + WebMvc (`RulePublicationControllerTest`) + Integração (`RulePublicationControlPlaneIT`) |
+| `RN-007` | `CA-02` | `CT-01` | Unitário (`KafkaRulePublishedEventPublisherAdapterTest`) + Integração (`RulePublicationControlPlaneIT` + `KafkaContainer`) |
+| `—` | `CA-02`, `CA-04` | `CT-05`, `CT-06`, `CT-07` | Unitário (`RulePublicationOutboxRelayTest`) + Integração (`RulePublicationControlPlaneIT` + `Awaitility`) + Vitest + Playwright E2E |
+
+### 3.3 Alvos de Qualidade e Mutação
+- **Testes Unitários Backend (JUnit 6 + AssertJ + Mockito):** determinismo de `RuleSnapshotChecksum`, regras de `RulePublicationService`, idempotência e relay de outbox em `RulePublicationOutboxRelay`.
+- **Mutação Backend (PITest `1.30.2`):** `>= 80%` (meta `>= 85%`) sobre `com.plataformadecisao.core.publication.*` e `com.plataformadecisao.controlplane.publication.{domain,application}.*`.
+- **Integração Backend (Testcontainers `MongoDBContainer("mongo:8")` + `KafkaContainer("apache/kafka:4.2.2")` + `Awaitility`):** `RulePublicationControlPlaneIT.java` validando incremento atômico `$inc`/`$max`, coleção `idempotency_keys` (TTL 24h), envio real do envelope JSON no tópico `plataforma-decisao.rules.published.v1` com `engineKey` como key e transição `PENDING -> SENT`.
+- **Testes Unitários & Mutação Frontend (Vitest + StrykerJS):** specs para `VersionsApiService`, `VersionsStore`, `PublishVersionDialogComponent` e `VersionsHistoryPageComponent` com StrykerJS `>= 75%` (meta `>= 80%`).
+- **E2E (Playwright Chromium):** fluxo de publicação com modal, atualização do histórico de versões e abertura de snapshot *read-only*.
+
+### 3.4 Validação do Gate DoR (Checklist Aprovada em 2026-11-20)
+- [x] **Camada 1 (Negócio):** narrativa clara, critérios `CA-01`..`CA-04` objetivos e regras `RN-002`, `RN-006`, `RN-007` registradas em [regras-negocio.md](../../contexto/regras-negocio.md).
+- [x] **Camada 2 (Técnica):** arquitetura alinhada às [ADR-0001](../../contexto/adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md) e [ADR-0002](../../contexto/adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md), Embedded Outbox, endpoints REST, tópico Kafka `plataforma-decisao.rules.published.v1`, modelagem MongoDB, impacto Angular (`features/versions/`), RNFs e tarefas `T1`..`T6` completos.
+- [x] **Camada 3 (BDD):** cenários `CT-01`..`CT-07` cobrindo feliz, regras, imutabilidade, idempotência, resiliência do outbox e UI com matriz de rastreabilidade.
+- [x] **Fatiamento Vertical:** história pronta e movida para `historias/refinadas/` (DoR aprovado).
 
 ---
 

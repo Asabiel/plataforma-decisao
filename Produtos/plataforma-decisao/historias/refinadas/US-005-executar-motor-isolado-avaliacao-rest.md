@@ -2,7 +2,7 @@
 id: US-005
 epico: EP-002
 titulo: "Executar motor isolado configurável com avaliação síncrona REST e hot-reload"
-status: backlog
+status: refinada
 prioridade: alta
 regras_negocio: [RN-004, RN-005, RN-007, RN-008, RN-009, RN-012]
 adrs: [ADR-0001, ADR-0002]
@@ -192,7 +192,91 @@ Este é o coração do **Execution Plane**: um runtime template configurável (p
 ---
 
 ## Camada 3 — Qualidade e Casos de Teste BDD (`garantir-qualidade`)
-*(Pendente)*
+
+*(Nota: interface gráfica Angular / UX é N/A nesta história, pois o `engine-runtime` é um serviço headless do Execution Plane; a visualização de instâncias no Portal pertence à `US-006`.)*
+
+### 3.1 Cenários BDD (Gherkin)
+```gherkin
+Funcionalidade: Execução isolada de motor via REST síncrono e hot-reload via Kafka
+
+  Contexto:
+    Dado que uma instância do módulo "engine-runtime" foi iniciada com ENGINE_KEY="elegibilidade-credito" e INSTANCE_ID="elegibilidade-credito-01"
+
+  Cenário: CT-01 - Bootstrap inicial buscando a última versão publicada no Control Plane e avaliação REST síncrona (RN-004, RN-005, RN-012, CA-01, CA-02)
+    Dado que o Control Plane possui a versão "3" publicada para "elegibilidade-credito"
+    Quando o container "engine-runtime" conclui o startup e busca GET "/api/v1/engines/elegibilidade-credito/versions/latest"
+    Então o runtime carrega o snapshot "v3" em memória ("snapshotLoaded = true", "activeVersion = 3")
+    Quando um sistema consumidor envia POST "/api/v1/evaluate" com payload válido
+    Então o runtime avalia em memória sem consultar o Control Plane ou MongoDB e retorna 200 OK com "engineKey = elegibilidade-credito", "ruleVersion = 3", "matched", "output" e "instanceId"
+
+  Cenário: CT-02 - Subir saudável mesmo quando o motor ainda não possui versão publicada e retornar 503 ENGINE_NOT_READY (CA-01)
+    Dado que o Control Plane retorna 404 SNAPSHOT_NOT_FOUND para "elegibilidade-credito" no startup
+    Quando o container "engine-runtime" inicia
+    Então o endpoint "/actuator/health" permanece "UP" e "/api/v1/runtime/info" informa "snapshotLoaded = false" e "activeVersion = null"
+    Quando um sistema consumidor envia POST "/api/v1/evaluate"
+    Então o runtime responde com status 503 Service Unavailable e código "ENGINE_NOT_READY"
+
+  Cenário: CT-03 - Aplicar hot-reload via Kafka para o próprio ENGINE_KEY e ignorar outros motores (RN-007, CA-03, CA-04)
+    Dado que a instância "elegibilidade-credito-01" está ativa com a versão "3"
+    Quando é publicado no tópico "plataforma-decisao.rules.published.v1" um evento da versão "1" para "alerta-fraude"
+    Então a instância "elegibilidade-credito-01" ignora o evento mantendo "activeVersion = 3"
+    Quando é publicado no tópico um evento válido da versão "4" para "elegibilidade-credito"
+    Então a instância "elegibilidade-credito-01" valida o "checksumSha256", atualiza atomicamente o snapshot para a versão "4" sem reiniciar e passa a aplicá-la nas próximas chamadas REST
+
+  Cenário: CT-04 - Entregar evento de publicação em modo fan-out para todas as réplicas vivas do mesmo ENGINE_KEY (CA-04)
+    Dado que duas réplicas "elegibilidade-credito-01" e "elegibilidade-credito-02" estão em execução com group.ids distintos por INSTANCE_ID
+    Quando a versão "5" de "elegibilidade-credito" é publicada no Kafka
+    Então ambas as réplicas recebem o evento e passam a responder com "ruleVersion = 5"
+
+  Cenário: CT-05 - Manter autonomia total em memória com o Control Plane offline após carga inicial (RN-008)
+    Dado que a instância "elegibilidade-credito-01" já carregou a versão "3" em memória
+      E o Control Plane e o MongoDB estão completamente indisponíveis (offline)
+    Quando um sistema consumidor envia POST "/api/v1/evaluate" com payload válido
+    Então o runtime responde normalmente com status 200 OK usando o snapshot "v3" em memória
+
+  Cenário: CT-06 - Retornar matched=false e saída padrão sem erro quando nenhuma regra casar (RN-009)
+    Dado que o snapshot carregado em memória não possui linha fallback e nenhuma regra condicional casa com o payload recebido
+    Quando um sistema consumidor envia POST "/api/v1/evaluate" com input válido
+    Então o runtime retorna status 200 OK com "matched = false", "fallbackApplied = false", "appliedRuleId = null" e "output = defaultOutput"
+
+  Esquema do Cenário: CT-07 - Validar payload de entrada na avaliação REST e rejeitar configuração inválida no startup (RN-012)
+    Quando ocorre a situação "<situacao>"
+    Então o runtime apresenta o comportamento esperado "<resultado>"
+
+    Exemplos:
+      | situacao                                                      | resultado                                               |
+      | ENGINE_KEY ausente ou fora do padrão kebab-case no startup    | aplicação aborta startup (fail-fast)                    |
+      | POST /api/v1/evaluate sem campo obrigatório do contractSnapshot| responde 422 com código INVALID_EVALUATION_INPUT        |
+      | POST /api/v1/evaluate com corpo JSON malformado ou nulo       | responde 400 com código VALIDATION_ERROR                |
+
+  Cenário: CT-08 - Garantir idempotência monotônica, verificação de checksum e encaminhamento para DLT em mensagens corrompidas
+    Dado que a instância "elegibilidade-credito-01" já processou o evento "evt-400" e está na versão ativa "4"
+    Quando o mesmo evento "evt-400" ou um evento atrasado de versão "3" (menor ou igual a 4) chega pelo Kafka
+    Então o evento é descartado de forma idempotente mantendo a versão ativa "4"
+    Mas quando chega uma mensagem com JSON corrompido ou "checksumSha256" inválido para "elegibilidade-credito"
+    Então o snapshot ativo "4" permanece intacto e a mensagem inválida é direcionada para a DLT "plataforma-decisao.rules.published.v1-dlt"
+```
+
+### 3.2 Matriz de Rastreabilidade
+| Regra (`RN`) | Critério (`CA`) | Caso BDD (`CT`) | Camada de Teste Automatizado |
+| :--- | :--- | :--- | :--- |
+| `RN-004`, `RN-005` | `CA-02` | `CT-01` | Unitário (`RuntimeEvaluationServiceTest`, `decision-core`) + WebMvc (`EvaluationControllerTest`) |
+| `RN-007` | `CA-03`, `CA-04` | `CT-03`, `CT-04` | Unitário (`SnapshotLifecycleServiceTest`) + Integração (`EngineRuntimeIT` com `KafkaContainer`) |
+| `RN-008` | `CA-01`, `CA-02` | `CT-02`, `CT-05` | Unitário (`RuntimeStartupBootstrapTest`) + Integração (`EngineRuntimeIT` com Control Plane desligado) |
+| `RN-009` | `CA-02` | `CT-06` | Unitário (`RuntimeEvaluationServiceTest`) + WebMvc (`EvaluationControllerTest`) |
+| `RN-012` | `CA-02` | `CT-01`, `CT-07` | Unitário (`RuntimeIdentityTest`, `decision-core`) + WebMvc (`EvaluationControllerTest`) |
+| `—` | `CA-01`, `CA-03`, `CA-04` | `CT-02`, `CT-04`, `CT-08` | Unitário (`InMemoryAtomicSnapshotStoreTest`, `SnapshotLifecycleServiceTest`) + Integração (`EngineRuntimeIT` + `Awaitility` + DLT) |
+
+### 3.3 Alvos de Qualidade e Mutação
+- **Testes Unitários Backend (JUnit 6 + AssertJ + Mockito):** invariantes de `RuntimeIdentity` (*fail-fast*), `InMemoryAtomicSnapshotStore` (cache LRU + `AtomicReference`), `SnapshotLifecycleService` (filtro `RN-007`, checksum, monotonicidade `<=`), `RuntimeEvaluationService` e `EvaluationController`.
+- **Mutação Backend (PITest `1.30.2`):** `>= 80%` (meta `>= 85%`) sobre `com.plataformadecisao.runtime.evaluation.{domain,application}.*`.
+- **Integração Backend (Testcontainers `KafkaContainer("apache/kafka:4.2.2")` + `Awaitility` — sem MongoDB):** `EngineRuntimeIT.java` validando bootstrap HTTP mockado, consumo fan-out, atualização atômica pós-evento, avaliação REST `POST /api/v1/evaluate` após desligar Control Plane, idempotência e encaminhamento à DLT `plataforma-decisao.rules.published.v1-dlt`.
+
+### 3.4 Validação do Gate DoR (Checklist Aprovada em 2026-11-20)
+- [x] **Camada 1 (Negócio):** narrativa clara, critérios `CA-01`..`CA-04` objetivos e regras `RN-004`, `RN-005`, `RN-007`, `RN-008`, `RN-009`, `RN-012` registradas em [regras-negocio.md](../../contexto/regras-negocio.md).
+- [x] **Camada 2 (Técnica):** novo módulo `engine-runtime` sem MongoDB conforme [ADR-0001](../../contexto/adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md) e [ADR-0002](../../contexto/adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md), endpoints `/api/v1/evaluate` e `/api/v1/runtime/info`, fan-out Kafka, DLT, Dockerfile, compose multi-instância e tarefas `T1`..`T6` completos.
+- [x] **Camada 3 (BDD):** cenários `CT-01`..`CT-08` cobrindo bootstrap, autonomia offline, fan-out, isolamento por `ENGINE_KEY`, falhas, idempotência e DLT com matriz de rastreabilidade.
+- [x] **Fatiamento Vertical:** história pronta e movida para `historias/refinadas/` (DoR aprovado).
 
 ---
 
