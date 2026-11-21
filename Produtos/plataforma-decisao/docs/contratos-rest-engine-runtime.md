@@ -77,7 +77,12 @@ sequenceDiagram
 | `KAFKA_BOOTSTRAP_SERVERS` | Não | `localhost:9092` | Endereço(s) do cluster Apache Kafka 4.x. |
 | `APP_KAFKA_TOPICS_RULES_PUBLISHED` | Não | `plataforma-decisao.rules.published.v1` | Tópico de entrada para hot-reload de regras publicadas. |
 | `APP_KAFKA_TOPICS_RULES_PUBLISHED_DLT` | Não | `plataforma-decisao.rules.published.v1-dlt` | Dead Letter Topic para envelopes malformados ou com SHA-256 inválido. |
+| `APP_KAFKA_TOPICS_RUNTIME_HEARTBEAT` | Não | `plataforma-decisao.runtime.heartbeat.v1` | Tópico de saída para emissão periódica/imediata de heartbeats (`US-006`). |
 | `APP_KAFKA_CONSUMER_GROUP_PREFIX` | Não | `plataforma-decisao.engine-runtime` | Prefixo do `group.id` fan-out (`<prefix>.<ENGINE_KEY>.<INSTANCE_ID>`). |
+| `HEARTBEAT_ENABLED` | Não | `true` | Habilita/desabilita o agendador periódico de heartbeat. |
+| `HEARTBEAT_INITIAL_DELAY_MS` | Não | `1000` | Atraso inicial (ms) antes do primeiro heartbeat periódico. |
+| `HEARTBEAT_INTERVAL_MS` | Não | `10000` | Intervalo fixo (ms) entre emissões periódicas de heartbeat. |
+| `HEARTBEAT_SEND_TIMEOUT_MS` | Não | `2000` | Timeout (ms) ao enviar o registro de heartbeat ao broker Kafka. |
 
 ---
 
@@ -164,6 +169,13 @@ Respostas de erro utilizam `Content-Type: application/problem+json` com `type`, 
   3. Calcula `RuleSnapshotChecksum.computeSha256(contract, table)` (com `DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS`); se divergir de `checksumSha256`, lança `SnapshotIntegrityException` mantendo a versão ativa intacta.
   4. Executa CAS estritamente monotônico em `AtomicReference` (`candidate.versionNumber() > current.versionNumber()`); versões menores ou iguais são ignoradas como `IGNORED_STALE_VERSION`.
 - **Resiliência e DLT (`KafkaRuntimeConfig`):** `DefaultErrorHandler` com `DeadLetterPublishingRecoverer` direcionado para `plataforma-decisao.rules.published.v1-dlt`, `ExponentialBackOff` (`1000ms`, `x2.0`, `3` tentativas) e roteamento imediato (sem retry) para exceções permanentes (`SnapshotDeserializationException`, `SnapshotIntegrityException`, `InvalidEngineKeyException`, `InvalidEngineContractException`, `InvalidRuleDefinitionException`, `IllegalArgumentException`, `DeserializationException`).
+
+### 5.1 Produtor Kafka de Heartbeat (`US-006`)
+
+- **Tópico produzido:** `${APP_KAFKA_TOPICS_RUNTIME_HEARTBEAT:plataforma-decisao.runtime.heartbeat.v1}`
+- **Partition Key:** `engineKey + ":" + instanceId` (`RuntimeHeartbeat.partitionKey()`).
+- **Disparos:** agendamento periódico (`HeartbeatScheduler` via `fixedDelayString = ${HEARTBEAT_INTERVAL_MS:10000}`) e disparo imediato pós hot-reload via `ImmediateHeartbeatOnReloadHook` acoplado ao `SnapshotActivatedHookPort`.
+- **Autonomia (`RN-008`):** falhas transitórias ao publicar no Kafka são capturadas e registradas apenas em `WARN` pelo `HeartbeatEmissionService`, sem jamais interromper o atendimento de `POST /api/v1/evaluate`.
 
 ---
 

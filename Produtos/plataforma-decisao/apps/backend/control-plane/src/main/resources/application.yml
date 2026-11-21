@@ -22,6 +22,13 @@ spring:
         max.block.ms: 3000
         delivery.timeout.ms: 5000
         request.timeout.ms: 3000
+    consumer:
+      auto-offset-reset: latest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      ack-mode: record
 
 server:
   port: ${SERVER_PORT:8080}
@@ -46,6 +53,18 @@ app:
   kafka:
     topics:
       rules-published: ${APP_KAFKA_TOPICS_RULES_PUBLISHED:plataforma-decisao.rules.published.v1}
+      runtime-heartbeat: ${APP_KAFKA_TOPICS_RUNTIME_HEARTBEAT:plataforma-decisao.runtime.heartbeat.v1}
+      runtime-heartbeat-dlt: ${APP_KAFKA_TOPICS_RUNTIME_HEARTBEAT_DLT:plataforma-decisao.runtime.heartbeat.v1-dlt}
+  topology:
+    heartbeat-timeout-seconds: ${TOPOLOGY_HEARTBEAT_TIMEOUT_SECONDS:30}
+    instance-ttl-seconds: ${TOPOLOGY_INSTANCE_TTL_SECONDS:86400}
+    consumer:
+      group-id: ${APP_TOPOLOGY_CONSUMER_GROUP_ID:plataforma-decisao.control-plane.topology}
+      auto-startup: ${APP_TOPOLOGY_CONSUMER_AUTO_STARTUP:true}
+      retry:
+        initial-interval-ms: ${APP_TOPOLOGY_CONSUMER_RETRY_INITIAL_MS:1000}
+        multiplier: ${APP_TOPOLOGY_CONSUMER_RETRY_MULTIPLIER:2.0}
+        max-attempts: ${APP_TOPOLOGY_CONSUMER_RETRY_MAX_ATTEMPTS:3}
   outbox:
     relay:
       enabled: ${APP_OUTBOX_RELAY_ENABLED:true}

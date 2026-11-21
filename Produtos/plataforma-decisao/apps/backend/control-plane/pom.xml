@@ -115,12 +115,15 @@
                         <param>com.plataformadecisao.controlplane.sandbox.application.*</param>
                         <param>com.plataformadecisao.controlplane.publication.domain.*</param>
                         <param>com.plataformadecisao.controlplane.publication.application.*</param>
+                        <param>com.plataformadecisao.controlplane.topology.domain.*</param>
+                        <param>com.plataformadecisao.controlplane.topology.application.*</param>
                     </targetClasses>
                     <targetTests>
                         <param>com.plataformadecisao.controlplane.engine.*Test</param>
                         <param>com.plataformadecisao.controlplane.ruleset.*Test</param>
                         <param>com.plataformadecisao.controlplane.sandbox.*Test</param>
                         <param>com.plataformadecisao.controlplane.publication.*Test</param>
+                        <param>com.plataformadecisao.controlplane.topology.*Test</param>
                     </targetTests>
                     <mutators>
                         <mutator>DEFAULTS</mutator>

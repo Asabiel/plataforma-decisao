@@ -55,6 +55,8 @@ sequenceDiagram
 | `GET` | `/api/v1/engines/{engineKey}/versions` | `200 OK` (`PagedResponse<RuleVersionSummaryResponse>`) | Lista o histórico paginado de versões publicadas em ordem decrescente (`page`, `size` `1..100`). | `RN-006` |
 | `GET` | `/api/v1/engines/{engineKey}/versions/latest` | `200 OK` (`RuleSnapshotResponse` *read-only*) | Retorna o snapshot completo da maior versão publicada (usado pelo Portal e pelo bootstrap do `engine-runtime`). | `RN-006` |
 | `GET` | `/api/v1/engines/{engineKey}/versions/{versionNumber}` | `200 OK` (`RuleSnapshotResponse` *read-only*) | Retorna o snapshot imutável de uma versão específica (`PUT`/`PATCH`/`DELETE` retornam `405 Method Not Allowed`). | `RN-006` |
+| `GET` | `/api/v1/topology` | `200 OK` (`TopologyResponse`) | Retorna topologia consolidada por motor com contadores `ONLINE`/`OFFLINE`/`OUT_OF_SYNC` (filtros opcionais `engineKey`, `status`, `syncStatus`). | `RN-010` |
+| `GET` | `/api/v1/engines/{engineKey}/instances` | `200 OK` (`EngineTopologyResponse`) | Lista as instâncias isoladas registradas via heartbeat para um motor cadastrado (`404 ENGINE_NOT_FOUND` se inexistente). | `RN-010` |
 
 ### Tipos Permitidos no Contrato (`FieldType`)
 - `STRING`
@@ -71,6 +73,16 @@ sequenceDiagram
 - **Garantias de Produtor:** `acks=all`, `enable.idempotence=true`, `retries=5`, serialização JSON via Jackson 3 (`JsonMapper`) e Embedded Outbox em `rule_snapshots` (`publicationDispatch`: `PENDING` -> `SENT` / `FAILED`) preservando sempre o mesmo `eventId`.
 - **Headers Kafka (UTF-8):** `eventId`, `eventType=plataforma-decisao.rules.published`, `correlationId`, `engineKey`, `contentType=application/json`.
 - **Payload Envelope (`1.0`):** `{ eventId, eventType, eventVersion, occurredAt, source: "control-plane", correlationId, aggregateId, payload: { snapshotId, engineKey, versionNumber, checksumSha256, releaseNotes, publishedBy, publishedAt, contractSnapshot, ruleDefinition } }`.
+
+---
+
+## 2.2 Consumidor Kafka — Topologia e Heartbeats (`US-006`)
+
+- **Tópico consumido:** `${APP_KAFKA_TOPICS_RUNTIME_HEARTBEAT:plataforma-decisao.runtime.heartbeat.v1}` (`group.id = ${APP_TOPOLOGY_CONSUMER_GROUP_ID:plataforma-decisao.control-plane.topology}`)
+- **DLT (`DefaultErrorHandler` + `DeadLetterPublishingRecoverer`):** envelopes inválidos ou com `engineKey` fora do padrão `RN-001` são encaminhados para `plataforma-decisao.runtime.heartbeat.v1-dlt` sem interromper o consumidor.
+- **Persistência Monotônica (`runtime_instances`):** upsert condicional por `_id = engineKey + ":" + instanceId` aceitando atualização apenas quando `lastHeartbeatAt <= incoming.timestamp`, com índice único (`engineKey, instanceId`) e TTL 24h (`idx_runtime_instances_ttl_24h` = `86400s`).
+- **Cálculo em tempo de leitura (`RN-010`):** timeout padrão `TOPOLOGY_HEARTBEAT_TIMEOUT_SECONDS=30` (`lastHeartbeatAt >= now - 30s` -> `ONLINE`; caso contrário `OFFLINE`; divergência com `latestPublishedVersion` -> `OUT_OF_SYNC` / UI `DEFASADA`). Instâncias cujo `engineKey` ainda não foi cadastrado aparecem com `registered: false`.
+- **Métricas Micrometer:** gauges `plataforma_decisao_instances_online`, `plataforma_decisao_instances_offline` e `plataforma_decisao_instances_out_of_sync`.
 
 ---
 

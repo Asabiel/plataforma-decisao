@@ -135,9 +135,22 @@ function evaluateMockCondition(cond: MockRuleCondition, actual: unknown): boolea
   }
 }
 
+export interface MockTopologyInstance {
+  readonly instanceId: string;
+  readonly engineKey: string;
+  readonly activeVersion: number | null;
+  readonly connectivityStatus: 'ONLINE' | 'OFFLINE';
+  readonly syncStatus: 'SYNCHRONIZED' | 'OUT_OF_SYNC' | 'NO_PUBLISHED_VERSION';
+  readonly outdated: boolean;
+  readonly hostAddress: string | null;
+  readonly startedAt: string;
+  readonly lastHeartbeatAt: string;
+}
+
 export async function installEnginesApiMock(
   page: Page,
-  initialEngines: readonly MockEngineRecord[] = []
+  initialEngines: readonly MockEngineRecord[] = [],
+  initialTopologyInstances: readonly MockTopologyInstance[] = []
 ): Promise<void> {
   if (process.env['E2E_LIVE_BACKEND'] === 'true') {
     return;
@@ -149,6 +162,67 @@ export async function installEnginesApiMock(
   const draftStore = new Map<string, MockRuleDraftRecord>();
   const snapshotsStore = new Map<string, MockRuleSnapshotRecord[]>();
   const idempotencyStore = new Map<string, { requestHash: string; snapshot: MockRuleSnapshotRecord }>();
+  const topologyInstances = [...initialTopologyInstances];
+
+  const buildEngineSummary = (
+    engineKey: string,
+    statusFilter: string | null,
+    syncFilter: string | null
+  ) => {
+    const engine = store.get(engineKey);
+    const matching = topologyInstances.filter((inst) => {
+      if (inst.engineKey !== engineKey) return false;
+      if (statusFilter && inst.connectivityStatus !== statusFilter) return false;
+      if (syncFilter && inst.syncStatus !== syncFilter) return false;
+      return true;
+    });
+    const onlineCount = matching.filter((i) => i.connectivityStatus === 'ONLINE').length;
+    const offlineCount = matching.length - onlineCount;
+    const outOfSyncCount = matching.filter((i) => i.outdated).length;
+    return {
+      engineKey,
+      engineName: engine?.name ?? engineKey,
+      registered: Boolean(engine),
+      latestPublishedVersion: engine?.latestPublishedVersion ?? null,
+      onlineCount,
+      offlineCount,
+      outOfSyncCount,
+      instances: matching,
+    };
+  };
+
+  await page.route('**/api/v1/topology**', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const engineFilter = (url.searchParams.get('engineKey') ?? '').trim();
+    const statusFilter = url.searchParams.get('status');
+    const syncFilter = url.searchParams.get('syncStatus');
+
+    const keys = new Set<string>([
+      ...store.keys(),
+      ...topologyInstances.map((i) => i.engineKey),
+    ]);
+    const hasInstanceFilter = Boolean(statusFilter || syncFilter);
+    const engines = Array.from(keys)
+      .sort()
+      .filter((k) => !engineFilter || k === engineFilter)
+      .map((k) => buildEngineSummary(k, statusFilter, syncFilter))
+      .filter((g) => !hasInstanceFilter || g.instances.length > 0);
+
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        evaluatedAt: new Date().toISOString(),
+        heartbeatTimeoutSeconds: 30,
+        totalEngines: engines.length,
+        totalOnlineInstances: engines.reduce((acc, g) => acc + g.onlineCount, 0),
+        totalOfflineInstances: engines.reduce((acc, g) => acc + g.offlineCount, 0),
+        totalOutOfSyncInstances: engines.reduce((acc, g) => acc + g.outOfSyncCount, 0),
+        engines,
+      }),
+    });
+  });
 
   await page.route('**/api/v1/engines**', async (route) => {
     const request = route.request();
@@ -800,6 +874,32 @@ export async function installEnginesApiMock(
         });
         return;
       }
+    }
+
+    const instancesMatch = pathname.match(/^\/api\/v1\/engines\/([^/]+)\/instances$/);
+    if (instancesMatch && method === 'GET') {
+      const key = decodeURIComponent(instancesMatch[1]);
+      if (!store.has(key)) {
+        await route.fulfill({
+          status: 404,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({
+            type: 'https://api.plataforma-decisao.local/errors/not-found',
+            title: 'Motor não encontrado',
+            status: 404,
+            detail: `Motor '${key}' não encontrado.`,
+            instance: pathname,
+            code: 'ENGINE_NOT_FOUND',
+          }),
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(buildEngineSummary(key, null, null)),
+      });
+      return;
     }
 
     const prefix = '/api/v1/engines/';

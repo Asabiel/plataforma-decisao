@@ -46,7 +46,8 @@ flowchart LR
   - [US-003 — Simular execução de regras no Sandbox do portal antes de publicar](./historias/concluidas/US-003-simular-regras-sandbox-portal.md)
   - [US-004 — Publicar versão imutável de regras e distribuir evento via Kafka](./historias/concluidas/US-004-publicar-versao-regras-e-distribuir.md)
   - [US-005 — Executar motor isolado configurável com avaliação síncrona REST e hot-reload](./historias/concluidas/US-005-executar-motor-isolado-avaliacao-rest.md)
-- **Histórias Refinadas / Backlog (DoR aprovado / backlog):** `historias/refinadas/` (`US-006`) e `historias/backlog/` (`US-007`)
+  - [US-006 — Registrar heartbeat das instâncias isoladas e visualizar topologia no portal](./historias/concluidas/US-006-heartbeat-topologia-instancias-portal.md)
+- **Histórias em Backlog:** `historias/backlog/` (`US-007`)
 - **Aplicações:** [apps/backend/](./apps/backend/README.md) e [apps/frontend/](./apps/frontend/README.md)
 - **Changelog do Produto:** [CHANGELOG.md](./CHANGELOG.md)
 

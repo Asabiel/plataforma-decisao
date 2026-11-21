@@ -45,12 +45,40 @@ describe('EngineDetailPageComponent', () => {
     });
     await Promise.resolve();
     await Promise.resolve();
+    fixture.detectChanges();
+
+    controller.expectOne('/api/v1/engines/elegibilidade-credito/instances').flush({
+      engineKey: 'elegibilidade-credito',
+      engineName: 'Elegibilidade de Crédito',
+      registered: true,
+      latestPublishedVersion: null,
+      onlineCount: 1,
+      offlineCount: 0,
+      outOfSyncCount: 0,
+      instances: [
+        {
+          instanceId: 'credito-01',
+          engineKey: 'elegibilidade-credito',
+          activeVersion: null,
+          connectivityStatus: 'ONLINE',
+          syncStatus: 'NO_PUBLISHED_VERSION',
+          outdated: false,
+          hostAddress: '172.18.0.10',
+          startedAt: '2026-11-20T17:15:00Z',
+          lastHeartbeatAt: '2026-11-20T17:16:00Z',
+        },
+      ],
+    });
+    await Promise.resolve();
+    await Promise.resolve();
     await fixture.whenStable();
 
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Elegibilidade de Crédito');
     expect(el.textContent).toContain('idade');
     expect(el.textContent).toContain('aprovado');
+    expect(el.textContent).toContain('Instâncias em execução');
+    expect(el.textContent).toContain('credito-01');
     expect(el.querySelector('a[href="/engines/elegibilidade-credito/edit"]')).not.toBeNull();
   });
 

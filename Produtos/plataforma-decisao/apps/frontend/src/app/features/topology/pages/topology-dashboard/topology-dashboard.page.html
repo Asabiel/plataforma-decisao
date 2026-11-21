@@ -1,0 +1,94 @@
+<section aria-labelledby="topology-title">
+  <header class="page-header">
+    <div>
+      <h1 id="topology-title">Topologia de Instâncias</h1>
+      <p>Monitoramento em tempo real de heartbeats e sincronização de versões publicadas.</p>
+    </div>
+
+    <app-auto-refresh-controls
+      [intervalMs]="store.autoRefreshIntervalMs()"
+      [loading]="store.loading()"
+      (intervalChange)="onAutoRefreshIntervalChange($event)"
+      (refreshNow)="refreshNow()"
+    />
+  </header>
+
+  <div class="live-status" aria-live="polite">
+    @if (store.lastUpdatedAt(); as updatedAt) {
+      <span>Última atualização: {{ updatedAt | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC' }} UTC</span>
+    }
+    @if (store.hasOutdatedOrOfflineAlerts()) {
+      <span class="live-status__alert" role="status">
+        Atenção: há instâncias offline ou com versão defasada na topologia.
+      </span>
+    }
+  </div>
+
+  <app-topology-summary-cards [topology]="store.topology()" />
+
+  <form class="card filters-bar" (submit)="applyFilters($event)" aria-label="Filtros da topologia">
+    <label class="filters-bar__field">
+      <span>Motor (engineKey)</span>
+      <input
+        type="search"
+        placeholder="ex.: elegibilidade-credito"
+        [value]="store.filterEngineKey()"
+        (input)="onEngineKeyInput($event)"
+      />
+    </label>
+
+    <label class="filters-bar__field">
+      <span>Conectividade</span>
+      <select
+        aria-label="Filtrar por conectividade"
+        [value]="store.filterStatus()"
+        (change)="onStatusChange($event)"
+      >
+        <option value="">Todas</option>
+        <option value="ONLINE">ONLINE</option>
+        <option value="OFFLINE">OFFLINE</option>
+      </select>
+    </label>
+
+    <label class="filters-bar__field">
+      <span>Sincronia de versão</span>
+      <select
+        aria-label="Filtrar por sincronia de versão"
+        [value]="store.filterSyncStatus()"
+        (change)="onSyncStatusChange($event)"
+      >
+        <option value="">Todas</option>
+        <option value="SYNCHRONIZED">SYNCHRONIZED</option>
+        <option value="OUT_OF_SYNC">OUT_OF_SYNC</option>
+        <option value="NO_PUBLISHED_VERSION">NO_PUBLISHED_VERSION</option>
+      </select>
+    </label>
+
+    <div class="filters-bar__actions">
+      <button type="submit" class="btn btn--primary" [disabled]="store.loading()">Filtrar</button>
+      <button type="button" class="btn btn--secondary" (click)="resetFilters()">Limpar</button>
+    </div>
+  </form>
+
+  <app-problem-detail-alert [problem]="store.error()" />
+
+  @if (store.loading() && !store.topology()) {
+    <div class="state-box" aria-busy="true" aria-live="polite">
+      <p>Carregando topologia de instâncias...</p>
+    </div>
+  } @else if (store.isEmpty() && store.engines().length === 0) {
+    <div class="card state-box" aria-live="polite">
+      <p>Nenhuma instância de motor detectada ainda</p>
+    </div>
+  } @else {
+    @if (store.isEmpty()) {
+      <div class="card empty-banner" aria-live="polite">
+        <p>Nenhuma instância de motor detectada ainda</p>
+      </div>
+    }
+
+    @for (group of store.engines(); track group.engineKey) {
+      <app-engine-topology-group-card [group]="group" />
+    }
+  }
+</section>

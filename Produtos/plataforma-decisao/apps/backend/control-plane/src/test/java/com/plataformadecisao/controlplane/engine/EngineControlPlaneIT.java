@@ -33,7 +33,10 @@ import org.testcontainers.mongodb.MongoDBContainer;
 /**
  * Integração ponta a ponta do Control Plane com MongoDB 8 real (Testcontainers) — US-001.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = "app.topology.consumer.auto-startup=false"
+)
 @AutoConfigureMockMvc
 @Testcontainers
 class EngineControlPlaneIT {

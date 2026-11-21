@@ -95,9 +95,12 @@
                     <targetClasses>
                         <param>com.plataformadecisao.runtime.evaluation.domain.*</param>
                         <param>com.plataformadecisao.runtime.evaluation.application.*</param>
+                        <param>com.plataformadecisao.runtime.heartbeat.domain.*</param>
+                        <param>com.plataformadecisao.runtime.heartbeat.application.*</param>
                     </targetClasses>
                     <targetTests>
                         <param>com.plataformadecisao.runtime.evaluation.*Test</param>
+                        <param>com.plataformadecisao.runtime.heartbeat.*Test</param>
                     </targetTests>
                     <mutators>
                         <mutator>DEFAULTS</mutator>

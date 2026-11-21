@@ -28,7 +28,7 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003,
   - `US-003` em [historias/concluidas/US-003-simular-regras-sandbox-portal.md](../historias/concluidas/US-003-simular-regras-sandbox-portal.md) (`status: concluida`, Fases 1 a 7 concluídas, Camadas 1 a 4 preenchidas, DoR e DoD 100% aprovados e validados localmente).
   - `US-004` em [historias/concluidas/US-004-publicar-versao-regras-e-distribuir.md](../historias/concluidas/US-004-publicar-versao-regras-e-distribuir.md) (`status: concluida`, Fases 1 a 7 concluídas, Camadas 1 a 4 preenchidas e validado ponta a ponta com MongoDB 8 e Kafka 4.2.2).
   - `US-005` em [historias/concluidas/US-005-executar-motor-isolado-avaliacao-rest.md](../historias/concluidas/US-005-executar-motor-isolado-avaliacao-rest.md) (`status: concluida`, Fases 1 a 7 concluídas, `engine-runtime` sem MongoDB validado com Kafka 4.2.2 real, PITest `96%` e hot-reload integrado ao `:8080`).
-  - `US-006` em [historias/refinadas/US-006-heartbeat-topologia-instancias-portal.md](../historias/refinadas/US-006-heartbeat-topologia-instancias-portal.md) (`status: refinada`) com **Fases 1, 2 e 3 (Negócio, Refinamento Técnico, BDD e Gate DoR) 100% concluídas**.
+  - `US-006` em [historias/concluidas/US-006-heartbeat-topologia-instancias-portal.md](../historias/concluidas/US-006-heartbeat-topologia-instancias-portal.md) (`status: concluida`, Fases 1 a 7 concluídas, heartbeat via `runtime.heartbeat.v1`, topologia `ONLINE`/`OFFLINE`/`DEFASADA` conforme `RN-010`, painel `/topology`, PITest `83%`/`86%`/`90%`, StrykerJS `77.78%` em `features/topology/`, Playwright `10/10` mock e live).
   - `US-007` em [historias/backlog/US-007-colecao-exemplos-motores-simulacao.md](../historias/backlog/US-007-colecao-exemplos-motores-simulacao.md) (`status: backlog`, coleção de 3 motores exemplo para simulação).
 
 ### Backend da `US-001` Concluído e Validado (`Produtos/plataforma-decisao/apps/backend/`)
@@ -125,9 +125,8 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003,
 
 ## 2. Onde Paramos e Próximo Passo do Backlog
 
-- **`US-001` a `US-005` 100% Concluídas** (`T1` a `T6` finalizadas e movidas para `historias/concluidas/`). **EP-001 e a fatia principal do Execution Plane (`EP-002` / `US-005`) entregues!**
-- **Próximos itens disponíveis no Backlog / Refinadas:**
-  - **`US-006` (`historias/refinadas/US-006-heartbeat-topologia-instancias-portal.md`, DoR aprovado):** heartbeat das instâncias `engine-runtime` via `runtime.heartbeat.v1`, monitoramento `ONLINE`/`OFFLINE`/`DEFASADA` (`RN-010`) no `control-plane` e painel de topologia em tempo real no Portal Angular (`apps/frontend`).
+- **`US-001` a `US-006` 100% Concluídas** (`T1` a `T6` finalizadas e movidas para `historias/concluidas/`). **EP-001 e todo o épico EP-002 (Execution Plane + Observabilidade de Topologia) entregues!**
+- **Próximo item disponível no Backlog:**
   - **`US-007` (`historias/backlog/US-007-colecao-exemplos-motores-simulacao.md`):** elaboração da coleção de 3 exemplos completos (Crédito, Preço e Antifraude) sem construção de código.
 
 ---
@@ -143,5 +142,5 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003,
 
 ## 4. Próximo Passo Recomendado na Nova Sessão
 
-> **Conduzir a `US-006` (`heartbeat` + Topologia no Portal — Fase 4A Backend -> Fase 4B Angular -> Fase 5 QA -> Fases 6/7) ou gerar a coleção da `US-007`:**
-> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e conduza a execução da `US-006` (`historias/refinadas/US-006-heartbeat-topologia-instancias-portal.md`)."*
+> **Elaborar a coleção de exemplos da `US-007` (motores de Crédito, Preço e Antifraude) ou revisar/commitar as alterações da `US-006`:**
+> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e conduza a `US-007` (`historias/backlog/US-007-colecao-exemplos-motores-simulacao.md`)."*

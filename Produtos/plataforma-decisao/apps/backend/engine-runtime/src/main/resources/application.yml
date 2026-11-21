@@ -55,6 +55,7 @@ app:
     topics:
       rules-published: ${APP_KAFKA_TOPICS_RULES_PUBLISHED:plataforma-decisao.rules.published.v1}
       rules-published-dlt: ${APP_KAFKA_TOPICS_RULES_PUBLISHED_DLT:plataforma-decisao.rules.published.v1-dlt}
+      runtime-heartbeat: ${APP_KAFKA_TOPICS_RUNTIME_HEARTBEAT:plataforma-decisao.runtime.heartbeat.v1}
     consumer:
       auto-startup: ${APP_KAFKA_CONSUMER_AUTO_STARTUP:true}
       group-prefix: ${APP_KAFKA_CONSUMER_GROUP_PREFIX:plataforma-decisao.engine-runtime}
@@ -62,3 +63,8 @@ app:
         initial-interval-ms: ${APP_KAFKA_CONSUMER_RETRY_INITIAL_MS:1000}
         multiplier: ${APP_KAFKA_CONSUMER_RETRY_MULTIPLIER:2.0}
         max-attempts: ${APP_KAFKA_CONSUMER_RETRY_MAX_ATTEMPTS:3}
+  heartbeat:
+    enabled: ${HEARTBEAT_ENABLED:true}
+    initial-delay-ms: ${HEARTBEAT_INITIAL_DELAY_MS:1000}
+    interval-ms: ${HEARTBEAT_INTERVAL_MS:10000}
+    send-timeout-ms: ${HEARTBEAT_SEND_TIMEOUT_MS:2000}

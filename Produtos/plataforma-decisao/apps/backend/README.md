@@ -22,12 +22,14 @@ apps/backend/
 │       ├── engine/                # US-001: Motores e contratos (/api/v1/engines)
 │       ├── ruleset/               # US-002: Rascunhos (DRAFT) de Tabela de Decisão (/api/v1/engines/{engineKey}/draft) e compatibilidade RN-011
 │       ├── sandbox/               # US-003: Simulação stateless/read-only no Sandbox (/api/v1/engines/{engineKey}/simulate)
-│       └── publication/           # US-004: Publicação imutável (/publish, /versions*), Embedded Outbox (rule_snapshots), Idempotency-Key e Kafka 4.x
-└── engine-runtime/                # Execution Plane Isolado (:8081+) — Zero MongoDB, Arquitetura Hexagonal (US-005)
+│       ├── publication/           # US-004: Publicação imutável (/publish, /versions*), Embedded Outbox (rule_snapshots), Idempotency-Key e Kafka 4.x
+│       └── topology/              # US-006: Ingestão de heartbeats (runtime_instances), cálculo ONLINE/OFFLINE/DEFASADA (RN-010), DLT e API /api/v1/topology
+└── engine-runtime/                # Execution Plane Isolado (:8081+) — Zero MongoDB, Arquitetura Hexagonal (US-005/US-006)
     ├── Dockerfile                 # Multi-stage JDK 25 -> JRE 25 + curl healthcheck
     └── src/main/java/com/plataformadecisao/runtime/
         ├── EngineRuntimeApplication.java
-        └── evaluation/            # domain (RuntimeIdentity, InMemoryAtomicSnapshotStore via Port), application (RuntimeEvaluationService, SnapshotLifecycleService), adapters (EvaluationController, RulePublishedKafkaListener fan-out/DLT, ControlPlaneRestClientAdapter) e config (RuntimeStartupBootstrap, RuntimeHealthIndicator, Micrometer)
+        ├── evaluation/            # US-005: domain (RuntimeIdentity, InMemoryAtomicSnapshotStore), application (RuntimeEvaluationService, SnapshotLifecycleService), adapters (EvaluationController, RulePublishedKafkaListener fan-out/DLT, ControlPlaneRestClientAdapter) e config (RuntimeStartupBootstrap, RuntimeHealthIndicator, Micrometer)
+        └── heartbeat/             # US-006: RuntimeHeartbeat, HeartbeatEmissionService (RN-008), KafkaHeartbeatPublisherAdapter, HeartbeatScheduler e ImmediateHeartbeatOnReloadHook
 ```
 
 ---
@@ -44,19 +46,21 @@ apps/backend/
 - `POST /api/v1/engines/{engineKey}/publish` — Publica snapshot imutável sequencial (`RN-002`, `RN-006`) com controle otimista (`expectedDraftVersion`), proteção por `Idempotency-Key` (TTL 24h) e Embedded Outbox para o tópico Kafka `plataforma-decisao.rules.published.v1` (`201 Created` ou `200 OK` em replay)
 - `GET /api/v1/engines/{engineKey}/versions?page=0&size=20` — Lista histórico paginado decrescente de versões publicadas
 - `GET /api/v1/engines/{engineKey}/versions/latest` e `GET /api/v1/engines/{engineKey}/versions/{versionNumber}` — Consultam snapshot completo *read-only* (`PUT`/`PATCH`/`DELETE` retornam `405 Method Not Allowed`)
+- `GET /api/v1/topology?engineKey=&status=&syncStatus=` — Consulta visão consolidada da topologia de motores e instâncias em execução (`ONLINE`/`OFFLINE`, `SYNCHRONIZED`/`OUT_OF_SYNC`/`NO_PUBLISHED_VERSION`) conforme `RN-010`
+- `GET /api/v1/engines/{engineKey}/instances` — Lista instâncias observadas para o motor cadastrado (`404 ENGINE_NOT_FOUND` se inexistente)
 - **OpenAPI / Swagger UI (perfil `local`):** `/v3/api-docs` e `/swagger-ui.html`
-- **Actuator Health & Métricas:** `/actuator/health` e métricas Micrometer (`plataforma_decisao_publications_total`, `plataforma_decisao_outbox_pending`)
+- **Actuator Health & Métricas:** `/actuator/health` e métricas Micrometer (`plataforma_decisao_publications_total`, `plataforma_decisao_outbox_pending`, `plataforma_decisao_instances_online`, `plataforma_decisao_instances_offline`, `plataforma_decisao_instances_out_of_sync`)
 - **Erros:** `ProblemDetail` (RFC 9457, `application/problem+json`) com `code`, `correlationId`, `timestamp` e `errors`.
 
 ---
 
-## Endpoints e Operação (`engine-runtime` `:8081+`, `US-005`)
+## Endpoints e Operação (`engine-runtime` `:8081+`, `US-005` / `US-006`)
 
 Documentação completa em [contratos-rest-engine-runtime.md](../../docs/contratos-rest-engine-runtime.md).
 
 - `POST /api/v1/evaluate` — Avaliação síncrona *lock-free* em memória (`InMemoryAtomicSnapshotStore` + `DecisionTableEvaluator`) com limite de `65.536` bytes (`200 OK`, `400 VALIDATION_ERROR`, `422 INVALID_EVALUATION_INPUT`, `503 ENGINE_NOT_READY`)
 - `GET /api/v1/runtime/info` — Consulta `engineKey`, `instanceId`, `snapshotLoaded`, `activeVersion`, `checksumSha256`, `loadedAt` e `startedAt`
-- **Bootstrap & Hot-Reload Kafka:** `RuntimeStartupBootstrap` (`GET /versions/latest` com retentativa assíncrona se Control Plane offline) + `@KafkaListener` fan-out (`group.id = plataforma-decisao.engine-runtime.<ENGINE_KEY>.<INSTANCE_ID>`), isolamento `RN-007`, verificação SHA-256, cache LRU de `1.000` `eventId`s e `DefaultErrorHandler` com `DeadLetterPublishingRecoverer` para `plataforma-decisao.rules.published.v1-dlt`
+- **Bootstrap, Hot-Reload & Heartbeat Kafka:** `RuntimeStartupBootstrap` (`GET /versions/latest` com retentativa assíncrona se Control Plane offline), `@KafkaListener` fan-out (`group.id = plataforma-decisao.engine-runtime.<ENGINE_KEY>.<INSTANCE_ID>`) com isolamento `RN-007`, SHA-256, cache LRU de `1.000` `eventId`s e DLT `plataforma-decisao.rules.published.v1-dlt`; mais `HeartbeatScheduler` (padrão `10s`) e `ImmediateHeartbeatOnReloadHook` publicando em `plataforma-decisao.runtime.heartbeat.v1` preservando autonomia síncrona (`RN-008`)
 - **Healthcheck & Métricas:** `/actuator/health` (`RuntimeHealthIndicator` `UP` pré-publicação), `/actuator/prometheus` (`plataforma_decisao_active_rule_version`, `plataforma_decisao_evaluations_total`, `plataforma_decisao_evaluation_duration_seconds`) e `/swagger-ui.html`
 - **Multi-instância Docker:** `.\Produtos\plataforma-decisao\infra\local\docker-compose.runtimes.yml` (`:8081`, `:8082` para `elegibilidade-credito` e `:8083` para `alerta-fraude`)
 
@@ -80,12 +84,12 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 ---
 
-## Qualidade Validada (`US-001` a `US-005`)
+## Qualidade Validada (`US-001` a `US-006`)
 
-- **Testes Unitários & `@WebMvcTest` (`.\mvnw.cmd test`):** `185` testes passando (`47` em `decision-core` + `105` em `control-plane` + `33` em `engine-runtime`), `0` falhas, `0` skips.
-- **Testes de Mutação PITest:**
-  - `decision-core`: **83%** *mutation score* (`228/276` mutantes mortos, Line Coverage `648/681 = 95%`).
-  - `control-plane`: **86%** *mutation score* (`214/249` mutantes mortos, Line Coverage `578/586 = 99%`).
-  - `engine-runtime`: **96%** *mutation score* (`44/46` mutantes mortos, Line Coverage `152/152 = 100%`, `0` mutantes sem cobertura).
-- **Testes de Integração Testcontainers (`.\mvnw.cmd verify` — `EngineControlPlaneIT`, `RuleDraftControlPlaneIT`, `SandboxControlPlaneIT`, `RulePublicationControlPlaneIT` e `EngineRuntimeIT` com `mongo:8` e `apache/kafka:4.2.2` reais):** `12` testes passando (`11` no `control-plane` + `1` no `engine-runtime`, `0` falhas, `0` skips) validando índices MongoDB, precisão `BigDecimal`/`Decimal128`, `$inc`/`$max`, Embedded Outbox, bootstrap HTTP, autonomia offline `RN-008`, isolamento `RN-007`, fan-out multi-réplica, hot-reload monotônico, idempotência e `-dlt`. Total geral: **`197/197`**.
-- **Pureza Hexagonal & Isolamento:** `0` imports proibidos (`org.springframework`, `tools.jackson`, `com.fasterxml`, `jakarta.`, `org.bson`) no núcleo e nas camadas `{domain,application}` de `control-plane` e `engine-runtime`; `0` dependências MongoDB em `engine-runtime`.
+- **Testes Unitários & `@WebMvcTest` (`.\mvnw.cmd test`):** `210` testes passando (`47` em `decision-core` + `123` em `control-plane` + `40` em `engine-runtime`), `0` falhas, `0` skips.
+- **Testes de Mutação PITest (`.\mvnw.cmd test-compile org.pitest:pitest-maven:mutationCoverage`):**
+  - `decision-core`: **83%** *mutation score* (`228/276` mutantes mortos, Line Coverage `648/681 = 95%`, `5` sem cobertura).
+  - `control-plane`: **86%** *mutation score* (`267/311` mutantes mortos, Line Coverage `723/731 = 99%`, `5` sem cobertura).
+  - `engine-runtime`: **90%** *mutation score* (`57/63` mutantes mortos, Line Coverage `202/202 = 100%`, `0` sem cobertura, *test strength* `90%`).
+- **Testes de Integração Testcontainers (`.\mvnw.cmd verify` — `EngineControlPlaneIT`, `RuleDraftControlPlaneIT`, `SandboxControlPlaneIT`, `RulePublicationControlPlaneIT`, `TopologyControlPlaneIT` e `EngineRuntimeIT` com `mongo:8` e `apache/kafka:4.2.2` reais):** `13` testes passando (`12` no `control-plane` + `1` no `engine-runtime`, `0` falhas, `0` skips) validando índices MongoDB (incluindo TTL `86400s` em `runtime_instances`), upsert monotônico fora de ordem, precisão `BigDecimal`/`Decimal128`, `$inc`/`$max`, Embedded Outbox, bootstrap HTTP, autonomia offline `RN-008`, isolamento `RN-007`, fan-out multi-réplica, hot-reload monotônico, heartbeat imediato após reload, idempotência e `-dlt`. Total geral: **`223/223`**.
+- **Pureza Hexagonal & Isolamento:** `0` imports proibidos (`org.springframework`, `tools.jackson`, `com.fasterxml`, `jakarta.`, `org.bson`) em `117` arquivos Java verificados de `decision-core` e das camadas `{domain,application}` de `control-plane` e `engine-runtime`; `0` dependências MongoDB em `engine-runtime`.

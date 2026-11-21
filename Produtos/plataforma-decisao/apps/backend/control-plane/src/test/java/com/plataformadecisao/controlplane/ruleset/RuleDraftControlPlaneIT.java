@@ -31,7 +31,10 @@ import org.testcontainers.mongodb.MongoDBContainer;
 /**
  * Integração ponta a ponta do gerenciamento de rascunhos (DRAFT) de Tabela de Decisão com MongoDB 8 real — US-002.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = "app.topology.consumer.auto-startup=false"
+)
 @AutoConfigureMockMvc
 @Testcontainers
 class RuleDraftControlPlaneIT {

@@ -25,7 +25,10 @@ import org.testcontainers.mongodb.MongoDBContainer;
 /**
  * Integração ponta a ponta do endpoint Sandbox no Control Plane com MongoDB 8 real — US-003.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = "app.topology.consumer.auto-startup=false"
+)
 @AutoConfigureMockMvc
 @Testcontainers
 class SandboxControlPlaneIT {

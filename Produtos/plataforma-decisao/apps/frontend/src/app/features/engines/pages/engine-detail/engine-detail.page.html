@@ -104,5 +104,69 @@
         </div>
       </section>
     </div>
+
+    <section class="card instances-section" aria-labelledby="engine-instances-heading" style="margin-top: 1.25rem;">
+      <div class="page-header" style="margin-bottom: 1rem;">
+        <div>
+          <h2 id="engine-instances-heading">Instâncias em execução</h2>
+          <p>Réplicas monitoradas via heartbeat Kafka para este motor.</p>
+        </div>
+        <div class="row-actions">
+          <button
+            type="button"
+            class="btn btn--secondary"
+            [disabled]="topologyStore.loadingEngineInstances()"
+            (click)="refreshInstances(engine.engineKey)"
+          >
+            Atualizar instâncias
+          </button>
+          <a class="btn btn--secondary" routerLink="/topology">Ver topologia completa</a>
+        </div>
+      </div>
+
+      <app-problem-detail-alert [problem]="topologyStore.engineInstancesError()" />
+
+      @if (topologyStore.loadingEngineInstances() && !topologyStore.engineTopology()) {
+        <div class="state-box" aria-busy="true" aria-live="polite">
+          <p>Carregando instâncias em execução...</p>
+        </div>
+      } @else if (topologyStore.engineTopology(); as engineTopo) {
+        @if (engineTopo.instances.length === 0) {
+          <p>Nenhuma instância em execução detectada para este motor.</p>
+        } @else {
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Instância</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Versão Ativa</th>
+                  <th scope="col">Host / IP</th>
+                  <th scope="col">Último Heartbeat</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (inst of engineTopo.instances; track inst.instanceId) {
+                  <tr>
+                    <td class="mono">{{ inst.instanceId }}</td>
+                    <td>
+                      <app-instance-status-badge
+                        [connectivityStatus]="inst.connectivityStatus"
+                        [outdated]="inst.outdated"
+                      />
+                    </td>
+                    <td class="mono">
+                      {{ inst.activeVersion !== null ? 'v' + inst.activeVersion : 'Sem snapshot' }}
+                    </td>
+                    <td class="mono">{{ inst.hostAddress || '—' }}</td>
+                    <td>{{ inst.lastHeartbeatAt | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC' }} UTC</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    </section>
   }
 </section>

@@ -16,11 +16,12 @@ apps/frontend/
 ├── vitest.config.ts                # Config Vitest standalone (@analogjs/vite-plugin-angular)
 ├── e2e/
 │   ├── pages/                      # Page Objects (POM): engines.page.ts, rules-editor.page.ts, sandbox.page.ts, versions.page.ts
-│   ├── support/                    # Mock stateful (/engines, /draft, /simulate, /publish, /versions*; desativado com E2E_LIVE_BACKEND=true)
+│   ├── support/                    # Mock stateful (/engines, /draft, /simulate, /publish, /versions*, /topology; desativado com E2E_LIVE_BACKEND=true)
 │   ├── engines.spec.ts             # US-001: Fluxos CT-01->CT-02->CT-03->CT-12 e CT-11 (409 RN-001)
 │   ├── rules.spec.ts               # US-002: Tabela de Decisão em rascunho (v0/v1, filtro FieldType, erro 422)
 │   ├── sandbox.spec.ts             # US-003: Simulação Sandbox read-only (Form <-> JSON, trace, fallback, RN-009, 404)
-│   └── versions.spec.ts            # US-004: Publicação imutável, bloqueio RN-006, gaveta read-only e simulação PUBLISHED
+│   ├── versions.spec.ts            # US-004: Publicação imutável, bloqueio RN-006, gaveta read-only e simulação PUBLISHED
+│   └── topology.spec.ts            # US-006: Painel de topologia, filtros ONLINE/OFFLINE/DEFASADA e instâncias no detalhe do motor
 └── src/
     ├── index.html
     ├── styles.scss                 # Design tokens, acessibilidade WCAG AA e estilos globais
@@ -51,11 +52,16 @@ apps/frontend/
             │   ├── data/           # SandboxApiService + SandboxStore (Signals)
             │   ├── ui/             # SimulationResultPanelComponent
             │   └── pages/          # SandboxPageComponent
-            └── versions/           # US-004: Publicação imutável e histórico (/engines/:engineKey/versions)
-                ├── models/         # version.model.ts (resumo ativo/desabilitada, generateIdempotencyKey)
-                ├── data/           # VersionsApiService + VersionsStore (Signals, Idempotency-Key)
-                ├── ui/             # PublishVersionDialogComponent, VersionHistoryTableComponent, VersionSnapshotDrawerComponent
-                └── pages/          # VersionsHistoryPageComponent
+            ├── versions/           # US-004: Publicação imutável e histórico (/engines/:engineKey/versions)
+            │   ├── models/         # version.model.ts (resumo ativo/desabilitada, generateIdempotencyKey)
+            │   ├── data/           # VersionsApiService + VersionsStore (Signals, Idempotency-Key)
+            │   ├── ui/             # PublishVersionDialogComponent, VersionHistoryTableComponent, VersionSnapshotDrawerComponent
+            │   └── pages/          # VersionsHistoryPageComponent
+            └── topology/           # US-006: Topologia e heartbeat das instâncias (/topology)
+                ├── models/         # topology.model.ts (ConnectivityStatus, VersionSyncStatus, InstanceTopologyView)
+                ├── data/           # TopologyApiService + TopologyStore (Signals, filtros engineKey/status/syncStatus)
+                ├── ui/             # InstanceStatusBadgeComponent, TopologySummaryCardsComponent, AutoRefreshControlsComponent (DestroyRef), EngineTopologyGroupCardComponent
+                └── pages/          # TopologyDashboardPageComponent (rota /topology + seção em EngineDetailPageComponent)
 ```
 
 ---
@@ -74,15 +80,17 @@ apps/frontend/
 
 ---
 
-## Qualidade Validada (Fase 5 — `US-001` a `US-004`)
+## Qualidade Validada (Fase 5 — `US-001` a `US-006`)
 
-- **Testes Unitários (`npm.cmd test`):** `30` arquivos / `75` testes Vitest passando (`0` falhas, `0` skips).
+- **Testes Unitários (`npm.cmd test`):** `37` arquivos / `87` testes Vitest passando (`0` falhas, `0` skips).
 - **Testes de Mutação (StrykerJS):**
-  - Rodada focada na feature `features/versions/` (`npx.cmd stryker run -m "src/app/features/versions/**/*.ts,!src/app/features/versions/**/*.spec.ts"` após reforço dos 6 specs): **`89,72%`** *mutation score* (`249` mortos, `4` timeout, `29` sobreviventes, `0` sem cobertura; `version.model.ts` e `version-snapshot-drawer.component.ts` com `100%`).
+  - Rodada focada na feature `features/topology/` (`US-006`, `npx.cmd stryker run --mutate "src/app/features/topology/**/*.ts,!src/app/features/topology/**/*.spec.ts,!src/app/features/topology/**/*.routes.ts"`): **`77,78%`** total (`81,55%` dos mutantes cobertos; `84` mortos, `19` sobreviventes, `5` sem cobertura; acima do threshold mínimo `75%`).
+  - Rodada focada na feature `features/versions/` (`US-004`, `npx.cmd stryker run -m "src/app/features/versions/**/*.ts,!src/app/features/versions/**/*.spec.ts"` após reforço dos 6 specs): **`89,72%`** *mutation score* (`249` mortos, `4` timeout, `29` sobreviventes, `0` sem cobertura; `version.model.ts` e `version-snapshot-drawer.component.ts` com `100%`).
   - Baseline global anterior (`US-003`): `82,99%`. Após o reforço de `features/versions/`, a reexecução global (`1803` mutantes) atingiu `61%` (`862/1803`, `17` sobreviventes) antes da interrupção por reinício do servidor (executar `npm.cmd run test:mutation` se desejar regenerar o relatório global unificado).
-- **Testes E2E (`npm.cmd run test:e2e`):** `8/8` fluxos em Chromium passando (`0` falhas, `0` skips) tanto com mock *stateful* (`16.4s`) quanto contra o Control Plane real (`$env:E2E_LIVE_BACKEND='true'` + MongoDB 8 + Kafka 4.2.2, `19.3s`):
+- **Testes E2E (`npm.cmd run test:e2e`):** `10/10` fluxos em Chromium passando (`0` falhas, `0` skips) tanto com mock *stateful* (`38.2s`) quanto contra o Control Plane real (`$env:E2E_LIVE_BACKEND='true'` + MongoDB 8 + Kafka 4.2.2, `22.9s`):
   - `engines.spec.ts` (`2/2`): `CT-01 -> CT-02 -> CT-03 -> CT-12` (persistência após `page.reload()` e `engineKey` `readonly`) e `CT-11` (`409 RN-001` preservando formulário).
   - `rules.spec.ts` (`2/2`): estado vazio (`404 DRAFT_NOT_FOUND`), filtro de operadores por `FieldType`, reordenação acessível (`Mover regra 2 para cima`), persistência `v0 -> v1` após `page.reload()` e preservação das regras editadas diante de `422 INVALID_RULE_DEFINITION`.
   - `sandbox.spec.ts` (`2/2`): formulário dinâmico sincronizado com aba Editor JSON, avaliação com precisão `BigDecimal`, fallback, saída padrão (`RN-009`) sem match e erro `404 SNAPSHOT_NOT_FOUND`.
   - `versions.spec.ts` (`2/2`): bloqueio `RN-006`, publicação sequencial `v1`/`v2` com `Idempotency-Key`, gaveta *read-only*, simulação `PUBLISHED` e fechamento acessível por `Esc` com persistência após `page.reload()`.
-- **Build de Produção & Angular 22+ Audit:** `npm.cmd run build` concluído (`5.442s`) e `79` arquivos com `0` padrões legados.
+  - `topology.spec.ts` (`2/2`): painel `/topology`, filtros (`engineKey`, `status`, `syncStatus`), badges `ONLINE`/`OFFLINE`/`DEFASADA` (`RN-010`), atualização e visualização das instâncias em `EngineDetailPageComponent`.
+- **Build de Produção & Angular 22+ Audit:** `npm.cmd run build` concluído (`Application bundle generation complete`) e `56` arquivos `ts`/`html` não-spec auditados com `0` padrões legados (`22/22` `@Component` com `ChangeDetectionStrategy.OnPush`).

@@ -61,6 +61,7 @@ class EngineRuntimeIT {
 
     private static final String TOPIC = "plataforma-decisao.rules.published.v1";
     private static final String TOPIC_DLT = "plataforma-decisao.rules.published.v1-dlt";
+    private static final String TOPIC_HEARTBEAT = "plataforma-decisao.runtime.heartbeat.v1";
     private static final HttpClient HTTP = HttpClient.newHttpClient();
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -117,7 +118,8 @@ class EngineRuntimeIT {
         ))) {
             admin.createTopics(List.of(
                 new NewTopic(TOPIC, 1, (short) 1),
-                new NewTopic(TOPIC_DLT, 1, (short) 1)
+                new NewTopic(TOPIC_DLT, 1, (short) 1),
+                new NewTopic(TOPIC_HEARTBEAT, 1, (short) 1)
             )).all().get();
         } catch (Exception ex) {
             throw new IllegalStateException("Falha ao preparar tópicos Kafka para EngineRuntimeIT.", ex);
@@ -163,10 +165,13 @@ class EngineRuntimeIT {
 
         try (
             KafkaProducer<String, String> producer = createProducer();
-            KafkaConsumer<String, String> dltConsumer = createConsumer("it-dlt-verifier-" + UUID.randomUUID())
+            KafkaConsumer<String, String> dltConsumer = createConsumer("it-dlt-verifier-" + UUID.randomUUID());
+            KafkaConsumer<String, String> heartbeatConsumer = createConsumer("it-hb-verifier-" + UUID.randomUUID())
         ) {
             dltConsumer.subscribe(List.of(TOPIC_DLT));
             dltConsumer.poll(Duration.ofMillis(200));
+            heartbeatConsumer.subscribe(List.of(TOPIC_HEARTBEAT));
+            heartbeatConsumer.poll(Duration.ofMillis(200));
 
             // CT-05 (RN-007): Evento publicado para outro motor (alerta-fraude) deve ser ignorado
             sendRecord(producer, "alerta-fraude", RuntimeTestFixtures.kafkaPublishedEnvelopeJson(
@@ -214,6 +219,21 @@ class EngineRuntimeIT {
             JsonNode evalV4Json = JSON.readTree(evalV4.body());
             assertThat(evalV4Json.path("ruleVersion").asInt()).isEqualTo(4);
             assertThat(evalV4Json.path("matched").asBoolean()).isFalse();
+
+            // US-006 CT-01: ImmediateHeartbeatOnReloadHook / HeartbeatScheduler emite v4 com key engineKey:instanceId
+            await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+                ConsumerRecords<String, String> hbRecords = heartbeatConsumer.poll(Duration.ofMillis(250));
+                boolean seenV4Heartbeat = false;
+                for (ConsumerRecord<String, String> rec : hbRecords) {
+                    if ("elegibilidade-credito:credito-it-1".equals(rec.key())) {
+                        JsonNode hbNode = JSON.readTree(rec.value());
+                        if (hbNode.path("payload").path("activeVersion").asInt() == 4) {
+                            seenV4Heartbeat = true;
+                        }
+                    }
+                }
+                assertThat(seenV4Heartbeat).isTrue();
+            });
 
             // CT-04: Fan-out com 2ª instância isolada do mesmo ENGINE_KEY e groupId distinto recebe v5 simultaneamente
             try (ConfigurableApplicationContext secondInstance = new SpringApplicationBuilder(EngineRuntimeApplication.class)

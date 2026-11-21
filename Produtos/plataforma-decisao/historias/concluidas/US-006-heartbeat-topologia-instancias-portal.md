@@ -2,11 +2,11 @@
 id: US-006
 epico: EP-002
 titulo: "Registrar heartbeat das instâncias isoladas e visualizar topologia no portal"
-status: refinada
+status: concluida
 prioridade: media
 regras_negocio: [RN-010]
 adrs: [ADR-0001, ADR-0002]
-atualizado_em: 2026-11-20
+atualizado_em: 2026-11-21
 tags: [historia, execution-plane, control-plane, heartbeat, observabilidade]
 ---
 
@@ -239,12 +239,12 @@ Quando vários containers isolados estão rodando para diferentes motores, o tim
 ---
 
 ### 2.7 Decomposição em Tarefas Técnicas
-- [ ] **T1 — Emissão de Heartbeat (`engine-runtime`):** implementar `RuntimeHeartbeat`, `HeartbeatEmissionService`, `KafkaHeartbeatPublisherAdapter`, `HeartbeatScheduler` e `ImmediateHeartbeatOnReloadHook` acoplado ao `SnapshotActivatedHookPort` (`US-005`).
-- [ ] **T2 — Domínio & Persistência de Topologia (`control-plane`):** implementar `TopologyStatusCalculator`, `RuntimeInstanceDocument`, índices (incluindo TTL 24h) e upsert monotônico idempotente em `MongoRuntimeInstanceRepositoryAdapter`.
-- [ ] **T3 — Consumer Kafka & API REST (`control-plane`):** implementar `RuntimeHeartbeatKafkaListener` (`@RetryableTopic` + `-dlt`), `TopologyController` (`GET /api/v1/topology`, `GET /api/v1/engines/{engineKey}/instances`), DTOs e OpenAPI.
-- [ ] **T4 — Frontend Angular 22+ (`features/topology/`):** implementar `TopologyApiService`, `TopologyStore`, `TopologyDashboardPageComponent`, badges acessíveis (`ONLINE`, `OFFLINE`, `DEFASADA`), polling com `DestroyRef` e integração no detalhe do motor.
-- [ ] **T5 — Qualidade Completa:** cenários BDD na Camada 3 (DoR), unitários + PITest (`>= 80%`) cobrindo exatamente fronteiras de timeout (`29s`, `30s`, `31s`) e `DEFASADA` em `TopologyStatusCalculator`, Testcontainers (`MongoDBContainer` + `KafkaContainer("apache/kafka:4.2.2")` + `Awaitility`) validando upsert fora de ordem e DLT, Vitest + StrykerJS (`>= 75%`) e Playwright E2E.
-- [ ] **T6 — Documentação & Sync do Cofre:** atualizar OpenAPI/AsyncAPI em `docs/`, READMEs, `CHANGELOG.md`, diagrama C4 e Camada 4 da `US-006`.
+- [x] **T1 — Emissão de Heartbeat (`engine-runtime`):** implementar `RuntimeHeartbeat`, `HeartbeatEmissionService`, `KafkaHeartbeatPublisherAdapter`, `HeartbeatScheduler` e `ImmediateHeartbeatOnReloadHook` acoplado ao `SnapshotActivatedHookPort` (`US-005`).
+- [x] **T2 — Domínio & Persistência de Topologia (`control-plane`):** implementar `TopologyStatusCalculator`, `RuntimeInstanceDocument`, índices (incluindo TTL 24h) e upsert monotônico idempotente em `MongoRuntimeInstanceRepositoryAdapter`.
+- [x] **T3 — Consumer Kafka & API REST (`control-plane`):** implementar `RuntimeHeartbeatKafkaListener` (`DefaultErrorHandler` com `DeadLetterPublishingRecoverer` -> `-dlt` seguindo o padrão de `KafkaRuntimeConfig`), `TopologyController` (`GET /api/v1/topology`, `GET /api/v1/engines/{engineKey}/instances`), DTOs e OpenAPI.
+- [x] **T4 — Frontend Angular 22+ (`features/topology/`):** implementar `TopologyApiService`, `TopologyStore`, `TopologyDashboardPageComponent`, badges acessíveis (`ONLINE`, `OFFLINE`, `DEFASADA`), polling com `DestroyRef` e integração no detalhe do motor.
+- [x] **T5 — Qualidade Completa:** cenários BDD na Camada 3 (DoR), unitários + PITest (`>= 80%`) cobrindo exatamente fronteiras de timeout (`29s`, `30s`, `31s`) e `DEFASADA` em `TopologyStatusCalculator`, Testcontainers (`MongoDBContainer` + `KafkaContainer("apache/kafka:4.2.2")` + `Awaitility`) validando upsert fora de ordem e DLT, Vitest + StrykerJS (`>= 75%`) e Playwright E2E.
+- [x] **T6 — Documentação & Sync do Cofre:** atualizar OpenAPI/AsyncAPI em `docs/`, READMEs, `CHANGELOG.md`, diagrama C4 e Camada 4 da `US-006`.
 
 ---
 
@@ -340,4 +340,21 @@ Funcionalidade: Registro de heartbeat das instâncias isoladas e visualização 
 ---
 
 ## Camada 4 — Registro de Entrega e Sincronização (`escrever-documentacao`)
-*(Pendente)*
+
+- **Data de conclusão:** `2026-11-21`
+- **Escopo entregue e verificado:**
+  - **Execution Plane (`engine-runtime` — `com.plataformadecisao.runtime.heartbeat`):** `RuntimeHeartbeat` (`partitionKey() = engineKey.value() + ":" + instanceId`), `EmitHeartbeatUseCase`, `HeartbeatPublisherPort`, `HeartbeatEmissionService` (captura `RuntimeException` com log `WARN` preservando `RN-008`), `KafkaHeartbeatPublisherAdapter` (Jackson 3 `JsonMapper`, envelope `1.0`, tópico `plataforma-decisao.runtime.heartbeat.v1`), `HeartbeatBeanConfig` (`@Primary SnapshotActivatedHookPort immediateHeartbeatOnReloadHook`) e `HeartbeatScheduler` (`@EnableScheduling`, `@ConditionalOnProperty("app.heartbeat.enabled")`).
+  - **Control Plane (`control-plane` — `com.plataformadecisao.controlplane.topology`):** `TopologyStatusCalculator` (`29s`/`30s` -> `ONLINE`, `31s` -> `OFFLINE`; `SYNCHRONIZED`/`OUT_OF_SYNC`/`NO_PUBLISHED_VERSION`), `HeartbeatIngestionService`, `TopologyQueryService` (incluindo instâncias órfãs com `registered = false`), `RuntimeInstanceDocument` (`runtime_instances` com índices `idx_runtime_instances_engine_instance_unique`, `idx_runtime_instances_engine_heartbeat_desc` e TTL 24h `idx_runtime_instances_ttl_24h`), `MongoRuntimeInstanceRepositoryAdapter` (`mongoTemplate.upsert` monotônico por `lastHeartbeatAt`), `RuntimeHeartbeatKafkaListener` (`groupId = plataforma-decisao.control-plane.topology`), `TopologyKafkaConfig` (*nota:* adotado `DefaultErrorHandler` + `DeadLetterPublishingRecoverer` -> `plataforma-decisao.runtime.heartbeat.v1-dlt` para consistência com `KafkaRuntimeConfig` no lugar de `@RetryableTopic`), `TopologyController` (`GET /api/v1/topology`, `GET /api/v1/engines/{engineKey}/instances`) e `TopologyBeanConfig` (`MeterBinder` com `plataforma_decisao_instances_online`, `plataforma_decisao_instances_offline`, `plataforma_decisao_instances_out_of_sync`).
+  - **Frontend Angular 22+ (`features/topology/`):** `TopologyApiService`, `TopologyStore`, `TopologyDashboardPageComponent` (`/topology`), `InstanceStatusBadgeComponent`, `TopologySummaryCardsComponent`, `AutoRefreshControlsComponent` (limpeza com `DestroyRef`), `EngineTopologyGroupCardComponent`, link `Topologia` no shell e seção `Instâncias em execução` em `EngineDetailPageComponent`.
+- **Evidências de Qualidade (Gate DoD):**
+  - **Backend Maven (`.\mvnw.cmd verify`):** **`223/223`** testes passando (`0` falhas, `0` skips): `47` (`decision-core`) + `123` unit/`@WebMvcTest` (`control-plane`) + `12` Testcontainers ITs (`control-plane` com `mongo:8` e `apache/kafka:4.2.2`, incluindo `TopologyControlPlaneIT`) + `40` unit/`@WebMvcTest` (`engine-runtime`) + `1` `EngineRuntimeIT`.
+  - **Mutação PITest (`.\mvnw.cmd test-compile org.pitest:pitest-maven:mutationCoverage`):** `decision-core` **`83%`** (`228/276`, line coverage `648/681 = 95%`, `5` sem cobertura); `control-plane` **`86%`** (`267/311`, line coverage `723/731 = 99%`, `5` sem cobertura); `engine-runtime` **`90%`** (`57/63`, line coverage `202/202 = 100%`, `0` sem cobertura, *test strength* `90%`).
+  - **Pureza Hexagonal:** `117` arquivos Java verificados em `decision-core` e `{control-plane,engine-runtime}/.../{domain,application}` com **`0`** imports proibidos (`Spring/Jackson/Jakarta/BSON`).
+  - **Frontend Vitest, Build & Auditoria Angular 22+:** `npm.cmd test` com **`37` arquivos / `87` testes** passando (`0` falhas, `0` skips); `npm.cmd run build` concluído (`Application bundle generation complete`); auditoria em `56` arquivos `ts`/`html` não-spec com **`0`** padrões legados e **`22/22`** `@Component` usando `ChangeDetectionStrategy.OnPush`.
+  - **Mutação StrykerJS (`features/topology/`):** **`77,78%`** total (`81,55%` cobertos; `84` mortos, `19` sobreviventes, `5` sem cobertura; acima do threshold `75%`).
+  - **Playwright E2E (`npm.cmd run test:e2e`):** **`10/10`** fluxos em Chromium passando tanto com mock (`38.2s`) quanto contra backend/infra reais (`$env:E2E_LIVE_BACKEND='true'`, `22.9s`).
+  - **Validação Integrada Local (Fase 7):** `engine-runtime :8081` (`ENGINE_KEY=motor-validacao-e2e`, `INSTANCE_ID=validacao-1`) convergiu `v1 -> v2` em **`0.59s`** (`18:23:09.342Z -> 18:23:09.935Z`) via `ImmediateHeartbeatOnReloadHook`, refletindo `ONLINE` e `SYNCHRONIZED` em `GET /api/v1/engines/motor-validacao-e2e/instances`.
+- **Sincronização do Cofre & Documentação:**
+  - `RN-010` promovida para `ativa` em `contexto/regras-negocio.md`.
+  - `EP-002` atualizado (`US-006` -> `concluida`) em `contexto/epicos/EP-002-runtime-isolado-sincrono-observabilidade.md`.
+  - Sincronizados `README.md`, `apps/backend/README.md`, `apps/frontend/README.md`, `docs/contratos-rest-control-plane.md`, `docs/contratos-rest-engine-runtime.md`, `CHANGELOG.md` e `contexto/estado-sessao.md`.

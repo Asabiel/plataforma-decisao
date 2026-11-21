@@ -1,0 +1,69 @@
+import { provideZonelessChangeDetection } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { EngineTopologyGroupCardComponent } from './engine-topology-group-card.component';
+
+describe('EngineTopologyGroupCardComponent', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [EngineTopologyGroupCardComponent],
+      providers: [provideZonelessChangeDetection(), provideRouter([])],
+    }).compileComponents();
+  });
+
+  it('deve renderizar motor não cadastrado, defasagem e lista de instâncias', () => {
+    const fixture = TestBed.createComponent(EngineTopologyGroupCardComponent);
+    fixture.componentRef.setInput('group', {
+      engineKey: 'motor-nao-cadastrado',
+      engineName: 'motor-nao-cadastrado',
+      registered: false,
+      latestPublishedVersion: null,
+      onlineCount: 0,
+      offlineCount: 1,
+      outOfSyncCount: 1,
+      instances: [
+        {
+          instanceId: 'orfao-01',
+          engineKey: 'motor-nao-cadastrado',
+          activeVersion: null,
+          connectivityStatus: 'OFFLINE',
+          syncStatus: 'NO_PUBLISHED_VERSION',
+          outdated: true,
+          hostAddress: null,
+          startedAt: '2026-11-21T14:00:00Z',
+          lastHeartbeatAt: '2026-11-21T15:00:00Z',
+        },
+      ],
+    });
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Não cadastrado');
+    expect(el.textContent).toContain('Nenhuma');
+    expect(el.textContent).toContain('orfao-01');
+    expect(el.textContent).toContain('OFFLINE');
+    expect(el.textContent).toContain('DEFASADA');
+    expect(el.textContent).toContain('Sem snapshot');
+    expect(el.querySelector('a')).toBeNull();
+  });
+
+  it('deve exibir link de detalhes e estado vazio para motor cadastrado sem instâncias', () => {
+    const fixture = TestBed.createComponent(EngineTopologyGroupCardComponent);
+    fixture.componentRef.setInput('group', {
+      engineKey: 'elegibilidade-credito',
+      engineName: 'Elegibilidade Crédito',
+      registered: true,
+      latestPublishedVersion: 3,
+      onlineCount: 0,
+      offlineCount: 0,
+      outOfSyncCount: 0,
+      instances: [],
+    });
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('v3');
+    expect(el.textContent).toContain('Nenhuma instância em execução detectada');
+    expect(el.querySelector('a[href="/engines/elegibilidade-credito"]')).not.toBeNull();
+  });
+});
