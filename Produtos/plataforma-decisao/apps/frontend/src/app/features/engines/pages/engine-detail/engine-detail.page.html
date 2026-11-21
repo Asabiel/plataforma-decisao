@@ -19,7 +19,12 @@
         <p class="mono">{{ engine.engineKey }}</p>
       </div>
 
-      <a class="btn btn--primary" [routerLink]="['/engines', engine.engineKey, 'edit']">Editar motor</a>
+      <div class="row-actions">
+        <a class="btn btn--secondary" [routerLink]="['/engines', engine.engineKey, 'rules']">
+          Tabela de decisão (Rascunho)
+        </a>
+        <a class="btn btn--primary" [routerLink]="['/engines', engine.engineKey, 'edit']">Editar motor</a>
+      </div>
     </header>
 
     <section class="card metadata-card" aria-label="Metadados do motor">

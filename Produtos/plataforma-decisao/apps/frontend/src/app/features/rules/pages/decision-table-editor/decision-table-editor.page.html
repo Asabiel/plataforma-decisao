@@ -1,0 +1,349 @@
+<section aria-labelledby="rules-editor-title">
+  <div class="breadcrumb">
+    <a [routerLink]="['/engines', engineKey()]">← Voltar para detalhes do motor</a>
+  </div>
+
+  <header class="page-header">
+    <div>
+      <h1 id="rules-editor-title">Tabela de Decisão (Rascunho)</h1>
+      @if (store.engine(); as engine) {
+        <p>
+          Motor: <strong>{{ engine.name }}</strong>
+          (<span class="mono">{{ engine.engineKey }}</span>)
+          @if (editingVersion() !== null) {
+            — Versão do rascunho: <span class="mono">v{{ editingVersion() }}</span>
+          }
+        </p>
+      }
+    </div>
+  </header>
+
+  <app-problem-detail-alert
+    [problem]="store.error()"
+    [dismissible]="true"
+    (dismissed)="store.clearError()"
+  />
+
+  @if (store.savedSuccess()) {
+    <div class="save-banner card" role="status" aria-live="polite">
+      Rascunho da tabela de decisão salvo com sucesso (versão v{{ editingVersion() }}).
+    </div>
+  }
+
+  @if (store.loading()) {
+    <div class="state-box" aria-busy="true" aria-live="polite">
+      <p>Carregando contrato e rascunho de regras...</p>
+    </div>
+  } @else if (store.isEmpty()) {
+    <section class="state-box">
+      <h2>Nenhum rascunho criado</h2>
+      <p>
+        Este motor ainda não possui um rascunho de Tabela de Decisão. Inicie a tabela usando os
+        campos declarados no contrato.
+      </p>
+      <button type="button" class="btn btn--primary" (click)="onStartNewTable()">
+        Criar tabela de decisão
+      </button>
+    </section>
+  } @else if (store.engine()) {
+    <form class="rules-form" (submit)="$event.preventDefault(); onSave()" novalidate>
+      <app-hit-policy-selector
+        [value]="hitPolicy()"
+        (valueChange)="onHitPolicyChange($event)"
+      />
+
+      @if (fallbackCount() > 1) {
+        <p class="form-error card" role="alert">
+          A tabela possui mais de 1 linha fallback (sem condições). É permitida no máximo 1 linha
+          fallback (RN-004).
+        </p>
+      }
+
+      <div class="rules-toolbar">
+        <h2>Regras da Tabela ({{ rules().length }})</h2>
+        <button type="button" class="btn btn--secondary btn--sm" (click)="addRule()">
+          + Adicionar regra
+        </button>
+      </div>
+
+      <div class="rules-list">
+        @for (rule of rules(); track rule.uid; let i = $index) {
+          <article class="rule-card card" [class.rule-card--disabled]="!rule.enabled">
+            <header class="rule-card__header">
+              <div class="rule-card__badges">
+                <span class="order-badge mono">#{{ i + 1 }}</span>
+                @if (rule.conditions.length === 0) {
+                  <span class="fallback-badge">Fallback (sem condições)</span>
+                }
+                @if (!rule.enabled) {
+                  <span class="disabled-badge">Desabilitada</span>
+                }
+              </div>
+
+              <div class="rule-card__actions">
+                <button
+                  type="button"
+                  class="btn btn--secondary btn--sm"
+                  [disabled]="i === 0"
+                  (click)="moveRuleUp(i)"
+                  [attr.aria-label]="'Mover regra ' + (i + 1) + ' para cima'"
+                >
+                  ↑ Subir
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--secondary btn--sm"
+                  [disabled]="i + 1 >= rules().length"
+                  (click)="moveRuleDown(i)"
+                  [attr.aria-label]="'Mover regra ' + (i + 1) + ' para baixo'"
+                >
+                  ↓ Descer
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--danger-outline btn--sm"
+                  (click)="removeRule(i)"
+                  [attr.aria-label]="'Remover regra ' + (i + 1)"
+                >
+                  Remover regra
+                </button>
+              </div>
+            </header>
+
+            <div class="rule-meta-grid">
+              <div class="form-field">
+                <label class="form-label" [for]="'rule-' + i + '-id'">ID da regra *</label>
+                <input
+                  [id]="'rule-' + i + '-id'"
+                  type="text"
+                  class="form-input mono"
+                  [value]="rule.id"
+                  (input)="updateRuleId(i, $any($event.target).value)"
+                />
+              </div>
+
+              <div class="form-field">
+                <label class="form-label" [for]="'rule-' + i + '-priority'">Prioridade *</label>
+                <input
+                  [id]="'rule-' + i + '-priority'"
+                  type="number"
+                  min="0"
+                  class="form-input mono"
+                  [value]="rule.priority"
+                  (input)="updateRulePriority(i, $any($event.target).value)"
+                />
+              </div>
+
+              <div class="form-field">
+                <label class="form-label" [for]="'rule-' + i + '-desc'">Descrição da regra</label>
+                <input
+                  [id]="'rule-' + i + '-desc'"
+                  type="text"
+                  class="form-input"
+                  [value]="rule.description"
+                  (input)="updateRuleDescription(i, $any($event.target).value)"
+                />
+              </div>
+
+              <div class="rule-meta-grid__checkbox">
+                <label class="checkbox-label" [for]="'rule-' + i + '-enabled'">
+                  <input
+                    [id]="'rule-' + i + '-enabled'"
+                    type="checkbox"
+                    [checked]="rule.enabled"
+                    (change)="updateRuleEnabled(i, $any($event.target).checked)"
+                  />
+                  <span>Regra ativa</span>
+                </label>
+              </div>
+            </div>
+
+            <section class="conditions-block" [attr.aria-label]="'Condições da regra ' + (i + 1)">
+              <div class="conditions-block__header">
+                <h3>Condições (AND) ({{ rule.conditions.length }})</h3>
+                <button
+                  type="button"
+                  class="btn btn--secondary btn--sm"
+                  (click)="addCondition(i)"
+                >
+                  + Adicionar condição
+                </button>
+              </div>
+
+              @if (rule.conditions.length === 0) {
+                <p class="form-hint">
+                  Sem condições declaradas: esta linha atuará como regra padrão (fallback/else).
+                </p>
+              }
+
+              @for (cond of rule.conditions; track cond.uid; let cIdx = $index) {
+                <div class="condition-row">
+                  <div class="form-field">
+                    <label class="form-label" [for]="'rule-' + i + '-cond-' + cIdx + '-field'">
+                      Campo de entrada
+                    </label>
+                    <select
+                      [id]="'rule-' + i + '-cond-' + cIdx + '-field'"
+                      class="form-select mono"
+                      [value]="cond.field"
+                      (change)="updateConditionField(i, cIdx, $any($event.target).value)"
+                    >
+                      @for (inputDef of inputFields(); track inputDef.name) {
+                        <option
+                          [value]="inputDef.name"
+                          [selected]="inputDef.name === cond.field"
+                        >
+                          {{ inputDef.name }} ({{ inputDef.type }})
+                        </option>
+                      }
+                    </select>
+                  </div>
+
+                  <div class="form-field">
+                    <label class="form-label" [for]="'rule-' + i + '-cond-' + cIdx + '-op'">
+                      Operador
+                    </label>
+                    <select
+                      [id]="'rule-' + i + '-cond-' + cIdx + '-op'"
+                      class="form-select mono"
+                      [value]="cond.operator"
+                      (change)="updateConditionOperator(i, cIdx, $any($event.target).value)"
+                    >
+                      @for (op of operatorsForField(cond.field); track op) {
+                        <option [value]="op" [selected]="op === cond.operator">{{ op }}</option>
+                      }
+                    </select>
+                  </div>
+
+                  <div class="form-field">
+                    <label class="form-label" [for]="'rule-' + i + '-cond-' + cIdx + '-val'">
+                      Valor esperado
+                    </label>
+                    @if (isBooleanInputField(cond.field)) {
+                      <select
+                        [id]="'rule-' + i + '-cond-' + cIdx + '-val'"
+                        class="form-select mono"
+                        [value]="cond.rawValue"
+                        (change)="updateConditionValue(i, cIdx, $any($event.target).value)"
+                      >
+                        <option value="true" [selected]="cond.rawValue === 'true'">true</option>
+                        <option value="false" [selected]="cond.rawValue === 'false'">false</option>
+                      </select>
+                    } @else {
+                      <input
+                        [id]="'rule-' + i + '-cond-' + cIdx + '-val'"
+                        type="text"
+                        class="form-input mono"
+                        [value]="cond.rawValue"
+                        placeholder="Valor (use vírgula para IN ou LIST)"
+                        (input)="updateConditionValue(i, cIdx, $any($event.target).value)"
+                      />
+                    }
+                  </div>
+
+                  <div class="condition-row__remove">
+                    <button
+                      type="button"
+                      class="btn btn--danger-outline btn--sm"
+                      (click)="removeCondition(i, cIdx)"
+                      [attr.aria-label]="'Remover condição ' + (cIdx + 1) + ' da regra ' + (i + 1)"
+                    >
+                      Remover
+                    </button>
+                  </div>
+                </div>
+              }
+            </section>
+
+            <section class="outputs-block" [attr.aria-label]="'Saídas da regra ' + (i + 1)">
+              <h3>Saídas da Regra</h3>
+              <div class="outputs-grid">
+                @for (outDef of outputFields(); track outDef.name) {
+                  <div class="form-field">
+                    <label
+                      class="form-label"
+                      [for]="'rule-' + i + '-out-' + outDef.name"
+                    >
+                      {{ outDef.name }} ({{ outDef.type }})
+                    </label>
+                    @if (outDef.type === 'BOOLEAN') {
+                      <select
+                        [id]="'rule-' + i + '-out-' + outDef.name"
+                        class="form-select mono"
+                        [value]="rule.outputs[outDef.name] ?? ''"
+                        (change)="updateRuleOutput(i, outDef.name, $any($event.target).value)"
+                      >
+                        <option value="" [selected]="!rule.outputs[outDef.name]">— Omitir —</option>
+                        <option value="true" [selected]="rule.outputs[outDef.name] === 'true'">
+                          true
+                        </option>
+                        <option value="false" [selected]="rule.outputs[outDef.name] === 'false'">
+                          false
+                        </option>
+                      </select>
+                    } @else {
+                      <input
+                        [id]="'rule-' + i + '-out-' + outDef.name"
+                        type="text"
+                        class="form-input mono"
+                        [value]="rule.outputs[outDef.name] ?? ''"
+                        (input)="updateRuleOutput(i, outDef.name, $any($event.target).value)"
+                      />
+                    }
+                  </div>
+                }
+              </div>
+            </section>
+          </article>
+        }
+      </div>
+
+      <section class="card default-output-card" aria-labelledby="default-output-heading">
+        <h2 id="default-output-heading">Saída Padrão da Tabela (defaultOutput)</h2>
+        <p class="form-hint">
+          Retornada quando nenhuma regra condicional casar e não houver linha fallback (RN-009).
+        </p>
+        <div class="outputs-grid">
+          @for (outDef of outputFields(); track outDef.name) {
+            <div class="form-field">
+              <label class="form-label" [for]="'default-out-' + outDef.name">
+                {{ outDef.name }} ({{ outDef.type }})
+              </label>
+              @if (outDef.type === 'BOOLEAN') {
+                <select
+                  [id]="'default-out-' + outDef.name"
+                  class="form-select mono"
+                  [value]="defaultOutputs()[outDef.name] ?? ''"
+                  (change)="updateDefaultOutput(outDef.name, $any($event.target).value)"
+                >
+                  <option value="" [selected]="!defaultOutputs()[outDef.name]">— Omitir —</option>
+                  <option value="true" [selected]="defaultOutputs()[outDef.name] === 'true'">
+                    true
+                  </option>
+                  <option value="false" [selected]="defaultOutputs()[outDef.name] === 'false'">
+                    false
+                  </option>
+                </select>
+              } @else {
+                <input
+                  [id]="'default-out-' + outDef.name"
+                  type="text"
+                  class="form-input mono"
+                  [value]="defaultOutputs()[outDef.name] ?? ''"
+                  (input)="updateDefaultOutput(outDef.name, $any($event.target).value)"
+                />
+              }
+            </div>
+          }
+        </div>
+      </section>
+
+      <div class="form-actions">
+        <a class="btn btn--secondary" [routerLink]="['/engines', engineKey()]">Voltar</a>
+        <button type="submit" class="btn btn--primary" [disabled]="store.saving()">
+          {{ store.saving() ? 'Salvando...' : 'Salvar rascunho' }}
+        </button>
+      </div>
+    </form>
+  }
+</section>

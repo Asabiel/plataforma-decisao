@@ -17,4 +17,11 @@ export const ENGINES_ROUTES: Routes = [
     path: ':engineKey/edit',
     loadComponent: () => import('./pages/engine-form/engine-form.page').then((m) => m.EngineFormPageComponent),
   },
+  {
+    path: ':engineKey/rules',
+    loadComponent: () =>
+      import('../rules/pages/decision-table-editor/decision-table-editor.page').then(
+        (m) => m.DecisionTableEditorPageComponent
+      ),
+  },
 ];

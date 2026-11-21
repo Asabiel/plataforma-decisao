@@ -32,12 +32,17 @@ apps/frontend/
         ├── shared/ui/
         │   └── problem-detail-alert/ # ProblemDetailAlertComponent (role="alert")
         └── features/
-            └── engines/            # US-001: Cadastro, listagem paginada, detalhe e edição
-                ├── models/         # engine.model.ts (DTOs e validadores alinhados ao decision-core)
-                ├── data/           # EnginesApiService + EnginesStore (Signals)
-                ├── ui/             # EngineStatusBadge, EngineTable, ContractFieldsEditor
-                ├── pages/          # EngineListPage, EngineDetailPage, EngineFormPage
-                └── engines.routes.ts
+            ├── engines/            # US-001: Cadastro, listagem paginada, detalhe e edição
+            │   ├── models/         # engine.model.ts (DTOs e validadores alinhados ao decision-core)
+            │   ├── data/           # EnginesApiService + EnginesStore (Signals)
+            │   ├── ui/             # EngineStatusBadge, EngineTable, ContractFieldsEditor
+            │   ├── pages/          # EngineListPage, EngineDetailPage, EngineFormPage
+            │   └── engines.routes.ts
+            └── rules/              # US-002: Editor de Tabela de Decisão em rascunho (/engines/:engineKey/rules)
+                ├── models/         # rule-draft.model.ts (HitPolicy, ConditionOperator por FieldType, parse/format)
+                ├── data/           # RulesDraftApiService + RuleDraftStore (Signals)
+                ├── ui/             # HitPolicySelectorComponent
+                └── pages/          # DecisionTableEditorPageComponent
 ```
 
 ---

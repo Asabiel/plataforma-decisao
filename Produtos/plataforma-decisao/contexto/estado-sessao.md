@@ -4,7 +4,7 @@ camada: contexto-projeto
 projeto: plataforma-decisao
 status: ativo
 atualizado_em: 2026-11-20
-tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001]
+tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002]
 ---
 
 # Estado da Sessão e Checkpoint — Plataforma Interna de Decisão
@@ -24,7 +24,7 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001]
 - **ADRs do Projeto:** [ADR-0001](./adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md) (Reactor Maven multi-módulo `decision-core`, `control-plane`, `engine-runtime`) e [ADR-0002](./adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md) (`aceita` — modelo polimórfico de regras, Embedded Outbox, fan-out Kafka e topologia reativa).
 - **Histórias:**
   - `US-001` em [historias/concluidas/US-001-cadastrar-motor-decisao.md](../historias/concluidas/US-001-cadastrar-motor-decisao.md) (`status: concluida`, Fases 1 a 7 concluídas, Camadas 1 a 4 preenchidas, DoR e DoD 100% aprovados e validados localmente).
-  - `US-002` em [historias/em-desenvolvimento/US-002-editar-tabela-decisao-rascunho.md](../historias/em-desenvolvimento/US-002-editar-tabela-decisao-rascunho.md) (`status: em-desenvolvimento`, Gate DoR aprovado + **Fase 4A Backend (`T1`–`T3`) concluída e validada** com PITest `95%`/`97%` e Testcontainers `RuleDraftControlPlaneIT` passando — pronta para a Fase 4B Frontend `T4`).
+  - `US-002` em [historias/em-desenvolvimento/US-002-editar-tabela-decisao-rascunho.md](../historias/em-desenvolvimento/US-002-editar-tabela-decisao-rascunho.md) (`status: em-desenvolvimento`, Gate DoR aprovado + **Fase 4A Backend (`T1`–`T3`) e Fase 4B Frontend (`T4`) concluídas e validadas** — pronta para a Fase 5 QA `T5`).
   - `US-003` a `US-006` em `historias/refinadas/` (`status: refinada`) com **Fases 1, 2 e 3 (Negócio, Refinamento Técnico, BDD e Gate DoR) 100% concluídas e auditadas** quanto à consistência entre histórias, `ADR-0001`/`ADR-0002` e `regras-negocio.md`.
 
 ### Backend da `US-001` Concluído e Validado (`Produtos/plataforma-decisao/apps/backend/`)
@@ -69,12 +69,25 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001]
   - **PITest `control-plane`:** Line Coverage `243/243 (100%)`, Mutation Score `99/102 (97%)`, `0` mutantes sem cobertura.
   - **Pureza Hexagonal:** `0` imports proibidos (`org.springframework`, `tools.jackson`, `com.fasterxml`, `jakarta.`) no núcleo e em `{engine,ruleset}/{domain,application}`.
 
+### Frontend Angular 22.3.0 da `US-002` (Fase 4B — `T4`) Concluído e Validado (`Produtos/plataforma-decisao/apps/frontend/`)
+- **Feature `features/rules/`:**
+  - `models/rule-draft.model.ts`: `HitPolicy`, `ConditionOperator`, `OPERATORS_BY_FIELD_TYPE`, `allowedOperatorsForType`, `resolveInputFieldType`, `parseTypedValue`, `formatTypedValue`, `RuleConditionDto`, `DecisionRuleDto`, `SaveRuleDraftRequest`, `RuleDraftResponse`.
+  - `data/rules-draft-api.service.ts`: `GET` e `PUT /api/v1/engines/{engineKey}/draft`.
+  - `data/rule-draft.store.ts`: `RuleDraftStore` baseado em Signals (`draft`, `isEmpty`, `loading`, `saving`, `error`), tratando `404 DRAFT_NOT_FOUND` como estado inicial vazio (`isEmpty() = true`) sem alerta de erro, `startNewDraft()` e `saveDraft()` preservando estado em falhas `ProblemDetail`.
+  - `ui/hit-policy-selector/hit-policy-selector.component.ts`: `HitPolicySelectorComponent` (`FIRST_MATCH` vs `COLLECT_ALL`, `ChangeDetectionStrategy.OnPush`).
+  - `pages/decision-table-editor/decision-table-editor.page.{ts,html,scss}`: `DecisionTableEditorPageComponent` (`OnPush`) com reordenação acessível por teclado (Mover para cima/baixo recalculando `priority = index + 1`), filtro dinâmico de operadores por `FieldType`, alerta visual `role="status"` para múltiplos fallbacks (sem condições) e editor de `defaultOutput`.
+  - **Rotas & Navegação:** rota lazy `:engineKey/rules` em `engines.routes.ts` e botão `"Tabela de decisão (Rascunho)"` em `engine-detail.page.html`.
+- **Verificação Frontend (`T4`):**
+  - `npm.cmd test`: **`18` arquivos de teste / `50` testes Vitest passando** (`0` falhas, `0` skips).
+  - `npm.cmd run build`: build de produção concluído sem erros (`decision-table-editor-page` lazy chunk gerado).
+  - Auditoria Angular 22+: `0` ocorrências de `NgModule`, `*ngIf`, `*ngFor` ou `BehaviorSubject`.
+
 ---
 
 ## 2. Onde Paramos e Próximo Passo do Backlog
 
 - **`US-001` 100% Concluída** (`T1` a `T6` finalizadas e movida para `historias/concluidas/`).
-- **`US-002` em Desenvolvimento (`T1`–`T3` Backend concluídos e validados):** resta implementar a **Fase 4B (`desenvolver-frontend-angular`: `T4` — feature `features/rules/` em `/engines/:engineKey/rules`)**, seguida de **Fase 5 (`T5` — Vitest + StrykerJS + Playwright E2E)** e **Fases 6 e 7 (`T6`)**.
+- **`US-002` em Desenvolvimento (`T1`–`T4` Backend e Frontend concluídos e validados):** resta executar a **Fase 5 (`garantir-qualidade`: `T5` — StrykerJS para `features/rules/` + Playwright E2E para a jornada `CT-01 -> CT-02 -> CT-09 -> CT-11 -> CT-12`)**, seguida das **Fases 6 e 7 (`T6` — documentação OpenAPI/README/CHANGELOG + validação local e encerramento DoD da `US-002`)**.
 
 ---
 
@@ -89,8 +102,5 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001]
 
 ## 4. Próximo Passo Recomendado na Nova Sessão
 
-> **Opção A — Implementar Fase 4B (Frontend Angular 22.3.0 — `T4`) da `US-002`:**
-> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e use a skill `desenvolver-frontend-angular` para implementar a Fase 4B (`T4`: `features/rules/` com `RulesDraftApiService`, `RuleDraftStore`, `DecisionTableEditorPageComponent`, filtro de operadores por `FieldType`, reordenação acessível por teclado e integração em `/engines/:engineKey`) da `US-002`."*
->
-> **Opção B — Executar Fase 3 (BDD / DoR) para `US-003` a `US-006`:**
-> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e use a skill `garantir-qualidade` (Modo 1: BDD) para escrever os casos de teste Gherkin da Camada 3 e aprovar o DoR de `US-003` a `US-006`."*
+> **Executar Fase 5 (QA Frontend — StrykerJS + Playwright E2E — `T5`) e Fases 6/7 (`T6`) da `US-002`:**
+> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e use a skill `garantir-qualidade` para concluir a Fase 5 (`T5`: StrykerJS e Playwright E2E do editor de tabela de decisão) da `US-002`, seguida das Fases 6 e 7 (`T6`)."*
