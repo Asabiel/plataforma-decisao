@@ -24,7 +24,8 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001]
 - **ADRs do Projeto:** [ADR-0001](./adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md) (Reactor Maven multi-módulo `decision-core`, `control-plane`, `engine-runtime`) e [ADR-0002](./adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md) (`aceita` — modelo polimórfico de regras, Embedded Outbox, fan-out Kafka e topologia reativa).
 - **Histórias:**
   - `US-001` em [historias/concluidas/US-001-cadastrar-motor-decisao.md](../historias/concluidas/US-001-cadastrar-motor-decisao.md) (`status: concluida`, Fases 1 a 7 concluídas, Camadas 1 a 4 preenchidas, DoR e DoD 100% aprovados e validados localmente).
-  - `US-002` a `US-006` em `historias/backlog/` (`status: backlog`) com **Fase 1 (Negócio) e Fase 2 (Refinamento Técnico — Camada 2) concluídas e alinhadas** (`RN-001`..`RN-012`), pendentes apenas da Fase 3 (BDD / DoR).
+  - `US-002` em [historias/refinadas/US-002-editar-tabela-decisao-rascunho.md](../historias/refinadas/US-002-editar-tabela-decisao-rascunho.md) (`status: refinada`, Camadas 1, 2 e 3 com `CT-01`..`CT-12` e Gate DoR aprovado em 2026-11-20 — pronta para iniciar a Fase 4A Backend / Fase 4B Frontend).
+  - `US-003` a `US-006` em `historias/backlog/` (`status: backlog`) com **Fase 1 (Negócio) e Fase 2 (Refinamento Técnico — Camada 2) concluídas e alinhadas** (`RN-001`..`RN-012`), pendentes apenas da Fase 3 (BDD / DoR).
 
 ### Backend da `US-001` Concluído e Validado (`Produtos/plataforma-decisao/apps/backend/`)
 - **Reactor & Wrapper:** `pom.xml` pai (`spring-boot-starter-parent:4.2.0`, Java 25, `springdoc:3.2.1`, `pitest-maven:1.30.2`, `pitest-junit5-plugin:1.2.3`), `mvnw`, `mvnw.cmd`.
@@ -62,7 +63,7 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001]
 ## 2. Onde Paramos e Próximo Passo do Backlog
 
 - **`US-001` 100% Concluída** (`T1` a `T6` finalizadas e movida para `historias/concluidas/`).
-- **Próxima História na Sequência de Dependências:** `US-002` (*Criar e editar rascunho de regras e condições do motor no Portal*) ou conclusão da **Fase 3 (BDD / DoR)** para `US-002` a `US-006`.
+- **`US-002` com Gate DoR Aprovado (Fase 3 concluída):** movida para `historias/refinadas/US-002-editar-tabela-decisao-rascunho.md` com `CT-01` a `CT-12`, pronta para **Fase 4A (`desenvolver-backend-java`: `T1`–`T3`)** e **Fase 4B (`desenvolver-frontend-angular`: `T4`)**.
 
 ---
 
@@ -77,8 +78,8 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001]
 
 ## 4. Próximo Passo Recomendado na Nova Sessão
 
-> **Opção A — Executar Fase 3 (BDD / DoR) para `US-002` a `US-006`:**
-> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e use a skill `garantir-qualidade` (Modo 1: BDD) para escrever os casos de teste Gherkin da Camada 3 e aprovar o DoR de `US-002` a `US-006`."*
+> **Opção A — Iniciar Fase 4A (Backend Java 25 / Spring Boot 4.2.0) da `US-002`:**
+> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e use a skill `desenvolver-backend-java` para implementar a Fase 4A (`T1`–`T3`: `decision-core` `com.plataformadecisao.core.rule` e `control-plane` `com.plataformadecisao.controlplane.ruleset` + `DraftEngineContractCompatibilityAdapter` `RN-011`) da `US-002`."*
 >
-> **Opção B — Focar diretamente na `US-002` (Fase 3 BDD -> Fase 4 Implementação):**
-> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e conduza a `US-002` a partir da Fase 3 (BDD / DoR) até a implementação."*
+> **Opção B — Executar Fase 3 (BDD / DoR) para `US-003` a `US-006`:**
+> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e use a skill `garantir-qualidade` (Modo 1: BDD) para escrever os casos de teste Gherkin da Camada 3 e aprovar o DoR de `US-003` a `US-006`."*

@@ -2,7 +2,7 @@
 id: US-002
 epico: EP-001
 titulo: "Criar e editar tabela de decisão em rascunho com condições JSON e Hit Policy"
-status: backlog
+status: refinada
 prioridade: alta
 regras_negocio: [RN-003, RN-004, RN-005, RN-011, RN-012]
 adrs: [ADR-0001, ADR-0002]
@@ -273,7 +273,157 @@ Com o motor cadastrado, o Analista de Regras precisa de uma interface e estrutur
 ---
 
 ## Camada 3 — Qualidade e Casos de Teste BDD (`garantir-qualidade`)
-*(Pendente)*
+
+*(Nota: cenários de mensageria Kafka e DLT são N/A nesta história, pois edições em rascunho permanecem isoladas no Control Plane até a publicação na `US-004`.)*
+
+### 3.1 Cenários BDD (Gherkin)
+```gherkin
+Funcionalidade: Criação e edição de Tabela de Decisão em rascunho (DRAFT) com condições tipadas e Hit Policy
+
+  Contexto:
+    Dado que o motor "elegibilidade-credito" está cadastrado com entradas "idade" (NUMBER), "rendaMensal" (NUMBER), "uf" (STRING), "clienteVip" (BOOLEAN) e "tags" (LIST)
+      E com saídas "aprovado" (BOOLEAN), "limiteSugerido" (NUMBER) e "motivo" (STRING)
+
+  Cenário: CT-01 - Criar o primeiro rascunho de Tabela de Decisão para um motor (RN-003, RN-004, RN-005, RN-012)
+    Dado que o motor "elegibilidade-credito" ainda não possui rascunho salvo
+    Quando o analista grava o primeiro rascunho sem versão prévia com Hit Policy "PRIORITY"
+      E define uma regra condicional "regra-vip" com prioridade 100 verificando "idade >= 21", "rendaMensal > 3000.50" e "clienteVip == true"
+      E define uma regra fallback "regra-padrao" sem condições com saída "aprovado = false" e "motivo = NAO_ELEGIVEL"
+      E define a saída padrão da tabela com "aprovado = false", "limiteSugerido = 0" e "motivo = SEM_REGRA_APLICAVEL"
+    Então o rascunho é persistido com sucesso (200) na versão de controle 0
+    E as linhas recebem posições ordenadas sequenciais 0 e 1 preservando a precisão decimal dos números
+
+  Cenário: CT-02 - Consultar e atualizar rascunho existente reordenando regras com controle otimista (RN-005)
+    Dado que o motor "elegibilidade-credito" possui rascunho salvo na versão de controle 0 com as regras "regra-a" na ordem 0 e "regra-b" na ordem 1
+    Quando o analista consulta o rascunho atual do motor "elegibilidade-credito"
+      E atualiza o rascunho para Hit Policy "FIRST" invertendo a ordem para "regra-b" seguida de "regra-a" enviando a versão 0
+    Então a atualização é confirmada (200) com versão de controle 1
+    E a consulta subsequente retorna "regra-b" com ordem 0 e "regra-a" com ordem 1
+
+  Esquema do Cenário: CT-03 - Recusar rascunho que referencie campo inexistente no contrato do motor (RN-003)
+    Quando o analista tenta salvar um rascunho para "elegibilidade-credito" contendo "<referenciaInvalida>"
+    Então a solicitação deve ser recusada (422) com código "RN-003"
+    E o nome do campo inexistente deve ser informado nos detalhes do erro
+
+    Exemplos:
+      | referenciaInvalida                                                   |
+      | condição referenciando campo de entrada inexistente "scoreSerasa"    |
+      | saída de linha referenciando campo de saída inexistente "taxaJuros"  |
+      | defaultOutput referenciando campo de saída inexistente "prazoMeses"  |
+
+  Esquema do Cenário: CT-04 - Recusar operadores incompatíveis com o FieldType do campo do contrato (RN-012)
+    Quando o analista tenta salvar uma condição no campo "<campo>" (<tipo>) utilizando o operador incompatível "<operadorInvalido>"
+    Então a solicitação deve ser recusada (422) com código "INVALID_OPERATOR_FOR_TYPE"
+
+    Exemplos:
+      | campo      | tipo    | operadorInvalido |
+      | uf         | STRING  | GREATER_THAN     |
+      | uf         | STRING  | LESS_OR_EQUAL    |
+      | idade      | NUMBER  | CONTAINS         |
+      | clienteVip | BOOLEAN | GREATER_OR_EQUAL |
+      | clienteVip | BOOLEAN | IN               |
+      | clienteVip | BOOLEAN | CONTAINS         |
+      | tags       | LIST    | GREATER_THAN     |
+      | tags       | LIST    | IN               |
+
+  Esquema do Cenário: CT-05 - Recusar valores de condição ou de saída incompatíveis com o FieldType declarado (RN-012)
+    Quando o analista tenta salvar um rascunho contendo "<valorIncompativel>"
+    Então a solicitação deve ser recusada (422) com código "<codigoErro>"
+
+    Exemplos:
+      | valorIncompativel                                                       | codigoErro              |
+      | condição em "idade" (NUMBER) com operador EQUALS e valor textual "abc"  | INVALID_CONDITION_VALUE |
+      | condição em "uf" (STRING) com operador IN e lista vazia                 | INVALID_CONDITION_VALUE |
+      | condição em "clienteVip" (BOOLEAN) com operador EQUALS e valor "sim"    | INVALID_CONDITION_VALUE |
+      | condição em "tags" (LIST) com operador CONTAINS e valor em lista        | INVALID_CONDITION_VALUE |
+      | condição em "tags" (LIST) com operador EQUALS e valor escalar "OURO"    | INVALID_CONDITION_VALUE |
+      | saída da linha para "aprovado" (BOOLEAN) com valor numérico 123         | INVALID_OUTPUT_VALUE    |
+      | saída padrão para "limiteSugerido" (NUMBER) com valor booleano true     | INVALID_OUTPUT_VALUE    |
+
+  Esquema do Cenário: CT-06 - Garantir unicidade de linha fallback, saída mínima por linha e unicidade de IDs de regra (RN-004)
+    Quando o analista tenta salvar um rascunho contendo "<violacaoEstrutural>"
+    Então a solicitação deve ser recusada (422) com código "<codigoErro>"
+
+    Exemplos:
+      | violacaoEstrutural                                            | codigoErro              |
+      | duas linhas sem condições (múltiplos fallbacks na tabela)     | INVALID_RULE_DEFINITION |
+      | duas linhas com o mesmo identificador "regra-duplicada"       | INVALID_RULE_DEFINITION |
+      | uma linha com mapa de saídas vazio                            | INVALID_OUTPUT_VALUE    |
+
+  Cenário: CT-07 - Bloquear alteração incompatível no contrato do motor quando campo estiver em uso no rascunho ativo (RN-011)
+    Dado que o motor "elegibilidade-credito" possui um rascunho salvo que utiliza o campo de entrada "rendaMensal" (NUMBER) e o campo de saída "aprovado" (BOOLEAN)
+    Quando o usuário tenta atualizar o contrato do motor "elegibilidade-credito" removendo "rendaMensal" ou alterando o tipo de "aprovado" para STRING
+    Então a atualização do contrato do motor deve ser recusada com conflito (409) e código "RN-011"
+    Mas quando o usuário atualiza o contrato do motor apenas adicionando um novo campo de entrada "canalOrigem" mantendo os campos existentes
+    Então a atualização do contrato do motor é aceita (200) sem invalidar o rascunho ativo
+
+  Esquema do Cenário: CT-08 - Validar limites estruturais de regras, condições, itens em IN e prioridade não negativa
+    Quando o analista envia um rascunho com "<cenarioLimite>"
+    Então o sistema deve responder com status <statusEsperado>
+
+    Exemplos:
+      | cenarioLimite                                        | statusEsperado |
+      | prioridade igual a 0 e 20 condições válidas na linha | 200            |
+      | operador IN com exatamente 100 itens válidos         | 200            |
+      | prioridade negativa igual a -1                       | 422            |
+      | linha com 21 condições (acima do limite de 20)       | 422            |
+      | operador IN com 101 itens (acima do limite de 100)   | 422            |
+      | tabela com 501 regras (acima do limite de 500)       | 422            |
+
+  Esquema do Cenário: CT-09 - Tratar motor inexistente, ausência inicial de rascunho no GET e engineKey inválido
+    Quando o cliente realiza a chamada "<chamada>"
+    Então o sistema responde com erro (<statusHttp>) e código "<codigoErro>"
+
+    Exemplos:
+      | chamada                                                       | statusHttp | codigoErro       |
+      | GET /api/v1/engines/elegibilidade-credito/draft sem rascunho  | 404        | DRAFT_NOT_FOUND  |
+      | GET /api/v1/engines/motor-inexistente/draft                   | 404        | ENGINE_NOT_FOUND |
+      | PUT /api/v1/engines/motor-inexistente/draft                   | 404        | ENGINE_NOT_FOUND |
+      | GET /api/v1/engines/Chave_Invalida/draft                      | 422        | RN-001           |
+
+  Cenário: CT-10 - Impedir sobrescrita concorrente de rascunho via controle otimista
+    Dado que o motor "elegibilidade-credito" já possui rascunho salvo na versão de controle 1
+    Quando o Analista B tenta gravar alterações no rascunho enviando a versão obsoleta 0 ou omitindo a versão
+    Então a solicitação deve ser recusada com conflito (409) e código "OPTIMISTIC_LOCK_CONFLICT"
+    E o rascunho na versão 1 permanece íntegro no banco de dados
+
+  Cenário: CT-11 - Exibir estado vazio no Portal Angular e filtrar operadores compatíveis com o FieldType
+    Dado que o motor "elegibilidade-credito" ainda não possui rascunho salvo (404 DRAFT_NOT_FOUND)
+    Quando o analista acessa a tela de Tabela de Decisão do motor no Portal
+    Então o Portal exibe o estado vazio "Nenhum rascunho criado" com a ação "Criar tabela de decisão"
+    Quando o analista inicia a tabela e seleciona o campo booleano "clienteVip" em uma condição
+    Então o seletor de operadores apresenta apenas "EQUALS" e "NOT_EQUALS"
+
+  Cenário: CT-12 - Reordenar linhas via teclado e preservar alterações locais ao receber ProblemDetail no Portal Angular
+    Dado que o analista está editando duas regras na Tabela de Decisão do motor "elegibilidade-credito"
+    Quando o analista aciona o controle acessível "Mover regra 2 para cima" via teclado
+    Então a segunda regra passa a ocupar a posição 1 na tabela
+    Quando o servidor retorna um erro ProblemDetail (409 ou 422) ao salvar
+    Então o Portal exibe o alerta com role="alert" mantendo todas as linhas e condições preenchidas na tela
+```
+
+### 3.2 Matriz de Rastreabilidade
+| Regra (`RN`) | Critério (`CA`) | Caso BDD (`CT`) | Camada de Teste Automatizado |
+| :--- | :--- | :--- | :--- |
+| `RN-003` | `CA-01`, `CA-03` | `CT-01`, `CT-03` | Unitário (`RuleContractValidatorTest`, `RuleDraftManagementServiceTest`) + WebMvc (`RuleDraftControllerTest`) + Integração (`RuleDraftControlPlaneIT`) + Vitest (`DecisionTableEditorPage`) |
+| `RN-004` | `CA-01`, `CA-02` | `CT-01`, `CT-06`, `CT-08` | Unitário (`RuleContractValidatorTest`, `DecisionTableDefinitionTest`) + WebMvc (`RuleDraftControllerTest`) + Vitest (`RuleDraftStore`, `DecisionTableEditorPage`) |
+| `RN-005` | `CA-01`, `CA-04` | `CT-01`, `CT-02`, `CT-12` | Unitário (`DecisionTableDefinitionTest`, `RuleDraftManagementServiceTest`) + Integração (`RuleDraftControlPlaneIT`) + Vitest + Playwright E2E |
+| `RN-011` | `CA-03` | `CT-07` | Unitário (`DraftEngineContractCompatibilityAdapterTest`) + Integração (`RuleDraftControlPlaneIT` validando `PUT /api/v1/engines/{engineKey}` com rascunho ativo) |
+| `RN-012` | `CA-02`, `CA-03` | `CT-01`, `CT-04`, `CT-05`, `CT-11` | Unitário (`RuleContractValidatorTest`) + WebMvc (`RuleDraftControllerTest`) + Integração (`RuleDraftControlPlaneIT` com `BigDecimal`) + Vitest (`ConditionCellEditorComponent`) |
+| `—` | `CA-01`, `CA-04` | `CT-09`, `CT-10`, `CT-11`, `CT-12` | Unitário (`MongoRuleDraftRepositoryAdapterTest`) + WebMvc (`RuleDraftControllerTest`) + Integração (`RuleDraftControlPlaneIT`) + Vitest + Playwright E2E |
+
+### 3.3 Alvos de Qualidade e Mutação
+- **Testes Unitários Backend (JUnit 6 + AssertJ + Mockito):** cobertura exaustiva da matriz `FieldType x ConditionOperator`, normalização `BigDecimal`, limites (`500` regras, `20` condições, `100` itens em `IN`, `1` fallback), `DraftEngineContractCompatibilityAdapter` (`RN-011`) e `RuleDraftManagementService`.
+- **Mutação Backend (PITest `1.30.2`):** `>= 80%` (meta `>= 85%`) sobre `com.plataformadecisao.core.rule.*` e `com.plataformadecisao.controlplane.ruleset.{domain,application}.*`.
+- **Integração Backend (Testcontainers `MongoDBContainer("mongo:8.0")` + `@ServiceConnection`):** `RuleDraftControlPlaneIT.java` validando índice único `idx_rule_drafts_engine_key_unique`, precisão `BigDecimal`, `@Version` (`409 OPTIMISTIC_LOCK_CONFLICT`), bloqueio cruzado `409 RN-011` ao editar contrato de motor com rascunho ativo e `ProblemDetail` RFC 9457.
+- **Testes Unitários & Mutação Frontend (Vitest + StrykerJS):** specs para `RulesDraftApiService`, `RuleDraftStore`, `ConditionCellEditorComponent`, `DecisionTableEditorPageComponent` com StrykerJS `>= 75%` (meta `>= 80%`).
+- **E2E (Playwright Chromium):** criação de rascunho a partir do estado vazio (`404 DRAFT_NOT_FOUND`), filtragem de operadores por `FieldType`, reordenação de linhas, salvamento com persistência após `page.reload()` e alerta `ProblemDetail`.
+
+### 3.4 Validação do Gate DoR (Checklist Aprovada em 2026-11-20)
+- [x] **Camada 1 (Negócio):** narrativa clara, critérios `CA-01`..`CA-04` objetivos e regras `RN-003`, `RN-004`, `RN-005`, `RN-011`, `RN-012` registradas em [regras-negocio.md](../../contexto/regras-negocio.md).
+- [x] **Camada 2 (Técnica):** arquitetura alinhada às [ADR-0001](../../contexto/adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md) e [ADR-0002](../../contexto/adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md), contratos REST (`GET`/`PUT /api/v1/engines/{engineKey}/draft`), modelagem MongoDB (`rule_drafts`), impacto Angular (`features/rules/`), RNFs e tarefas `T1`..`T6` detalhadas.
+- [x] **Camada 3 (BDD):** cenários `CT-01`..`CT-12` cobrindo fluxo principal, todas as regras (`RN-003`, `RN-004`, `RN-005`, `RN-011`, `RN-012`), fronteiras, concorrência e UX/acessibilidade com matriz de rastreabilidade completa.
+- [x] **Fatiamento Vertical:** história pronta e movida para `historias/refinadas/` (DoR aprovado).
 
 ---
 
