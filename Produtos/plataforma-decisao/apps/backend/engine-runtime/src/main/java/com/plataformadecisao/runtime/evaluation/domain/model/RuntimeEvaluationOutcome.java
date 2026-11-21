@@ -1,0 +1,32 @@
+package com.plataformadecisao.runtime.evaluation.domain.model;
+
+import com.plataformadecisao.core.engine.EngineKey;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * Resultado da avaliação síncrona de decisão em memória no {@code engine-runtime}.
+ */
+public record RuntimeEvaluationOutcome(
+    EngineKey engineKey,
+    int ruleVersion,
+    boolean matched,
+    boolean fallbackApplied,
+    String appliedRuleId,
+    Map<String, Object> output,
+    double evaluationTimeMs,
+    String instanceId
+) {
+
+    public RuntimeEvaluationOutcome {
+        Objects.requireNonNull(engineKey, "O engineKey da avaliação é obrigatório.");
+        output = (output == null || output.isEmpty())
+            ? Map.of()
+            : Collections.unmodifiableMap(new LinkedHashMap<>(output));
+        if (instanceId == null || instanceId.isBlank()) {
+            throw new IllegalArgumentException("O instanceId da avaliação é obrigatório.");
+        }
+    }
+}

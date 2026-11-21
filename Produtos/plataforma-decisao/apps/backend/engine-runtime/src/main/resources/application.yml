@@ -1,0 +1,64 @@
+spring:
+  application:
+    name: engine-runtime
+  threads:
+    virtual:
+      enabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      auto-offset-reset: latest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    listener:
+      ack-mode: record
+
+server:
+  port: ${SERVER_PORT:8081}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: always
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+app:
+  runtime:
+    engine-key: ${ENGINE_KEY:}
+    instance-id: ${INSTANCE_ID:}
+  control-plane:
+    url: ${CONTROL_PLANE_URL:http://localhost:8080}
+    connect-timeout-ms: ${CONTROL_PLANE_CONNECT_TIMEOUT_MS:2000}
+    read-timeout-ms: ${CONTROL_PLANE_READ_TIMEOUT_MS:3000}
+  bootstrap:
+    enabled: ${APP_BOOTSTRAP_ENABLED:true}
+    retry-backoff-ms: ${APP_BOOTSTRAP_RETRY_BACKOFF_MS:5000}
+  kafka:
+    topics:
+      rules-published: ${APP_KAFKA_TOPICS_RULES_PUBLISHED:plataforma-decisao.rules.published.v1}
+      rules-published-dlt: ${APP_KAFKA_TOPICS_RULES_PUBLISHED_DLT:plataforma-decisao.rules.published.v1-dlt}
+    consumer:
+      auto-startup: ${APP_KAFKA_CONSUMER_AUTO_STARTUP:true}
+      group-prefix: ${APP_KAFKA_CONSUMER_GROUP_PREFIX:plataforma-decisao.engine-runtime}
+      retry:
+        initial-interval-ms: ${APP_KAFKA_CONSUMER_RETRY_INITIAL_MS:1000}
+        multiplier: ${APP_KAFKA_CONSUMER_RETRY_MULTIPLIER:2.0}
+        max-attempts: ${APP_KAFKA_CONSUMER_RETRY_MAX_ATTEMPTS:3}

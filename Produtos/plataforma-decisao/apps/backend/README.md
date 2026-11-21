@@ -16,13 +16,18 @@ apps/backend/
 │       ├── rule/                  # RuleDefinition, DecisionTableDefinition, DecisionRule, RuleCondition, HitPolicy, ConditionOperator, NumericValues, RuleContractValidator
 │       ├── evaluation/            # InputPayloadValidator, DecisionTableEvaluator, RuleEvaluator e Traces de avaliação
 │       └── publication/           # RuleSnapshotChecksum (SHA-256 canônico determinístico)
-└── control-plane/                 # Portal API (:8080) — Arquitetura Hexagonal
-    └── src/main/java/com/plataformadecisao/controlplane/
-        ├── ControlPlaneApplication.java
-        ├── engine/                # US-001: Motores e contratos (/api/v1/engines)
-        ├── ruleset/               # US-002: Rascunhos (DRAFT) de Tabela de Decisão (/api/v1/engines/{engineKey}/draft) e compatibilidade RN-011
-        ├── sandbox/               # US-003: Simulação stateless/read-only no Sandbox (/api/v1/engines/{engineKey}/simulate)
-        └── publication/           # US-004: Publicação imutável (/publish, /versions*), Embedded Outbox (rule_snapshots), Idempotency-Key e Kafka 4.x
+├── control-plane/                 # Portal API (:8080) — Arquitetura Hexagonal
+│   └── src/main/java/com/plataformadecisao/controlplane/
+│       ├── ControlPlaneApplication.java
+│       ├── engine/                # US-001: Motores e contratos (/api/v1/engines)
+│       ├── ruleset/               # US-002: Rascunhos (DRAFT) de Tabela de Decisão (/api/v1/engines/{engineKey}/draft) e compatibilidade RN-011
+│       ├── sandbox/               # US-003: Simulação stateless/read-only no Sandbox (/api/v1/engines/{engineKey}/simulate)
+│       └── publication/           # US-004: Publicação imutável (/publish, /versions*), Embedded Outbox (rule_snapshots), Idempotency-Key e Kafka 4.x
+└── engine-runtime/                # Execution Plane Isolado (:8081+) — Zero MongoDB, Arquitetura Hexagonal (US-005)
+    ├── Dockerfile                 # Multi-stage JDK 25 -> JRE 25 + curl healthcheck
+    └── src/main/java/com/plataformadecisao/runtime/
+        ├── EngineRuntimeApplication.java
+        └── evaluation/            # domain (RuntimeIdentity, InMemoryAtomicSnapshotStore via Port), application (RuntimeEvaluationService, SnapshotLifecycleService), adapters (EvaluationController, RulePublishedKafkaListener fan-out/DLT, ControlPlaneRestClientAdapter) e config (RuntimeStartupBootstrap, RuntimeHealthIndicator, Micrometer)
 ```
 
 ---
@@ -45,6 +50,18 @@ apps/backend/
 
 ---
 
+## Endpoints e Operação (`engine-runtime` `:8081+`, `US-005`)
+
+Documentação completa em [contratos-rest-engine-runtime.md](../../docs/contratos-rest-engine-runtime.md).
+
+- `POST /api/v1/evaluate` — Avaliação síncrona *lock-free* em memória (`InMemoryAtomicSnapshotStore` + `DecisionTableEvaluator`) com limite de `65.536` bytes (`200 OK`, `400 VALIDATION_ERROR`, `422 INVALID_EVALUATION_INPUT`, `503 ENGINE_NOT_READY`)
+- `GET /api/v1/runtime/info` — Consulta `engineKey`, `instanceId`, `snapshotLoaded`, `activeVersion`, `checksumSha256`, `loadedAt` e `startedAt`
+- **Bootstrap & Hot-Reload Kafka:** `RuntimeStartupBootstrap` (`GET /versions/latest` com retentativa assíncrona se Control Plane offline) + `@KafkaListener` fan-out (`group.id = plataforma-decisao.engine-runtime.<ENGINE_KEY>.<INSTANCE_ID>`), isolamento `RN-007`, verificação SHA-256, cache LRU de `1.000` `eventId`s e `DefaultErrorHandler` com `DeadLetterPublishingRecoverer` para `plataforma-decisao.rules.published.v1-dlt`
+- **Healthcheck & Métricas:** `/actuator/health` (`RuntimeHealthIndicator` `UP` pré-publicação), `/actuator/prometheus` (`plataforma_decisao_active_rule_version`, `plataforma_decisao_evaluations_total`, `plataforma_decisao_evaluation_duration_seconds`) e `/swagger-ui.html`
+- **Multi-instância Docker:** `.\Produtos\plataforma-decisao\infra\local\docker-compose.runtimes.yml` (`:8081`, `:8082` para `elegibilidade-credito` e `:8083` para `alerta-fraude`)
+
+---
+
 ## Comandos Padrão (PowerShell com JDK 25)
 
 Caso `JAVA_HOME` global aponte para outra versão, exporte o JDK 25 na sessão antes de executar o wrapper:
@@ -54,7 +71,8 @@ $env:JAVA_HOME = 'C:\Program Files\Java\jdk-25'
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 ```
 
-- **Rodar localmente (perfil `local`):** `.\mvnw.cmd -pl decision-core install "-DskipTests"; .\mvnw.cmd -pl control-plane spring-boot:run "-Dspring-boot.run.profiles=local"`
+- **Rodar Control Plane (perfil `local`):** `.\mvnw.cmd -pl decision-core install "-DskipTests"; .\mvnw.cmd -pl control-plane spring-boot:run "-Dspring-boot.run.profiles=local"`
+- **Rodar Engine Runtime isolado (perfil `local`):** `$env:ENGINE_KEY='elegibilidade-credito'; $env:SERVER_PORT='8081'; .\mvnw.cmd -pl engine-runtime spring-boot:run "-Dspring-boot.run.profiles=local"`
 - **Testes unitários e WebMvc (`*Test.java`):** `.\mvnw.cmd test`
 - **Testes unitários + integração Testcontainers (`*IT.java`, requer Docker):** `.\mvnw.cmd verify`
 - **Testes de mutação (PITest):** `.\mvnw.cmd test-compile org.pitest:pitest-maven:mutationCoverage`
@@ -62,11 +80,12 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 ---
 
-## Qualidade Validada (`US-001` a `US-004`)
+## Qualidade Validada (`US-001` a `US-005`)
 
-- **Testes Unitários & `@WebMvcTest` (`.\mvnw.cmd test`):** `152` testes passando (`47` em `decision-core` + `105` em `control-plane`), `0` falhas, `0` skips.
+- **Testes Unitários & `@WebMvcTest` (`.\mvnw.cmd test`):** `185` testes passando (`47` em `decision-core` + `105` em `control-plane` + `33` em `engine-runtime`), `0` falhas, `0` skips.
 - **Testes de Mutação PITest:**
   - `decision-core`: **83%** *mutation score* (`228/276` mutantes mortos, Line Coverage `648/681 = 95%`).
   - `control-plane`: **86%** *mutation score* (`214/249` mutantes mortos, Line Coverage `578/586 = 99%`).
-- **Testes de Integração Testcontainers (`.\mvnw.cmd verify` — `EngineControlPlaneIT`, `RuleDraftControlPlaneIT`, `SandboxControlPlaneIT` e `RulePublicationControlPlaneIT` com `mongo:8` e `apache/kafka:4.2.2` reais):** `11` testes passando (`0` falhas, `0` skips) validando índices MongoDB (`engines`, `rule_drafts`, `rule_snapshots`, TTL 24h `idempotency_keys`), precisão `BigDecimal`/`Decimal128`, `$inc`/`$max` sequencial, evento Kafka real com partition key `engineKey` e headers UTF-8, fallback Embedded Outbox (`PENDING -> SENT` após pausa do container Kafka), imutabilidade `405` e simulação `PUBLISHED`. Total geral: `163/163`.
-- **Pureza Hexagonal:** `81` arquivos verificados com `0` imports proibidos (`org.springframework`, `tools.jackson`, `com.fasterxml`, `jakarta.`, `org.bson`) no núcleo e em `{engine,ruleset,sandbox,publication}/{domain,application}`.
+  - `engine-runtime`: **96%** *mutation score* (`44/46` mutantes mortos, Line Coverage `152/152 = 100%`, `0` mutantes sem cobertura).
+- **Testes de Integração Testcontainers (`.\mvnw.cmd verify` — `EngineControlPlaneIT`, `RuleDraftControlPlaneIT`, `SandboxControlPlaneIT`, `RulePublicationControlPlaneIT` e `EngineRuntimeIT` com `mongo:8` e `apache/kafka:4.2.2` reais):** `12` testes passando (`11` no `control-plane` + `1` no `engine-runtime`, `0` falhas, `0` skips) validando índices MongoDB, precisão `BigDecimal`/`Decimal128`, `$inc`/`$max`, Embedded Outbox, bootstrap HTTP, autonomia offline `RN-008`, isolamento `RN-007`, fan-out multi-réplica, hot-reload monotônico, idempotência e `-dlt`. Total geral: **`197/197`**.
+- **Pureza Hexagonal & Isolamento:** `0` imports proibidos (`org.springframework`, `tools.jackson`, `com.fasterxml`, `jakarta.`, `org.bson`) no núcleo e nas camadas `{domain,application}` de `control-plane` e `engine-runtime`; `0` dependências MongoDB em `engine-runtime`.

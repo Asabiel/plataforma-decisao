@@ -39,13 +39,14 @@ flowchart LR
 - **Contexto de Negócio:** [visao-produto.md](./contexto/visao-produto.md), [personas.md](./contexto/personas.md), [regras-negocio.md](./contexto/regras-negocio.md), [glossario-dominio.md](./contexto/glossario-dominio.md)
 - **Épicos:** [EP-001](./contexto/epicos/EP-001-portal-parametrizacao-regras.md), [EP-002](./contexto/epicos/EP-002-runtime-isolado-sincrono-observabilidade.md)
 - **ADRs do Projeto:** [ADR-0001](./contexto/adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md), [ADR-0002](./contexto/adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md)
-- **Documentação Técnica (`docs/`):** [contratos-rest-control-plane.md](./docs/contratos-rest-control-plane.md)
+- **Documentação Técnica (`docs/`):** [contratos-rest-control-plane.md](./docs/contratos-rest-control-plane.md) e [contratos-rest-engine-runtime.md](./docs/contratos-rest-engine-runtime.md)
 - **Histórias Concluídas:**
   - [US-001 — Cadastrar motor de decisão e definir contrato de entrada e saída](./historias/concluidas/US-001-cadastrar-motor-decisao.md)
   - [US-002 — Criar e editar tabela de decisão em rascunho com condições JSON e Hit Policy](./historias/concluidas/US-002-editar-tabela-decisao-rascunho.md)
   - [US-003 — Simular execução de regras no Sandbox do portal antes de publicar](./historias/concluidas/US-003-simular-regras-sandbox-portal.md)
   - [US-004 — Publicar versão imutável de regras e distribuir evento via Kafka](./historias/concluidas/US-004-publicar-versao-regras-e-distribuir.md)
-- **Histórias Refinadas / Backlog (DoR aprovado / backlog):** `historias/refinadas/` (`US-005`, `US-006`) e `historias/backlog/` (`US-007`)
+  - [US-005 — Executar motor isolado configurável com avaliação síncrona REST e hot-reload](./historias/concluidas/US-005-executar-motor-isolado-avaliacao-rest.md)
+- **Histórias Refinadas / Backlog (DoR aprovado / backlog):** `historias/refinadas/` (`US-006`) e `historias/backlog/` (`US-007`)
 - **Aplicações:** [apps/backend/](./apps/backend/README.md) e [apps/frontend/](./apps/frontend/README.md)
 - **Changelog do Produto:** [CHANGELOG.md](./CHANGELOG.md)
 
@@ -70,7 +71,17 @@ flowchart LR
    Set-Location Produtos\plataforma-decisao\apps\frontend
    npm.cmd start
    ```
-4. **Validar saúde consolidada (na raiz do repositório):**
+4. **Subir instâncias isoladas do Execution Plane (`engine-runtime` — `:8081+`, opcional via processo ou Compose):**
+   ```powershell
+   # Opção A — Processo único local (PowerShell)
+   $env:ENGINE_KEY = 'elegibilidade-credito'; $env:INSTANCE_ID = 'credito-local-1'; $env:SERVER_PORT = '8081'
+   Set-Location Produtos\plataforma-decisao\apps\backend
+   .\mvnw.cmd -pl engine-runtime spring-boot:run "-Dspring-boot.run.profiles=local"
+
+   # Opção B — Multi-instância containerizada (2x elegibilidade-credito + 1x alerta-fraude)
+   docker compose -f Produtos/plataforma-decisao/infra/local/docker-compose.runtimes.yml up -d --build
+   ```
+5. **Validar saúde consolidada (na raiz do repositório):**
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File .agents/skills/rodar-projeto-local/scripts/healthcheck-local.ps1 -Projeto plataforma-decisao
    ```

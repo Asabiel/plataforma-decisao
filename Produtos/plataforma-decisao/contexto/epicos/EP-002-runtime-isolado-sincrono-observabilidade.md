@@ -4,7 +4,7 @@ tipo: epico
 camada: contexto-projeto
 status: ativo
 prioridade: alta
-atualizado_em: 2026-11-20
+atualizado_em: 2026-11-21
 tags: [epico, execution-plane, runtime-isolado, rest, observabilidade]
 ---
 
@@ -32,7 +32,7 @@ tags: [epico, execution-plane, runtime-isolado, rest, observabilidade]
 
 | Ordem | História | Foco de Valor (Vertical Slice) | Status |
 | :--- | :--- | :--- | :--- |
-| 1 | `US-005` | Executar motor isolado configurável com avaliação síncrona REST e hot-reload | `backlog` |
+| 1 | `US-005` | Executar motor isolado configurável com avaliação síncrona REST e hot-reload | `concluida` |
 | 2 | `US-006` | Registrar heartbeat das instâncias isoladas e visualizar topologia no portal | `backlog` |
 
 ---

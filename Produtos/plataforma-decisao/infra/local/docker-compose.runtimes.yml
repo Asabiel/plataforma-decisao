@@ -1,0 +1,78 @@
+services:
+  runtime-elegibilidade-credito-1:
+    build:
+      context: ../../apps/backend
+      dockerfile: engine-runtime/Dockerfile
+    image: plataforma-decisao/engine-runtime:local
+    container_name: pd-runtime-credito-1
+    ports:
+      - "8081:8081"
+    environment:
+      SERVER_PORT: 8081
+      ENGINE_KEY: elegibilidade-credito
+      INSTANCE_ID: credito-1
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      CONTROL_PLANE_URL: http://host.docker.internal:8080
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    networks:
+      - dev-local-net
+
+  runtime-elegibilidade-credito-2:
+    image: plataforma-decisao/engine-runtime:local
+    container_name: pd-runtime-credito-2
+    depends_on:
+      - runtime-elegibilidade-credito-1
+    ports:
+      - "8082:8081"
+    environment:
+      SERVER_PORT: 8081
+      ENGINE_KEY: elegibilidade-credito
+      INSTANCE_ID: credito-2
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      CONTROL_PLANE_URL: http://host.docker.internal:8080
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    networks:
+      - dev-local-net
+
+  runtime-alerta-fraude-1:
+    image: plataforma-decisao/engine-runtime:local
+    container_name: pd-runtime-fraude-1
+    depends_on:
+      - runtime-elegibilidade-credito-1
+    ports:
+      - "8083:8081"
+    environment:
+      SERVER_PORT: 8081
+      ENGINE_KEY: alerta-fraude
+      INSTANCE_ID: fraude-1
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      CONTROL_PLANE_URL: http://host.docker.internal:8080
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    networks:
+      - dev-local-net
+
+networks:
+  dev-local-net:
+    external: true
+    name: local_dev-local-net

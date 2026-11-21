@@ -2,11 +2,11 @@
 id: US-005
 epico: EP-002
 titulo: "Executar motor isolado configurável com avaliação síncrona REST e hot-reload"
-status: refinada
+status: concluida
 prioridade: alta
 regras_negocio: [RN-004, RN-005, RN-007, RN-008, RN-009, RN-012]
 adrs: [ADR-0001, ADR-0002]
-atualizado_em: 2026-11-20
+atualizado_em: 2026-11-21
 tags: [historia, execution-plane, runtime-isolado, rest, hot-reload]
 ---
 
@@ -182,12 +182,12 @@ Este é o coração do **Execution Plane**: um runtime template configurável (p
 ---
 
 ### 2.7 Decomposição em Tarefas Técnicas
-- [ ] **T1 — Scaffold `engine-runtime` & Domínio/Aplicação:** adicionar módulo `engine-runtime` no `apps/backend/pom.xml` (Java 25, Spring Boot 4.2.0, sem MongoDB), implementar `RuntimeIdentity`, `ActiveRuleSnapshot`, `InMemoryAtomicSnapshotStore`, `RuntimeEvaluationService`, `SnapshotLifecycleService` e `SnapshotActivatedHookPort`.
-- [ ] **T2 — Adapters Kafka Consumer & Bootstrap HTTP:** implementar `ControlPlaneRestClientAdapter` (`RestClient`), `RuntimeStartupBootstrap` (disparo via `ConsumerPartitionsAssignedEvent` + retry em background) e `RulePublishedKafkaListener` (`group.id` por `ENGINE_KEY + INSTANCE_ID`, idempotência monotônica + LRU, `DefaultErrorHandler` + `-dlt`).
-- [ ] **T3 — Camada Web REST & Config:** implementar `EvaluationController` (`POST /api/v1/evaluate`, `GET /api/v1/runtime/info`), `RuntimeExceptionHandler` (`ProblemDetail` incluindo `503 ENGINE_NOT_READY`), `CorrelationIdFilter`, `RuntimeHealthIndicator`, `application.yml` / `application-local.yml`.
-- [ ] **T4 — Empacotamento & Compose Multi-Instância:** criar `engine-runtime/Dockerfile` e `Produtos/plataforma-decisao/infra/local/docker-compose.runtimes.yml` com 2 réplicas para `elegibilidade-credito` (`:8081`, `:8082`) e 1 para `alerta-fraude` (`:8083`).
-- [ ] **T5 — Qualidade Completa:** cenários BDD na Camada 3 (DoR), unitários JUnit 6 + AssertJ + Mockito + PITest (`>= 80%`) cobrindo `RN-007`, `RN-008`, `RN-009` e monotonicidade, mais `*IT.java` com `KafkaContainer("apache/kafka:4.2.2")` + `Awaitility` validando hot-reload, fan-out, idempotência e envio à DLT.
-- [ ] **T6 — Documentação & Sync do Cofre:** atualizar OpenAPI/AsyncAPI em `docs/`, READMEs (`apps/backend/README.md`, `Produtos/plataforma-decisao/README.md`), runbook de execução multi-container, `CHANGELOG.md` e Camada 4 da `US-005`.
+- [x] **T1 — Scaffold `engine-runtime` & Domínio/Aplicação:** adicionar módulo `engine-runtime` no `apps/backend/pom.xml` (Java 25, Spring Boot 4.2.0, sem MongoDB), implementar `RuntimeIdentity`, `ActiveRuleSnapshot`, `InMemoryAtomicSnapshotStore`, `RuntimeEvaluationService`, `SnapshotLifecycleService` e `SnapshotActivatedHookPort`.
+- [x] **T2 — Adapters Kafka Consumer & Bootstrap HTTP:** implementar `ControlPlaneRestClientAdapter` (`RestClient`), `RuntimeStartupBootstrap` (disparo via `ConsumerStartedEvent` / `ApplicationReadyEvent` + retry em background) e `RulePublishedKafkaListener` (`group.id` por `ENGINE_KEY + INSTANCE_ID`, idempotência monotônica + LRU, `DefaultErrorHandler` + `-dlt`).
+- [x] **T3 — Camada Web REST & Config:** implementar `EvaluationController` (`POST /api/v1/evaluate`, `GET /api/v1/runtime/info`), `RuntimeExceptionHandler` (`ProblemDetail` incluindo `503 ENGINE_NOT_READY`), `CorrelationIdFilter`, `RuntimeHealthIndicator`, `application.yml` / `application-local.yml`.
+- [x] **T4 — Empacotamento & Compose Multi-Instância:** criar `engine-runtime/Dockerfile` e `Produtos/plataforma-decisao/infra/local/docker-compose.runtimes.yml` com 2 réplicas para `elegibilidade-credito` (`:8081`, `:8082`) e 1 para `alerta-fraude` (`:8083`).
+- [x] **T5 — Qualidade Completa:** cenários BDD na Camada 3 (DoR), unitários JUnit 6 + AssertJ + Mockito + PITest (`>= 80%`) cobrindo `RN-007`, `RN-008`, `RN-009` e monotonicidade, mais `*IT.java` com `KafkaContainer("apache/kafka:4.2.2")` + `Awaitility` validando hot-reload, fan-out, idempotência e envio à DLT.
+- [x] **T6 — Documentação & Sync do Cofre:** atualizar OpenAPI/AsyncAPI em `docs/`, READMEs (`apps/backend/README.md`, `Produtos/plataforma-decisao/README.md`), runbook de execução multi-container, `CHANGELOG.md` e Camada 4 da `US-005`.
 
 ---
 
@@ -281,4 +281,19 @@ Funcionalidade: Execução isolada de motor via REST síncrono e hot-reload via 
 ---
 
 ## Camada 4 — Registro de Entrega e Sincronização (`escrever-documentacao`)
-*(Pendente)*
+
+- **Data de conclusão:** `2026-11-21`
+- **Artefatos Entregues (`apps/backend/engine-runtime/` e `infra/local/`):**
+  - Reactor Maven atualizado (`apps/backend/pom.xml`) com o módulo `engine-runtime` (`Java 25`, `Spring Boot 4.2.0`, dependência em `decision-core` e **zero dependências MongoDB**).
+  - Domínio e aplicação hexagonais (`com.plataformadecisao.runtime.evaluation.{domain,application}`): `RuntimeIdentity`, `ActiveRuleSnapshot`, `IncomingRuleSnapshot`, `RuntimeEvaluationOutcome`, `RuntimeState`, `SnapshotApplyOutcome`, `EngineSnapshotNotLoadedException`, `SnapshotIntegrityException`, portas `in`/`out` (incluindo `SnapshotActivatedHookPort` e `RuntimeMetricsPort`), `SnapshotLifecycleService` e `RuntimeEvaluationService`.
+  - Adapters e configuração (`adapter/`, `config/`): `InMemoryAtomicSnapshotStore` (`AtomicReference` + cache LRU `1.000` chaves), `SnapshotJsonMapper` (`USE_BIG_DECIMAL_FOR_FLOATS`), `ControlPlaneRestClientAdapter` (`RestClient` em `/versions/latest`), `RulePublishedKafkaListener` + `KafkaRuntimeConfig` (fan-out `group.id` + `DefaultErrorHandler` com `DeadLetterPublishingRecoverer` para `-dlt`), `EvaluationController` (`POST /api/v1/evaluate` até `65.536` bytes e `GET /api/v1/runtime/info`), `RuntimeExceptionHandler`, `CorrelationIdFilter`, `RuntimeStartupBootstrap` (bootstrap via `ConsumerStartedEvent`/`ApplicationReadyEvent` + retry assíncrono), `RuntimeHealthIndicator` e métricas Micrometer.
+  - Empacotamento e multi-instância: `engine-runtime/Dockerfile` e `Produtos/plataforma-decisao/infra/local/docker-compose.runtimes.yml` (`pd-runtime-credito-1 :8081`, `pd-runtime-credito-2 :8082`, `pd-runtime-fraude-1 :8083`, rede externa `local_dev-local-net`).
+- **Qualidade e Auditoria Verificadas (`2026-11-21`):**
+  - `.\mvnw.cmd verify` no reactor completo (`decision-core`, `control-plane`, `engine-runtime`): **`197/197` testes passando** (`47` em `decision-core`, `105` unitários/`@WebMvcTest` + `11` Testcontainers ITs no `control-plane`, **`33` unitários/`@WebMvcTest` + `1` `EngineRuntimeIT`** com `KafkaContainer("apache/kafka:4.2.2")` no `engine-runtime`), `0` falhas e `0` skips.
+  - **PITest (`pitest-maven:1.30.2`):** `engine-runtime` com **`96%` de mutation score** (`44/46` mutantes mortos, `152/152 = 100%` line coverage, `0` sem cobertura), `control-plane` com **`86%`** (`214/249`) e `decision-core` com **`83%`** (`228/276`).
+  - **Pureza Hexagonal & Zero MongoDB:** `0` imports proibidos em `engine-runtime/{domain,application}` e `0` dependências/anotações MongoDB em `engine-runtime`.
+  - **Validação Local Integrada (Fase 7):** `control-plane :8080`, `engine-runtime :8081`, MongoDB 8 e Kafka 4.2.2 locais validados ponta a ponta (`GET /actuator/health` `UP`, `503 ENGINE_NOT_READY` pré-publicação, `publish` no `:8080`, hot-reload automático `v1` em `:8081`, avaliação `200 OK` inclusive após derrubar `:8080`, e `/v3/api-docs`).
+- **Sincronização do Cofre & DoD:**
+  - `RN-007` e `RN-008` ativadas em [regras-negocio.md](../../contexto/regras-negocio.md);
+  - Documentação criada/atualizada em [contratos-rest-engine-runtime.md](../../docs/contratos-rest-engine-runtime.md), [README.md](../../README.md), [apps/backend/README.md](../../apps/backend/README.md), [CHANGELOG.md](../../CHANGELOG.md), [EP-002](../../contexto/epicos/EP-002-runtime-isolado-sincrono-observabilidade.md) (`US-005 -> concluida`) e [estado-sessao.md](../../contexto/estado-sessao.md).
+  - DoD aprovado em `2026-11-21` e história movida para `historias/concluidas/`.

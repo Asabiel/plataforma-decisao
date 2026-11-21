@@ -22,6 +22,7 @@
     <modules>
         <module>decision-core</module>
         <module>control-plane</module>
+        <module>engine-runtime</module>
     </modules>
 
     <properties>
