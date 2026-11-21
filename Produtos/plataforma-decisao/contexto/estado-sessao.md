@@ -126,8 +126,14 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003,
 
 ## 2. Onde Paramos e Próximo Passo do Backlog
 
-- **`US-001` a `US-008` 100% Concluídas!** (`historias/concluidas/`). Todos os épicos (`EP-001` e `EP-002`), incluindo a coleção executável `US-007` e a suíte E2E integrada com evidências `US-008` (`34/34` aprovações em `16.6s`, `quadro-desempenho.md`, `resultado-execucao.md` e `navegacao-portal.webm`), foram entregues.
-- **Backlog atual:** vazio (`historias/backlog/` com apenas `.gitkeep`), pronto para novas demandas ou commit da `US-008`.
+- **`US-001` a `US-008` 100% Concluídas!** (`historias/concluidas/`). Todos os épicos (`EP-001` e `EP-002`), coleção `US-007`, diagrama [arquitetura-componentes.drawio](../docs/arquitetura-componentes.drawio), suíte E2E `US-008` (`a20498f`) e compilado [boas-decisoes-e-padroes.md](../docs/boas-decisoes-e-padroes.md) entregues.
+- **Últimos commits em `master`:** `a20498f` (`US-008`), `7c657e0` (`US-007` + diagrama draw.io), `c3fe68f` (`US-006`).
+- **Pendências na *working tree* (não commitadas):**
+  - [docs/boas-decisoes-e-padroes.md](../docs/boas-decisoes-e-padroes.md) e link em [README.md](../README.md);
+  - [exemplos/insomnia/plataforma-decisao-insomnia-collection.json](../exemplos/insomnia/plataforma-decisao-insomnia-collection.json) e link em [exemplos/README.md](../exemplos/README.md);
+  - Atualização deste checkpoint `contexto/estado-sessao.md`.
+- **Estado do Ambiente Local:** parado com segurança (`docker compose down` e zero processos ativos). O volume persistido do MongoDB foi resetado para conter exclusivamente os **3 motores da `US-007` publicados em `v1`** (`elegibilidade-credito-pf`, `precificacao-desconto-comercial`, `analise-fraude-transacao`).
+- **Backlog atual:** vazio (`historias/backlog/` com apenas `.gitkeep`).
 
 ---
 
@@ -142,5 +148,5 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003,
 
 ## 4. Próximo Passo Recomendado na Nova Sessão
 
-> **Revisar/commitar as entregas da `US-008` ou rodar novamente a validação E2E integrada (`executar-e2e-us007.ps1`):**
-> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e utilize `.\Produtos\plataforma-decisao\e2e-suite\executar-e2e-us007.ps1` para gerar novas evidências E2E ou especifique uma nova história de evolução."*
+> **Commite as documentações/Insomnia pendentes ou inicie novas evoluções (ex.: Scorecard visual, *Rule Flow* / *DMN subset*, *maker-checker*, RBAC ou avaliação assíncrona Kafka):**
+> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e `Produtos/plataforma-decisao/docs/boas-decisoes-e-padroes.md` antes de continuar o desenvolvimento."*

@@ -21,6 +21,8 @@ exemplos/
 ├── clientes-ficticios.json                     # Catálogo sintético com 12 perfis (CLI-001 a CLI-012)
 ├── scripts/
 │   └── validar-exemplos-local.ps1              # Carga idempotente e validação E2E dos 17 cenários em :8080
+├── insomnia/
+│   └── plataforma-decisao-insomnia-collection.json # Collection Insomnia v4 com casos prontos por motor e Sandbox
 ├── elegibilidade-credito-pf/
 │   ├── engine.json                             # Contrato CreateEngineRequest
 │   ├── draft.json                              # Tabela de Decisão PRIORITY + fallback

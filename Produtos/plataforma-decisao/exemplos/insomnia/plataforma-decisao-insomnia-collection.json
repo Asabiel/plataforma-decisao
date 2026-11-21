@@ -1,0 +1,720 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-11-21T20:51:34.377Z",
+  "__export_source": "insomnia.desktop.app:v2023.5.8",
+  "resources": [
+    {
+      "_id": "wrk_plataforma_decisao",
+      "_type": "workspace",
+      "parentId": null,
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "name": "Plataforma Interna de Decisao (US-007)",
+      "description": "Collection pronta para testar Control Plane (:8080), Sandbox e os 3 motores isolados (:8081/:8082/:8083).",
+      "scope": "collection"
+    },
+    {
+      "_id": "env_plataforma_decisao_base",
+      "_type": "environment",
+      "parentId": "wrk_plataforma_decisao",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "name": "Local Environment",
+      "data": {
+        "control_plane_url": "http://localhost:8080",
+        "runtime_credito_url": "http://localhost:8081",
+        "runtime_preco_url": "http://localhost:8082",
+        "runtime_fraude_url": "http://localhost:8083"
+      },
+      "isPrivate": false
+    },
+    {
+      "_id": "fld_control_plane",
+      "_type": "request_group",
+      "parentId": "wrk_plataforma_decisao",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "name": "0. Control Plane (:8080)",
+      "description": "Endpoints de consulta geral do Portal"
+    },
+    {
+      "_id": "req_cp_engines",
+      "_type": "request",
+      "parentId": "fld_control_plane",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "url": "{{ _.control_plane_url }}/api/v1/engines?page=0&size=20",
+      "name": "Listar Motores",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {}
+    },
+    {
+      "_id": "req_cp_topology",
+      "_type": "request",
+      "parentId": "fld_control_plane",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "url": "{{ _.control_plane_url }}/api/v1/topology",
+      "name": "Consultar Topologia Consolidada",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {}
+    },
+    {
+      "_id": "req_cp_health",
+      "_type": "request",
+      "parentId": "fld_control_plane",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "url": "{{ _.control_plane_url }}/actuator/health",
+      "name": "Healthcheck Control Plane",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {}
+    },
+    {
+      "_id": "fld_elegibilidade_credito_pf",
+      "_type": "request_group",
+      "parentId": "wrk_plataforma_decisao",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "name": "1. Credito PF (elegibilidade-credito-pf :8081)",
+      "description": "Requisicoes para o runtime isolado e Sandbox do motor elegibilidade-credito-pf"
+    },
+    {
+      "_id": "req_info_elegibilidade_credito_pf",
+      "_type": "request",
+      "parentId": "fld_elegibilidade_credito_pf",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "url": "{{ _.runtime_credito_url }}/api/v1/runtime/info",
+      "name": "GET Runtime Info (Snapshot Ativo)",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {}
+    },
+    {
+      "_id": "req_eval_sim_cred_01",
+      "_type": "request",
+      "parentId": "fld_elegibilidade_credito_pf",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "url": "{{ _.runtime_credito_url }}/api/v1/evaluate",
+      "name": "SIM-CRED-01 — Caminho feliz - Perfil Prime Consignado (priority 90)",
+      "description": "Validar regra de prioridade alta com LIST CONTAINS e comparacao numerica. (HTTP esperado: 200)",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"input\": {\n    \"score\": 820,\n    \"rendaMensal\": 9500,\n    \"comprometimentoRenda\": 0.22,\n    \"negativado\": false,\n    \"faixaIdade\": \"30_A_45\",\n    \"produtosAtivos\": [\n      \"CONTA_CORRENTE\",\n      \"CONSIGNADO_ATIVO\"\n    ],\n    \"codigoCampanhaParceiro\": \"SERVIDOR_PARCEIRO\"\n  }\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {}
+    },
+    {
+      "_id": "req_eval_sim_cred_02",
+      "_type": "request",
+      "parentId": "fld_elegibilidade_credito_pf",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "url": "{{ _.runtime_credito_url }}/api/v1/evaluate",
+      "name": "SIM-CRED-02 — Desempate deterministico PRIORITY por menor order (RN-005)",
+      "description": "Duas regras com priority=80 casam; deve vencer credito-bom-historico-ordem1 pela menor posicao. (HTTP esperado: 200)",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"input\": {\n    \"score\": 715,\n    \"rendaMensal\": 6200.5,\n    \"comprometimentoRenda\": 0.25,\n    \"negativado\": false,\n    \"faixaIdade\": \"25_A_35\",\n    \"produtosAtivos\": [\n      \"CONTA_DIGITAL\",\n      \"CARTAO_CREDITO\"\n    ]\n  }\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {}
+    },
+    {
+      "_id": "req_eval_sim_cred_03",
+      "_type": "request",
+      "parentId": "fld_elegibilidade_credito_pf",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "url": "{{ _.runtime_credito_url }}/api/v1/evaluate",
+      "name": "SIM-CRED-03 — Precisao decimal exata BigDecimal na fronteira 0.300 <= 0.30 (RN-012)",
+      "description": "Validar igualdade matematica entre comprometimentoRenda=0.300 e limiar <= 0.30. (HTTP esperado: 200)",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"input\": {\n    \"score\": 690,\n    \"rendaMensal\": 4500,\n    \"comprometimentoRenda\": 0.3,\n    \"negativado\": false,\n    \"faixaIdade\": \"30_A_45\",\n    \"produtosAtivos\": [\n      \"CONTA_DIGITAL\"\n    ],\n    \"codigoCampanhaParceiro\": \"CAMPANHA_PADRAO\"\n  }\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {}
+    },
+    {
+      "_id": "req_eval_sim_cred_04",
+      "_type": "request",
+      "parentId": "fld_elegibilidade_credito_pf",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "url": "{{ _.runtime_credito_url }}/api/v1/evaluate",
+      "name": "SIM-CRED-04 — Campo opcional ausente em NOT_EQUALS e regra desabilitada ignorada (RN-004, RN-005)",
+      "description": "Regra desabilitada (priority 999) ignorada; regra com codigoCampanhaParceiro NOT_EQUALS CAMPANHA_PADRAO avalia false quando ausente; vence faixa basica. (HTTP esperado: 200)",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"input\": {\n    \"score\": 650,\n    \"rendaMensal\": 4200,\n    \"comprometimentoRenda\": 0.28,\n    \"negativado\": false,\n    \"faixaIdade\": \"36_A_50\",\n    \"produtosAtivos\": [\n      \"CONTA_DIGITAL\"\n    ]\n  }\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {}
+    },
+    {
+      "_id": "req_eval_sim_cred_05",
+      "_type": "request",
+      "parentId": "fld_elegibilidade_credito_pf",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "url": "{{ _.runtime_credito_url }}/api/v1/evaluate",
+      "name": "SIM-CRED-05 — Recusa prioritaria por negativacao (priority 100)",
+      "description": "Regra de maior prioridade bloqueia cliente com negativado = true. (HTTP esperado: 200)",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"input\": {\n    \"score\": 480,\n    \"rendaMensal\": 3100,\n    \"comprometimentoRenda\": 0.45,\n    \"negativado\": true,\n    \"faixaIdade\": \"18_A_24\",\n    \"produtosAtivos\": [\n      \"CONTA_SIMPLES\"\n    ]\n  }\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {}
+    },
+    {
+      "_id": "req_eval_sim_cred_06",
+      "_type": "request",
+      "parentId": "fld_elegibilidade_credito_pf",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "url": "{{ _.runtime_credito_url }}/api/v1/evaluate",
+      "name": "SIM-CRED-06 — Acionamento de fallback explicito quando nenhuma regra condicional casa (RN-004)",
+      "description": "Perfil sem match condicional deve acionar credito-fallback-analise-manual. (HTTP esperado: 200)",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"input\": {\n    \"score\": 560,\n    \"rendaMensal\": 2100,\n    \"comprometimentoRenda\": 0.39,\n    \"negativado\": false,\n    \"faixaIdade\": \"18_A_24\",\n    \"produtosAtivos\": [\n      \"CONTA_SIMPLES\"\n    ]\n  }\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {}
+    },
+    {
+      "_id": "req_eval_sim_cred_07",
+      "_type": "request",
+      "parentId": "fld_elegibilidade_credito_pf",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "url": "{{ _.runtime_credito_url }}/api/v1/evaluate",
+      "name": "SIM-CRED-07 — Cenario negativo - Payload viola contrato na simulacao (422 INVALID_EVALUATION_INPUT)",
+      "description": "Omissao do campo obrigatorio score e tipo invalido em rendaMensal devem retornar HTTP 422. (HTTP esperado: 422)",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"input\": {\n    \"rendaMensal\": \"quatro-mil\",\n    \"comprometimentoRenda\": 0.25,\n    \"negativado\": false,\n    \"faixaIdade\": \"25_A_35\",\n    \"produtosAtivos\": [\n      \"CONTA_DIGITAL\"\n    ]\n  }\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {}
+    },
+    {
+      "_id": "req_sandbox_elegibilidade_credito_pf",
+      "_type": "request",
+      "parentId": "fld_elegibilidade_credito_pf",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "url": "{{ _.control_plane_url }}/api/v1/engines/elegibilidade-credito-pf/simulate",
+      "name": "Sandbox (:8080) — SIM-CRED-01 (DRAFT)",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"target\": \"DRAFT\",\n  \"input\": {\n    \"score\": 820,\n    \"rendaMensal\": 9500,\n    \"comprometimentoRenda\": 0.22,\n    \"negativado\": false,\n    \"faixaIdade\": \"30_A_45\",\n    \"produtosAtivos\": [\n      \"CONTA_CORRENTE\",\n      \"CONSIGNADO_ATIVO\"\n    ],\n    \"codigoCampanhaParceiro\": \"SERVIDOR_PARCEIRO\"\n  }\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {}
+    },
+    {
+      "_id": "fld_precificacao_desconto_comercial",
+      "_type": "request_group",
+      "parentId": "wrk_plataforma_decisao",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "name": "2. Precificacao Comercial (precificacao-desconto-comercial :8082)",
+      "description": "Requisicoes para o runtime isolado e Sandbox do motor precificacao-desconto-comercial"
+    },
+    {
+      "_id": "req_info_precificacao_desconto_comercial",
+      "_type": "request",
+      "parentId": "fld_precificacao_desconto_comercial",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "url": "{{ _.runtime_preco_url }}/api/v1/runtime/info",
+      "name": "GET Runtime Info (Snapshot Ativo)",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {}
+    },
+    {
+      "_id": "req_eval_sim_preco_01",
+      "_type": "request",
+      "parentId": "fld_precificacao_desconto_comercial",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "url": "{{ _.runtime_preco_url }}/api/v1/evaluate",
+      "name": "SIM-PRECO-01 — Politica FIRST - Parceiro Atacado VIP encerra avaliacao (RN-005)",
+      "description": "Regra preco-parceiro-atacado-vip casa primeiro e preco-atacado-volume-geral recebe SKIPPED_AFTER_FIRST. (HTTP esperado: 200)",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"input\": {\n    \"segmento\": \"ATACADO\",\n    \"regiao\": \"SUL\",\n    \"valorCarrinho\": 2500.75,\n    \"quantidadeItens\": 18,\n    \"clienteRecorrente\": true,\n    \"tagsPedido\": [\n      \"PARCEIRO_OURO\",\n      \"PEDIDO_PROGRAMADO\"\n    ],\n    \"cupomPromocional\": \"ATACADO15\"\n  }\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {}
+    },
+    {
+      "_id": "req_eval_sim_preco_02",
+      "_type": "request",
+      "parentId": "fld_precificacao_desconto_comercial",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "url": "{{ _.runtime_preco_url }}/api/v1/evaluate",
+      "name": "SIM-PRECO-02 — Decimal BigDecimal 500.000 >= 500.0, cupom ausente e regra desabilitada ignorada",
+      "description": "preco-black-friday-expirada ignorada; preco-cupom-exclusivo falha com opcional ausente; vence preco-recorrente-sudeste-decimal. (HTTP esperado: 200)",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"input\": {\n    \"segmento\": \"VAREJO\",\n    \"regiao\": \"SUDESTE\",\n    \"valorCarrinho\": 500,\n    \"quantidadeItens\": 5,\n    \"clienteRecorrente\": true,\n    \"tagsPedido\": [\n      \"ELETRONICOS\"\n    ]\n  }\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {}
+    },
+    {
+      "_id": "req_eval_sim_preco_03",
+      "_type": "request",
+      "parentId": "fld_precificacao_desconto_comercial",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "url": "{{ _.runtime_preco_url }}/api/v1/evaluate",
+      "name": "SIM-PRECO-03 — Contraste com campo opcional presente em NOT_EQUALS",
+      "description": "Com cupomPromocional presente (BEMVINDO10 != BLOQUEADO), preco-cupom-exclusivo casa em FIRST. (HTTP esperado: 200)",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"input\": {\n    \"segmento\": \"VAREJO\",\n    \"regiao\": \"SUDESTE\",\n    \"valorCarrinho\": 500,\n    \"quantidadeItens\": 5,\n    \"clienteRecorrente\": true,\n    \"tagsPedido\": [\n      \"ELETRONICOS\"\n    ],\n    \"cupomPromocional\": \"BEMVINDO10\"\n  }\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {}
+    },
+    {
+      "_id": "req_eval_sim_preco_04",
+      "_type": "request",
+      "parentId": "fld_precificacao_desconto_comercial",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "url": "{{ _.runtime_preco_url }}/api/v1/evaluate",
+      "name": "SIM-PRECO-04 — Sem match e sem fallback retornando defaultOutput (RN-009)",
+      "description": "Quando nenhuma regra casa e nao ha linha fallback, deve retornar matched=false e defaultOutput. (HTTP esperado: 200)",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"input\": {\n    \"segmento\": \"VAREJO\",\n    \"regiao\": \"NORTE\",\n    \"valorCarrinho\": 89.9,\n    \"quantidadeItens\": 2,\n    \"clienteRecorrente\": false,\n    \"tagsPedido\": [\n      \"BASICOS\"\n    ]\n  }\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {}
+    },
+    {
+      "_id": "req_eval_sim_preco_05",
+      "_type": "request",
+      "parentId": "fld_precificacao_desconto_comercial",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "url": "{{ _.runtime_preco_url }}/api/v1/evaluate",
+      "name": "SIM-PRECO-05 — Cenario negativo - Tipo invalido em valorCarrinho e campo obrigatorio ausente (422)",
+      "description": "Enviar texto em campo NUMBER e omitir regiao obrigatoria deve resultar em HTTP 422. (HTTP esperado: 422)",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"input\": {\n    \"segmento\": \"VAREJO\",\n    \"valorCarrinho\": \"valor-invalido\",\n    \"quantidadeItens\": 2,\n    \"clienteRecorrente\": false,\n    \"tagsPedido\": [\n      \"BASICOS\"\n    ]\n  }\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {}
+    },
+    {
+      "_id": "req_sandbox_precificacao_desconto_comercial",
+      "_type": "request",
+      "parentId": "fld_precificacao_desconto_comercial",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "url": "{{ _.control_plane_url }}/api/v1/engines/precificacao-desconto-comercial/simulate",
+      "name": "Sandbox (:8080) — SIM-PRECO-01 (DRAFT)",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"target\": \"DRAFT\",\n  \"input\": {\n    \"segmento\": \"ATACADO\",\n    \"regiao\": \"SUL\",\n    \"valorCarrinho\": 2500.75,\n    \"quantidadeItens\": 18,\n    \"clienteRecorrente\": true,\n    \"tagsPedido\": [\n      \"PARCEIRO_OURO\",\n      \"PEDIDO_PROGRAMADO\"\n    ],\n    \"cupomPromocional\": \"ATACADO15\"\n  }\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {}
+    },
+    {
+      "_id": "fld_analise_fraude_transacao",
+      "_type": "request_group",
+      "parentId": "wrk_plataforma_decisao",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "name": "3. Analise Antifraude (analise-fraude-transacao :8083)",
+      "description": "Requisicoes para o runtime isolado e Sandbox do motor analise-fraude-transacao"
+    },
+    {
+      "_id": "req_info_analise_fraude_transacao",
+      "_type": "request",
+      "parentId": "fld_analise_fraude_transacao",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "url": "{{ _.runtime_fraude_url }}/api/v1/runtime/info",
+      "name": "GET Runtime Info (Snapshot Ativo)",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {}
+    },
+    {
+      "_id": "req_eval_sim_fraude_01",
+      "_type": "request",
+      "parentId": "fld_analise_fraude_transacao",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "url": "{{ _.runtime_fraude_url }}/api/v1/evaluate",
+      "name": "SIM-FRAUDE-01 — Bloqueio imediato por alerta IP_TOR e alto risco (priority 100)",
+      "description": "Regra de bloqueio imediato vence com LIST CONTAINS e regra desabilitada (priority 999) e ignorada. (HTTP esperado: 200)",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"input\": {\n    \"canal\": \"APP_MOBILE\",\n    \"paisOrigem\": \"BR\",\n    \"valorTransacao\": 8500.5,\n    \"scoreRiscoDispositivo\": 91.25,\n    \"distanciaKmUltimaCompra\": 1850.5,\n    \"dispositivoNovo\": true,\n    \"alertasAtivos\": [\n      \"IP_TOR\",\n      \"TROCA_SENHA_RECENTE\"\n    ]\n  }\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {}
+    },
+    {
+      "_id": "req_eval_sim_fraude_02",
+      "_type": "request",
+      "parentId": "fld_analise_fraude_transacao",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "url": "{{ _.runtime_fraude_url }}/api/v1/evaluate",
+      "name": "SIM-FRAUDE-02 — Desempate PRIORITY por order e fronteira BigDecimal 2450.000 >= 2450.0 (RN-005, RN-012)",
+      "description": "Duas regras com priority=70 casam; deve vencer fraude-mfa-dispositivo-novo por menor order. (HTTP esperado: 200)",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"input\": {\n    \"canal\": \"WEB\",\n    \"paisOrigem\": \"BR\",\n    \"valorTransacao\": 2450,\n    \"scoreRiscoDispositivo\": 68.5,\n    \"distanciaKmUltimaCompra\": 120,\n    \"dispositivoNovo\": true,\n    \"alertasAtivos\": [\n      \"LOCAL_INCOMUM\"\n    ],\n    \"codigoDesafioAnterior\": \"MFA_PENDENTE\"\n  }\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {}
+    },
+    {
+      "_id": "req_eval_sim_fraude_03",
+      "_type": "request",
+      "parentId": "fld_analise_fraude_transacao",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "url": "{{ _.runtime_fraude_url }}/api/v1/evaluate",
+      "name": "SIM-FRAUDE-03 — Campo opcional ausente avalia NOT_EQUALS para false seguindo ao fallback (RN-004)",
+      "description": "Sem codigoDesafioAnterior, fraude-desafio-sem-historico-anterior avalia false e a transacao segue ao fallback. (HTTP esperado: 200)",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"input\": {\n    \"canal\": \"WEB\",\n    \"paisOrigem\": \"BR\",\n    \"valorTransacao\": 300,\n    \"scoreRiscoDispositivo\": 45,\n    \"distanciaKmUltimaCompra\": 10,\n    \"dispositivoNovo\": false,\n    \"alertasAtivos\": []\n  }\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {}
+    },
+    {
+      "_id": "req_eval_sim_fraude_04",
+      "_type": "request",
+      "parentId": "fld_analise_fraude_transacao",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "url": "{{ _.runtime_fraude_url }}/api/v1/evaluate",
+      "name": "SIM-FRAUDE-04 — Aprovacao por fallback para compra presencial de baixo risco",
+      "description": "Nenhuma regra de alerta casa; fallback aprova com risco BAIXO. (HTTP esperado: 200)",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"input\": {\n    \"canal\": \"POS_PRESENCIAL\",\n    \"paisOrigem\": \"BR\",\n    \"valorTransacao\": 145.9,\n    \"scoreRiscoDispositivo\": 12,\n    \"distanciaKmUltimaCompra\": 4.2,\n    \"dispositivoNovo\": false,\n    \"alertasAtivos\": []\n  }\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {}
+    },
+    {
+      "_id": "req_eval_sim_fraude_05",
+      "_type": "request",
+      "parentId": "fld_analise_fraude_transacao",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "url": "{{ _.runtime_fraude_url }}/api/v1/evaluate",
+      "name": "SIM-FRAUDE-05 — Cenario negativo - Campo LIST recebe string e valorTransacao obrigatorio ausente (422)",
+      "description": "Violacoes de tipo em alertasAtivos e ausencia de valorTransacao devem gerar 422 INVALID_EVALUATION_INPUT. (HTTP esperado: 422)",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"input\": {\n    \"canal\": \"WEB\",\n    \"paisOrigem\": \"BR\",\n    \"scoreRiscoDispositivo\": 50,\n    \"distanciaKmUltimaCompra\": 15,\n    \"dispositivoNovo\": false,\n    \"alertasAtivos\": \"IP_TOR\"\n  }\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {}
+    },
+    {
+      "_id": "req_sandbox_analise_fraude_transacao",
+      "_type": "request",
+      "parentId": "fld_analise_fraude_transacao",
+      "modified": 1795294294372,
+      "created": 1795294294372,
+      "url": "{{ _.control_plane_url }}/api/v1/engines/analise-fraude-transacao/simulate",
+      "name": "Sandbox (:8080) — SIM-FRAUDE-01 (DRAFT)",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"target\": \"DRAFT\",\n  \"input\": {\n    \"canal\": \"APP_MOBILE\",\n    \"paisOrigem\": \"BR\",\n    \"valorTransacao\": 8500.5,\n    \"scoreRiscoDispositivo\": 91.25,\n    \"distanciaKmUltimaCompra\": 1850.5,\n    \"dispositivoNovo\": true,\n    \"alertasAtivos\": [\n      \"IP_TOR\",\n      \"TROCA_SENHA_RECENTE\"\n    ]\n  }\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {}
+    }
+  ]
+}
