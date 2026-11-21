@@ -48,6 +48,8 @@ sequenceDiagram
 | `GET` | `/api/v1/engines` | `200 OK` | Lista motores de forma paginada (`page`, `size` `1..100`, `sort`, `search` por `engineKey` ou `name`). | — |
 | `GET` | `/api/v1/engines/{engineKey}` | `200 OK` | Retorna detalhes completos do motor e seu contrato de entrada e saída. | — |
 | `PUT` | `/api/v1/engines/{engineKey}` | `200 OK` | Atualiza `name`, `description`, `inputFields` e `outputFields` mediante controle otimista (`version`). | `RN-001`, `RN-002`, `RN-011` |
+| `GET` | `/api/v1/engines/{engineKey}/draft` | `200 OK` | Retorna o rascunho (`DRAFT`) ativo de Tabela de Decisão do motor (`404 DRAFT_NOT_FOUND` quando ainda não criado). | `RN-003` |
+| `PUT` | `/api/v1/engines/{engineKey}/draft` | `200 OK` | Cria (`version: null`) ou atualiza (`version >= 0`) o rascunho de Tabela de Decisão do motor (`X-Actor-Id` opcional). | `RN-003`, `RN-004`, `RN-005`, `RN-012` |
 
 ### Tipos Permitidos no Contrato (`FieldType`)
 - `STRING`
@@ -64,11 +66,17 @@ Todas as respostas de erro utilizam `Content-Type: application/problem+json` com
 | Status HTTP | `code` | Gatilho |
 | :--- | :--- | :--- |
 | `400 Bad Request` | `VALIDATION_ERROR` | Falha de Bean Validation, JSON malformado, `FieldType` inválido ou parâmetros de paginação fora do intervalo (`page < 0`, `size < 1` ou `size > 100`). |
-| `404 Not Found` | `ENGINE_NOT_FOUND` | `engineKey` informado em `GET` ou `PUT /api/v1/engines/{engineKey}` não existe. |
+| `404 Not Found` | `ENGINE_NOT_FOUND` | `engineKey` informado em `GET`/`PUT /api/v1/engines/{engineKey}` ou `/draft` não existe. |
+| `404 Not Found` | `DRAFT_NOT_FOUND` | O motor existe, mas ainda não possui rascunho de Tabela de Decisão salvo (`GET /api/v1/engines/{engineKey}/draft`). |
 | `409 Conflict` | `RN-001` | Tentativa de cadastrar `engineKey` já existente na coleção `engines` (`idx_engines_engine_key_unique`). |
-| `409 Conflict` | `OPTIMISTIC_LOCK_CONFLICT` | Versão (`version`) enviada no `PUT /api/v1/engines/{engineKey}` diverge do `@Version` atual no MongoDB. |
-| `409 Conflict` | `RN-011` | Alteração de contrato remove ou muda o `FieldType` de campo referenciado por rascunho (`DRAFT`) ativo (`EngineContractCompatibilityPort`). |
+| `409 Conflict` | `OPTIMISTIC_LOCK_CONFLICT` | Versão (`version`) enviada no `PUT /api/v1/engines/{engineKey}` ou `PUT /api/v1/engines/{engineKey}/draft` diverge do `@Version` atual no MongoDB. |
+| `409 Conflict` | `RN-011` | Alteração de contrato remove ou muda o `FieldType` de campo referenciado por rascunho (`DRAFT`) ativo (`DraftEngineContractCompatibilityAdapter`). |
 | `422 Unprocessable Entity` | `RN-001` | `engineKey` fora do padrão `kebab-case` (`^[a-z0-9]+(?:-[a-z0-9]+)*$`) ou tamanho fora de `3..64`. |
 | `422 Unprocessable Entity` | `RN-002` | Lista `inputFields` ou `outputFields` vazia (`< 1`) ou acima do limite (`> 50`). |
+| `422 Unprocessable Entity` | `RN-003` | Condição ou saída da Tabela de Decisão referencia campo inexistente no `EngineContract` atual do motor. |
 | `422 Unprocessable Entity` | `DUPLICATE_CONTRACT_FIELD` | Nomes de campos duplicados (*case-insensitive*) na mesma lista de entrada ou de saída. |
 | `422 Unprocessable Entity` | `INVALID_CONTRACT_FIELD` | Nome de campo fora do padrão `^[a-zA-Z][a-zA-Z0-9_]{0,63}$` ou descrição acima de `255` caracteres. |
+| `422 Unprocessable Entity` | `INVALID_OPERATOR_FOR_TYPE` | Operador incompatível com o `FieldType` do campo na condição (`RN-012`). |
+| `422 Unprocessable Entity` | `INVALID_CONDITION_VALUE` | Valor da condição incompatível com o `FieldType`, lista vazia ou acima de `100` itens em `IN` (`RN-012`). |
+| `422 Unprocessable Entity` | `INVALID_OUTPUT_VALUE` | Linha sem nenhum campo de saída (`RN-004`) ou valor de saída incompatível com o `FieldType` declarado (`RN-012`). |
+| `422 Unprocessable Entity` | `INVALID_RULE_DEFINITION` | Mais de `1` linha fallback (`RN-004`), `rule.id` duplicado, `priority < 0`, excesso de regras (`> 500`) ou condições (`> 20`). |

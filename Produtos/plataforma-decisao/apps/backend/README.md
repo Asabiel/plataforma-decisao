@@ -12,17 +12,13 @@ apps/backend/
 ├── mvnw / mvnw.cmd                # Maven Wrapper
 ├── decision-core/                 # Núcleo puro Java 25 (zero dependências Spring/Mongo/Jackson)
 │   └── src/main/java/com/plataformadecisao/core/
-│       └── engine/                # EngineKey, EngineContract, FieldType, definições e exceções
+│       ├── engine/                # EngineKey, EngineContract, FieldType, definições e exceções
+│       └── rule/                  # RuleDefinition, DecisionTableDefinition, DecisionRule, RuleCondition, HitPolicy, ConditionOperator, RuleContractValidator
 └── control-plane/                 # Portal API (:8080) — Arquitetura Hexagonal
     └── src/main/java/com/plataformadecisao/controlplane/
         ├── ControlPlaneApplication.java
-        └── engine/
-            ├── domain/            # DecisionEngine, EnginePage, portas in/out e exceções puras
-            ├── application/       # EngineManagementService
-            ├── adapter/
-            │   ├── in/web/        # EngineController, GlobalExceptionHandler, CorrelationIdFilter, mapper, DTOs
-            │   └── out/persistence/ # EngineDocument, SpringDataEngineRepository, MongoEngineRepositoryAdapter
-            └── config/            # EngineBeanConfig, MongoAuditingConfig, LocalCorsConfig, OpenApiConfig
+        ├── engine/                # US-001: Motores e contratos (/api/v1/engines)
+        └── ruleset/               # US-002: Rascunhos (DRAFT) de Tabela de Decisão (/api/v1/engines/{engineKey}/draft) e compatibilidade RN-011
 ```
 
 ---
@@ -32,7 +28,9 @@ apps/backend/
 - `POST /api/v1/engines` — Cadastra motor e contrato de entrada/saída (`201 Created` + header `Location`)
 - `GET /api/v1/engines?page=0&size=20&sort=createdAt,desc&search=` — Lista motores paginados
 - `GET /api/v1/engines/{engineKey}` — Consulta detalhes do motor
-- `PUT /api/v1/engines/{engineKey}` — Atualiza metadados e contrato (controle otimista via `version`)
+- `PUT /api/v1/engines/{engineKey}` — Atualiza metadados e contrato (controle otimista via `version` e proteção de rascunho ativo `409 RN-011`)
+- `GET /api/v1/engines/{engineKey}/draft` — Consulta o rascunho (`DRAFT`) ativo de Tabela de Decisão do motor (`200 OK` ou `404 DRAFT_NOT_FOUND`)
+- `PUT /api/v1/engines/{engineKey}/draft` — Cria (`version: null`) ou atualiza (`version >= 0`) o rascunho de Tabela de Decisão validando contrato (`RN-003`), operadores/tipos (`RN-012`) e fallback único (`RN-004`)
 - **OpenAPI / Swagger UI (perfil `local`):** `/v3/api-docs` e `/swagger-ui.html`
 - **Actuator Health:** `/actuator/health`
 - **Erros:** `ProblemDetail` (RFC 9457, `application/problem+json`) com `code`, `correlationId`, `timestamp` e `errors`.
@@ -56,11 +54,11 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 ---
 
-## Qualidade Validada (Fase 5 — `US-001`)
+## Qualidade Validada (`US-001` e Fase 4A da `US-002`)
 
-- **Testes Unitários & `@WebMvcTest` (`.\mvnw.cmd test`):** `104` testes passando (`27` em `decision-core` + `77` em `control-plane`), `0` falhas, `0` skips.
+- **Testes Unitários & `@WebMvcTest` (`.\mvnw.cmd test`):** `120` testes passando (`33` em `decision-core` + `87` em `control-plane`), `0` falhas, `0` skips.
 - **Testes de Mutação PITest:**
-  - `decision-core`: **97%** *mutation score* (`31/32` mutantes mortos, `0` sem cobertura).
-  - `control-plane`: **99%** *mutation score* (`71/72` mutantes mortos, `0` sem cobertura).
-- **Testes de Integração Testcontainers (`.\mvnw.cmd verify` — `EngineControlPlaneIT` com `mongo:8.0` real):** `5` testes passando (`0` falhas, `0` skips) validando índices MongoDB (`idx_engines_engine_key_unique`, `idx_engines_created_at_desc`, `idx_engines_name`), jornada `CT-01 -> CT-02 -> CT-03`, `CT-06` (`409 RN-001`), `CT-10` (`409 OPTIMISTIC_LOCK_CONFLICT`) e erros `ProblemDetail` RFC 9457.
+  - `decision-core`: **95%** *mutation score* (`133/140` mutantes mortos, Line Coverage `332/337 = 99%`, `0` sem cobertura).
+  - `control-plane`: **97%** *mutation score* (`99/102` mutantes mortos, Line Coverage `243/243 = 100%`, `0` sem cobertura).
+- **Testes de Integração Testcontainers (`.\mvnw.cmd verify` — `EngineControlPlaneIT` e `RuleDraftControlPlaneIT` com `mongo:8` real):** `7` testes passando (`0` falhas, `0` skips) validando índices MongoDB (`engines` e `rule_drafts`), precisão `BigDecimal`/`Decimal128`, controle otimista (`409 OPTIMISTIC_LOCK_CONFLICT`), bloqueio cruzado `409 RN-011` e erros `ProblemDetail` RFC 9457.
 - **Pureza Hexagonal:** `0` imports proibidos (`org.springframework`, `tools.jackson`, `com.fasterxml`, `jakarta.`) no núcleo e domínio/aplicação.

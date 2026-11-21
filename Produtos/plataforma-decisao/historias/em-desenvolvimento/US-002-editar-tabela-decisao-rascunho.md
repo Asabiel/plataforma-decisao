@@ -2,7 +2,7 @@
 id: US-002
 epico: EP-001
 titulo: "Criar e editar tabela de decisão em rascunho com condições JSON e Hit Policy"
-status: refinada
+status: em-desenvolvimento
 prioridade: alta
 regras_negocio: [RN-003, RN-004, RN-005, RN-011, RN-012]
 adrs: [ADR-0001, ADR-0002]
@@ -263,9 +263,9 @@ Com o motor cadastrado, o Analista de Regras precisa de uma interface e estrutur
 ---
 
 ### 2.7 Decomposição em Tarefas Técnicas
-- [ ] **T1 — Domínio Puro de Regras (`decision-core`) & Aplicação (`control-plane`):** implementar `RuleDefinition`, `DecisionTableDefinition`, `DecisionRule`, `RuleCondition`, `HitPolicy`, `ConditionOperator`, `RuleContractValidator`, `InvalidRuleDefinitionException` no `decision-core`, e `RuleDraft`, portas e `RuleDraftManagementService` no `control-plane`.
-- [ ] **T2 — Persistência MongoDB (`control-plane`):** criar `RuleDraftDocument`, `SpringDataRuleDraftRepository`, índices (`idx_rule_drafts_engine_key_unique`, `idx_rule_drafts_updated_at_desc`), conversor `BigDecimal`/`Decimal128`, `RuleDraftPersistenceMapper` e `MongoRuleDraftRepositoryAdapter`.
-- [ ] **T3 — Camada Web REST (`control-plane`):** implementar `RuleDraftController` (`GET`/`PUT /api/v1/engines/{engineKey}/draft`), DTOs `record`, `RuleDraftWebMapper`, extensão do `GlobalExceptionHandler` (`ProblemDetail`) e OpenAPI.
+- [x] **T1 — Domínio Puro de Regras (`decision-core`) & Aplicação (`control-plane`):** implementar `RuleDefinition`, `DecisionTableDefinition`, `DecisionRule`, `RuleCondition`, `HitPolicy`, `ConditionOperator`, `RuleContractValidator`, `InvalidRuleDefinitionException` no `decision-core`, e `RuleDraft`, portas e `RuleDraftManagementService` no `control-plane`.
+- [x] **T2 — Persistência MongoDB (`control-plane`):** criar `RuleDraftDocument`, `SpringDataRuleDraftRepository`, índices (`idx_rule_drafts_engine_key_unique`, `idx_rule_drafts_updated_at_desc`), conversor `BigDecimal`/`Decimal128`, `RuleDraftPersistenceMapper` e `MongoRuleDraftRepositoryAdapter`.
+- [x] **T3 — Camada Web REST (`control-plane`):** implementar `RuleDraftController` (`GET`/`PUT /api/v1/engines/{engineKey}/draft`), DTOs `record`, `RuleDraftWebMapper`, extensão do `GlobalExceptionHandler` (`ProblemDetail`) e OpenAPI.
 - [ ] **T4 — Frontend Angular 22+ (`features/rules/`):** implementar `RulesDraftApiService`, `RuleDraftStore`, `DecisionTableEditorPageComponent`, editores dinâmicos de condição/saída, reordenação acessível por teclado e guarda de saída sem salvar.
 - [ ] **T5 — Qualidade Completa:** cenários BDD na Camada 3 (DoR), unitários JUnit 6 + AssertJ + Mockito + PITest (`>= 80%`), integração Testcontainers `MongoDBContainer` (`*IT.java`), Vitest + StrykerJS (`>= 75%`) e Playwright E2E.
 - [ ] **T6 — Documentação & Sync do Cofre:** atualizar OpenAPI, READMEs, `CHANGELOG.md` e Camada 4 da `US-002`.

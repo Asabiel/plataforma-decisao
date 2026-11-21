@@ -90,9 +90,12 @@
                     <targetClasses>
                         <param>com.plataformadecisao.controlplane.engine.domain.*</param>
                         <param>com.plataformadecisao.controlplane.engine.application.*</param>
+                        <param>com.plataformadecisao.controlplane.ruleset.domain.*</param>
+                        <param>com.plataformadecisao.controlplane.ruleset.application.*</param>
                     </targetClasses>
                     <targetTests>
                         <param>com.plataformadecisao.controlplane.engine.*Test</param>
+                        <param>com.plataformadecisao.controlplane.ruleset.*Test</param>
                     </targetTests>
                     <mutators>
                         <mutator>DEFAULTS</mutator>

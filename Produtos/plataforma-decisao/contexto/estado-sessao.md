@@ -24,7 +24,7 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001]
 - **ADRs do Projeto:** [ADR-0001](./adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md) (Reactor Maven multi-módulo `decision-core`, `control-plane`, `engine-runtime`) e [ADR-0002](./adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md) (`aceita` — modelo polimórfico de regras, Embedded Outbox, fan-out Kafka e topologia reativa).
 - **Histórias:**
   - `US-001` em [historias/concluidas/US-001-cadastrar-motor-decisao.md](../historias/concluidas/US-001-cadastrar-motor-decisao.md) (`status: concluida`, Fases 1 a 7 concluídas, Camadas 1 a 4 preenchidas, DoR e DoD 100% aprovados e validados localmente).
-  - `US-002` em [historias/refinadas/US-002-editar-tabela-decisao-rascunho.md](../historias/refinadas/US-002-editar-tabela-decisao-rascunho.md) (`status: refinada`, Camadas 1, 2 e 3 com `CT-01`..`CT-12` e Gate DoR aprovado em 2026-11-20 — pronta para iniciar a Fase 4A Backend / Fase 4B Frontend).
+  - `US-002` em [historias/em-desenvolvimento/US-002-editar-tabela-decisao-rascunho.md](../historias/em-desenvolvimento/US-002-editar-tabela-decisao-rascunho.md) (`status: em-desenvolvimento`, Gate DoR aprovado + **Fase 4A Backend (`T1`–`T3`) concluída e validada** com PITest `95%`/`97%` e Testcontainers `RuleDraftControlPlaneIT` passando — pronta para a Fase 4B Frontend `T4`).
   - `US-003` a `US-006` em `historias/backlog/` (`status: backlog`) com **Fase 1 (Negócio) e Fase 2 (Refinamento Técnico — Camada 2) concluídas e alinhadas** (`RN-001`..`RN-012`), pendentes apenas da Fase 3 (BDD / DoR).
 
 ### Backend da `US-001` Concluído e Validado (`Produtos/plataforma-decisao/apps/backend/`)
@@ -58,12 +58,23 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001]
 - **Infraestrutura Docker Compose (`infra/local/docker-compose.yml`):** `local-mongodb` (`:27017` `healthy`), `local-kafka` (`:9092` `healthy`), `local-kafka-ui` (`:8085` `UP 200`), `local-mongo-express` (`:8086` `Up`).
 - **Serviços da Aplicação:** `control-plane` em `http://localhost:8080/actuator/health` (`UP 200`) e Portal Angular em `http://localhost:4200` (`UP 200`), validados com `healthcheck-local.ps1 -Projeto plataforma-decisao` e Playwright E2E real (`$env:E2E_LIVE_BACKEND='true'`, `2/2` passando).
 
+### Backend da `US-002` (Fase 4A — `T1`, `T2`, `T3`) Concluído e Validado (`Produtos/plataforma-decisao/apps/backend/`)
+- **Módulo `decision-core` (`com.plataformadecisao.core.rule` — 100% Java 25 puro):**
+  - Produção: `RuleDefinition` (`sealed interface`), `DecisionTableDefinition`, `DecisionRule`, `RuleCondition`, `HitPolicy`, `ConditionOperator`, `RuleContractValidator` (matriz `FieldType x ConditionOperator`, normalização `BigDecimal`, `RN-003`, `RN-004`, `RN-012`) e `InvalidRuleDefinitionException`.
+  - Testes (`33` testes passando no módulo): `DecisionTableDefinitionTest`, `RuleContractValidatorTest`, `EngineKeyTest`, `EngineContractTest`.
+  - **PITest `decision-core`:** Line Coverage `332/337 (99%)`, Mutation Score `133/140 (95%)`, `0` mutantes sem cobertura.
+- **Módulo `control-plane` (`com.plataformadecisao.controlplane.ruleset`):**
+  - Produção: `RuleDraft`, `RuleDraftNotFoundException` (`DRAFT_NOT_FOUND`), `RuleDraftConcurrencyException` (`OPTIMISTIC_LOCK_CONFLICT`), `GetRuleDraftUseCase`, `SaveRuleDraftUseCase`, `RuleDraftRepositoryPort`, `RuleDraftManagementService`, `DraftEngineContractCompatibilityAdapter` (`RN-011` `@Primary`), `RuleDraftDocument` (`rule_drafts` com `idx_rule_drafts_engine_key_unique` e `idx_rule_drafts_updated_at_desc`), `SpringDataRuleDraftRepository`, `RuleDraftPersistenceMapper` (`BigDecimal <-> Decimal128`), `MongoRuleDraftRepositoryAdapter`, `RuleDraftController` (`GET`/`PUT /api/v1/engines/{engineKey}/draft`), `RuleDraftWebMapper`, DTOs `record`, `RuleDraftBeanConfig` e extensão do `GlobalExceptionHandler`.
+  - Testes unitários e `@WebMvcTest` (`87` testes passando no módulo) + **Testcontainers (`RuleDraftControlPlaneIT` + `EngineControlPlaneIT` com `mongo:8`):** `7` testes de integração passando via `.\mvnw.cmd verify`.
+  - **PITest `control-plane`:** Line Coverage `243/243 (100%)`, Mutation Score `99/102 (97%)`, `0` mutantes sem cobertura.
+  - **Pureza Hexagonal:** `0` imports proibidos (`org.springframework`, `tools.jackson`, `com.fasterxml`, `jakarta.`) no núcleo e em `{engine,ruleset}/{domain,application}`.
+
 ---
 
 ## 2. Onde Paramos e Próximo Passo do Backlog
 
 - **`US-001` 100% Concluída** (`T1` a `T6` finalizadas e movida para `historias/concluidas/`).
-- **`US-002` com Gate DoR Aprovado (Fase 3 concluída):** movida para `historias/refinadas/US-002-editar-tabela-decisao-rascunho.md` com `CT-01` a `CT-12`, pronta para **Fase 4A (`desenvolver-backend-java`: `T1`–`T3`)** e **Fase 4B (`desenvolver-frontend-angular`: `T4`)**.
+- **`US-002` em Desenvolvimento (`T1`–`T3` Backend concluídos e validados):** resta implementar a **Fase 4B (`desenvolver-frontend-angular`: `T4` — feature `features/rules/` em `/engines/:engineKey/rules`)**, seguida de **Fase 5 (`T5` — Vitest + StrykerJS + Playwright E2E)** e **Fases 6 e 7 (`T6`)**.
 
 ---
 
@@ -78,8 +89,8 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001]
 
 ## 4. Próximo Passo Recomendado na Nova Sessão
 
-> **Opção A — Iniciar Fase 4A (Backend Java 25 / Spring Boot 4.2.0) da `US-002`:**
-> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e use a skill `desenvolver-backend-java` para implementar a Fase 4A (`T1`–`T3`: `decision-core` `com.plataformadecisao.core.rule` e `control-plane` `com.plataformadecisao.controlplane.ruleset` + `DraftEngineContractCompatibilityAdapter` `RN-011`) da `US-002`."*
+> **Opção A — Implementar Fase 4B (Frontend Angular 22.3.0 — `T4`) da `US-002`:**
+> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e use a skill `desenvolver-frontend-angular` para implementar a Fase 4B (`T4`: `features/rules/` com `RulesDraftApiService`, `RuleDraftStore`, `DecisionTableEditorPageComponent`, filtro de operadores por `FieldType`, reordenação acessível por teclado e integração em `/engines/:engineKey`) da `US-002`."*
 >
 > **Opção B — Executar Fase 3 (BDD / DoR) para `US-003` a `US-006`:**
 > *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e use a skill `garantir-qualidade` (Modo 1: BDD) para escrever os casos de teste Gherkin da Camada 3 e aprovar o DoR de `US-003` a `US-006`."*

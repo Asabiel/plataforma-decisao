@@ -6,8 +6,11 @@ import com.plataformadecisao.controlplane.engine.domain.exception.EngineConcurre
 import com.plataformadecisao.controlplane.engine.domain.exception.EngineNotFoundException;
 import com.plataformadecisao.controlplane.engine.domain.exception.IncompatibleContractChangeException;
 import com.plataformadecisao.controlplane.engine.domain.exception.InvalidEngineMetadataException;
+import com.plataformadecisao.controlplane.ruleset.domain.exception.RuleDraftConcurrencyException;
+import com.plataformadecisao.controlplane.ruleset.domain.exception.RuleDraftNotFoundException;
 import com.plataformadecisao.core.engine.InvalidEngineContractException;
 import com.plataformadecisao.core.engine.InvalidEngineKeyException;
+import com.plataformadecisao.core.rule.InvalidRuleDefinitionException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.net.URI;
@@ -142,6 +145,28 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(InvalidEngineContractException.class)
     ResponseEntity<ProblemDetail> onInvalidContract(InvalidEngineContractException ex, HttpServletRequest request) {
+        return build(HttpStatus.UNPROCESSABLE_CONTENT, BUSINESS_SLUG, BUSINESS_TITLE, ex.getMessage(), ex.getCode(),
+            List.of(new FieldViolationResponse(ex.getField(), ex.getMessage())), request);
+    }
+
+    @ExceptionHandler(RuleDraftNotFoundException.class)
+    ResponseEntity<ProblemDetail> onDraftNotFound(RuleDraftNotFoundException ex, HttpServletRequest request) {
+        return build(HttpStatus.NOT_FOUND, "draft-not-found", "Rascunho de regras não encontrado",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(RuleDraftConcurrencyException.class)
+    ResponseEntity<ProblemDetail> onDraftConcurrency(RuleDraftConcurrencyException ex, HttpServletRequest request) {
+        return build(HttpStatus.CONFLICT, "optimistic-lock-conflict", "Conflito de concorrência otimista",
+            ex.getMessage(), ex.getCode(),
+            List.of(new FieldViolationResponse("version", ex.getMessage())), request);
+    }
+
+    @ExceptionHandler(InvalidRuleDefinitionException.class)
+    ResponseEntity<ProblemDetail> onInvalidRuleDefinition(
+        InvalidRuleDefinitionException ex,
+        HttpServletRequest request
+    ) {
         return build(HttpStatus.UNPROCESSABLE_CONTENT, BUSINESS_SLUG, BUSINESS_TITLE, ex.getMessage(), ex.getCode(),
             List.of(new FieldViolationResponse(ex.getField(), ex.getMessage())), request);
     }
