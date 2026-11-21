@@ -39,7 +39,7 @@ flowchart LR
 - **Contexto de Negócio:** [visao-produto.md](./contexto/visao-produto.md), [personas.md](./contexto/personas.md), [regras-negocio.md](./contexto/regras-negocio.md), [glossario-dominio.md](./contexto/glossario-dominio.md)
 - **Épicos:** [EP-001](./contexto/epicos/EP-001-portal-parametrizacao-regras.md), [EP-002](./contexto/epicos/EP-002-runtime-isolado-sincrono-observabilidade.md)
 - **ADRs do Projeto:** [ADR-0001](./contexto/adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md), [ADR-0002](./contexto/adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md)
-- **Documentação Técnica (`docs/`):** [contratos-rest-control-plane.md](./docs/contratos-rest-control-plane.md) e [contratos-rest-engine-runtime.md](./docs/contratos-rest-engine-runtime.md)
+- **Documentação Técnica (`docs/`):** [contratos-rest-control-plane.md](./docs/contratos-rest-control-plane.md), [contratos-rest-engine-runtime.md](./docs/contratos-rest-engine-runtime.md) e [arquitetura-componentes.drawio](./docs/arquitetura-componentes.drawio)
 - **Histórias Concluídas:**
   - [US-001 — Cadastrar motor de decisão e definir contrato de entrada e saída](./historias/concluidas/US-001-cadastrar-motor-decisao.md)
   - [US-002 — Criar e editar tabela de decisão em rascunho com condições JSON e Hit Policy](./historias/concluidas/US-002-editar-tabela-decisao-rascunho.md)
@@ -47,7 +47,9 @@ flowchart LR
   - [US-004 — Publicar versão imutável de regras e distribuir evento via Kafka](./historias/concluidas/US-004-publicar-versao-regras-e-distribuir.md)
   - [US-005 — Executar motor isolado configurável com avaliação síncrona REST e hot-reload](./historias/concluidas/US-005-executar-motor-isolado-avaliacao-rest.md)
   - [US-006 — Registrar heartbeat das instâncias isoladas e visualizar topologia no portal](./historias/concluidas/US-006-heartbeat-topologia-instancias-portal.md)
-- **Histórias em Backlog:** `historias/backlog/` (`US-007`)
+  - [US-007 — Coleção completa de 3 exemplos de motores (crédito, precificação e antifraude), clientes fictícios e simulações](./historias/concluidas/US-007-colecao-exemplos-motores-simulacao.md)
+- **Histórias em Backlog:** todos os itens atuais de `EP-001` e `EP-002` concluídos (`historias/backlog/` vazio).
+- **Coleção de Exemplos & Simulação (`US-007`):** [exemplos/](./exemplos/README.md) (`elegibilidade-credito-pf`, `precificacao-desconto-comercial`, `analise-fraude-transacao` + `12` perfis fictícios)
 - **Aplicações:** [apps/backend/](./apps/backend/README.md) e [apps/frontend/](./apps/frontend/README.md)
 - **Changelog do Produto:** [CHANGELOG.md](./CHANGELOG.md)
 

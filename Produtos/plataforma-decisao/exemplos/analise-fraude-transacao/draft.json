@@ -1,0 +1,174 @@
+{
+  "ruleType": "DECISION_TABLE",
+  "hitPolicy": "PRIORITY",
+  "rules": [
+    {
+      "id": "fraude-regra-teste-desabilitada",
+      "priority": 999,
+      "description": "Regra em calibracao mantida desabilitada para nao afetar decisoes produtivas.",
+      "enabled": false,
+      "conditions": [
+        {
+          "field": "dispositivoNovo",
+          "operator": "EQUALS",
+          "value": true
+        },
+        {
+          "field": "valorTransacao",
+          "operator": "GREATER_OR_EQUAL",
+          "value": 100.00
+        }
+      ],
+      "outputs": {
+        "acao": "BLOQUEAR",
+        "nivelRisco": "TESTE",
+        "exigeMfa": false,
+        "motivo": "REGRA_EM_CALIBRACAO"
+      }
+    },
+    {
+      "id": "fraude-bloqueio-ip-suspeito",
+      "priority": 100,
+      "description": "Bloqueio imediato quando ha alerta IP_TOR com valor acima de R$ 1.000 e score de risco elevado.",
+      "enabled": true,
+      "conditions": [
+        {
+          "field": "alertasAtivos",
+          "operator": "CONTAINS",
+          "value": "IP_TOR"
+        },
+        {
+          "field": "valorTransacao",
+          "operator": "GREATER_THAN",
+          "value": 1000.00
+        },
+        {
+          "field": "scoreRiscoDispositivo",
+          "operator": "GREATER_OR_EQUAL",
+          "value": 85.00
+        }
+      ],
+      "outputs": {
+        "acao": "BLOQUEAR",
+        "nivelRisco": "CRITICO",
+        "exigeMfa": false,
+        "motivo": "IP_ANONIMIZADOR_ALTO_RISCO"
+      }
+    },
+    {
+      "id": "fraude-desafio-sem-historico-anterior",
+      "priority": 90,
+      "description": "Solicita revisao quando codigoDesafioAnterior estiver presente e diferente de MFA_CONCLUIDO (RN-004).",
+      "enabled": true,
+      "conditions": [
+        {
+          "field": "canal",
+          "operator": "EQUALS",
+          "value": "WEB"
+        },
+        {
+          "field": "codigoDesafioAnterior",
+          "operator": "NOT_EQUALS",
+          "value": "MFA_CONCLUIDO"
+        },
+        {
+          "field": "scoreRiscoDispositivo",
+          "operator": "LESS_THAN",
+          "value": 60.00
+        }
+      ],
+      "outputs": {
+        "acao": "REVISAO_MANUAL",
+        "nivelRisco": "ALTO",
+        "exigeMfa": true,
+        "motivo": "SEM_VALIDACAO_ANTERIOR_CONCLUIDA"
+      }
+    },
+    {
+      "id": "fraude-mfa-dispositivo-novo",
+      "priority": 70,
+      "description": "Primeira regra prioridade 70 (vence empate por menor order sobre fronteira decimal >= 2450.0).",
+      "enabled": true,
+      "conditions": [
+        {
+          "field": "canal",
+          "operator": "IN",
+          "value": [
+            "WEB",
+            "APP_MOBILE"
+          ]
+        },
+        {
+          "field": "dispositivoNovo",
+          "operator": "EQUALS",
+          "value": true
+        },
+        {
+          "field": "valorTransacao",
+          "operator": "GREATER_OR_EQUAL",
+          "value": 2450.0
+        },
+        {
+          "field": "scoreRiscoDispositivo",
+          "operator": "GREATER_OR_EQUAL",
+          "value": 60.00
+        }
+      ],
+      "outputs": {
+        "acao": "DESAFIAR_MFA",
+        "nivelRisco": "MEDIO",
+        "exigeMfa": true,
+        "motivo": "DISPOSITIVO_NOVO_VALOR_RELEVANTE"
+      }
+    },
+    {
+      "id": "fraude-mfa-valor-web",
+      "priority": 70,
+      "description": "Segunda regra prioridade 70 para demonstrar desempate deterministico por order (RN-005).",
+      "enabled": true,
+      "conditions": [
+        {
+          "field": "canal",
+          "operator": "EQUALS",
+          "value": "WEB"
+        },
+        {
+          "field": "paisOrigem",
+          "operator": "EQUALS",
+          "value": "BR"
+        },
+        {
+          "field": "distanciaKmUltimaCompra",
+          "operator": "LESS_OR_EQUAL",
+          "value": 150.0
+        },
+        {
+          "field": "valorTransacao",
+          "operator": "GREATER_THAN",
+          "value": 1000.00
+        }
+      ],
+      "outputs": {
+        "acao": "REVISAO_MANUAL",
+        "nivelRisco": "ALTO",
+        "exigeMfa": true,
+        "motivo": "SEGUNDA_REGRA_PRIORIDADE_70"
+      }
+    },
+    {
+      "id": "fraude-fallback-aprovar",
+      "priority": 0,
+      "description": "Aprova transacoes fora de zonas de risco conhecidas.",
+      "enabled": true,
+      "conditions": [],
+      "outputs": {
+        "acao": "APROVAR",
+        "nivelRisco": "BAIXO",
+        "exigeMfa": false,
+        "motivo": "TRANSACAO_DENTRO_PERFIL_ESPERADO"
+      }
+    }
+  ],
+  "defaultOutput": {},
+  "version": null
+}

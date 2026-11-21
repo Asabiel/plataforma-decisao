@@ -36,7 +36,7 @@ tags: [epico, control-plane, portal, tabela-decisao]
 | 2 | `US-002` | Criar e editar tabela de decisão em rascunho (`DRAFT`) | `concluida` |
 | 3 | `US-003` | Simular regras no Sandbox do portal antes de publicar | `concluida` |
 | 4 | `US-004` | Publicar versão imutável e distribuir evento de atualização | `concluida` |
-| 5 | `US-007` | Coleção completa de 3 exemplos de motores (crédito, preço e antifraude), clientes fictícios, regras e massas para simulação (sem construção de código) | `backlog` |
+| 5 | `US-007` | Coleção completa de 3 exemplos de motores (crédito, preço e antifraude), clientes fictícios, regras e massas para simulação (sem construção de código) | `concluida` |
 
 ---
 

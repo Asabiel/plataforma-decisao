@@ -1,0 +1,246 @@
+<mxfile host="app.diagrams.net" modified="2026-11-21T15:55:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="plataforma-decisao-componentes" name="Arquitetura de Componentes">
+    <mxGraphModel dx="1680" dy="1050" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1920" pageHeight="1280" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Título -->
+        <mxCell id="title-banner" value="&lt;b&gt;Plataforma Interna de Decisão — Arquitetura de Componentes (US-001 a US-007)&lt;/b&gt;&lt;br&gt;Java 25 LTS · Spring Boot 4.2.0 · Angular 22.3.0 (Zoneless/Signals) · MongoDB 8 · Apache Kafka 4.2.2 KRaft" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#0f172a;fontColor=#f8fafc;fontSize=15;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1840" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- Atores -->
+        <mxCell id="actor-analista" value="&lt;b&gt;Analista (PER-01) / Eng. Plataforma (PER-02)&lt;/b&gt;&lt;br&gt;Motores, Regras, Sandbox, Publicação e Topologia" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#e2e8f0;strokeColor=#334155;fontColor=#0f172a;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="105" y="120" width="45" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="actor-consumer" value="&lt;b&gt;Sistemas Consumidores&lt;/b&gt;&lt;br&gt;(Originação, Checkout, Antifraude)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#475569;fontColor=#0f172a;fontSize=12;align=center;verticalAlign=middle;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="1360" y="135" width="300" height="90" as="geometry" />
+        </mxCell>
+
+        <!-- Portal Angular -->
+        <mxCell id="grp-frontend" value="&lt;b&gt;Portal Único — Frontend Angular 22.3.0 (:4200 | Standalone · Zoneless · Signals · OnPush)&lt;/b&gt;" style="swimlane;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#1d4ed8;fontColor=#1e3a8a;fontSize=13;startSize=32;rounded=1;arcSize=8;" vertex="1" parent="1">
+          <mxGeometry x="300" y="100" width="840" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="fe-engines" value="&lt;b&gt;features/engines&lt;/b&gt;&lt;br&gt;&lt;i&gt;/engines&lt;/i&gt;&lt;br&gt;Cadastro &amp;amp; Contratos&lt;br&gt;(US-001)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;fontSize=11;" vertex="1" parent="grp-frontend">
+          <mxGeometry x="15" y="45" width="150" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="fe-rules" value="&lt;b&gt;features/rules&lt;/b&gt;&lt;br&gt;&lt;i&gt;/engines/:key/rules&lt;/i&gt;&lt;br&gt;Editor Tabela DRAFT&lt;br&gt;(US-002)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;fontSize=11;" vertex="1" parent="grp-frontend">
+          <mxGeometry x="180" y="45" width="150" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="fe-sandbox" value="&lt;b&gt;features/sandbox&lt;/b&gt;&lt;br&gt;&lt;i&gt;/engines/:key/sandbox&lt;/i&gt;&lt;br&gt;Simulação Read-Only&lt;br&gt;(US-003)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;fontSize=11;" vertex="1" parent="grp-frontend">
+          <mxGeometry x="345" y="45" width="150" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="fe-versions" value="&lt;b&gt;features/versions&lt;/b&gt;&lt;br&gt;&lt;i&gt;/engines/:key/versions&lt;/i&gt;&lt;br&gt;Publicação Imutável&lt;br&gt;(US-004)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;fontSize=11;" vertex="1" parent="grp-frontend">
+          <mxGeometry x="510" y="45" width="150" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="fe-topology" value="&lt;b&gt;features/topology&lt;/b&gt;&lt;br&gt;&lt;i&gt;/topology&lt;/i&gt;&lt;br&gt;ONLINE/OFFLINE/DEFASADA&lt;br&gt;(US-006)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;fontSize=11;" vertex="1" parent="grp-frontend">
+          <mxGeometry x="675" y="45" width="150" height="110" as="geometry" />
+        </mxCell>
+
+        <!-- Control Plane -->
+        <mxCell id="grp-control-plane" value="&lt;b&gt;Control Plane API (:8080 — Arquitetura Hexagonal · Java 25 + Spring Boot 4.2.0)&lt;/b&gt;" style="swimlane;whiteSpace=wrap;html=1;fillColor=#f0fdf4;strokeColor=#15803d;fontColor=#14532d;fontSize=13;startSize=32;rounded=1;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="330" width="920" height="350" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-engine" value="&lt;b&gt;engine&lt;/b&gt;&lt;br&gt;/api/v1/engines&lt;br&gt;RN-001 · RN-002 · RN-011&lt;br&gt;(US-001)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontColor=#14532d;fontSize=11;" vertex="1" parent="grp-control-plane">
+          <mxGeometry x="20" y="45" width="164" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-ruleset" value="&lt;b&gt;ruleset&lt;/b&gt;&lt;br&gt;GET/PUT .../draft&lt;br&gt;Tabela DRAFT · RN-003/011&lt;br&gt;(US-002)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontColor=#14532d;fontSize=11;" vertex="1" parent="grp-control-plane">
+          <mxGeometry x="199" y="45" width="164" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-sandbox" value="&lt;b&gt;sandbox&lt;/b&gt;&lt;br&gt;POST .../simulate&lt;br&gt;DRAFT / PUBLISHED&lt;br&gt;(US-003)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontColor=#14532d;fontSize=11;" vertex="1" parent="grp-control-plane">
+          <mxGeometry x="378" y="45" width="164" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-publication" value="&lt;b&gt;publication&lt;/b&gt;&lt;br&gt;/publish · /versions*&lt;br&gt;Imutável · Idempotency-Key&lt;br&gt;(US-004)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontColor=#14532d;fontSize=11;" vertex="1" parent="grp-control-plane">
+          <mxGeometry x="557" y="45" width="164" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-topology" value="&lt;b&gt;topology&lt;/b&gt;&lt;br&gt;/api/v1/topology&lt;br&gt;RN-010 · Gauges Micrometer&lt;br&gt;(US-006)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontColor=#14532d;fontSize=11;" vertex="1" parent="grp-control-plane">
+          <mxGeometry x="736" y="45" width="164" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-cross" value="&lt;b&gt;Infraestrutura Transversal Control Plane&lt;/b&gt;&lt;br&gt;GlobalExceptionHandler (RFC 9457 ProblemDetail) · CorrelationIdFilter (X-Correlation-Id)&lt;br&gt;OpenAPI 3.1 (/v3/api-docs, /swagger-ui.html) · Actuator (/actuator/health)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#16a34a;fontColor=#14532d;fontSize=11;dashed=1;" vertex="1" parent="grp-control-plane">
+          <mxGeometry x="20" y="195" width="522" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-messaging" value="&lt;b&gt;Adapters Kafka &amp;amp; Outbox (Control Plane)&lt;/b&gt;&lt;br&gt;RulePublicationOutboxRelay + Scheduler -&amp;gt; KafkaTemplate (acks=all)&lt;br&gt;RuntimeHeartbeatKafkaListener (DefaultErrorHandler -&amp;gt; -dlt)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#bbf7d0;strokeColor=#15803d;fontColor=#14532d;fontSize=11;" vertex="1" parent="grp-control-plane">
+          <mxGeometry x="557" y="195" width="343" height="125" as="geometry" />
+        </mxCell>
+
+        <!-- Execution Plane -->
+        <mxCell id="grp-execution-plane" value="&lt;b&gt;Execution Plane Isolado (:8081+ — Zero MongoDB · RN-007 Isolamento · RN-008 Autonomia Offline)&lt;/b&gt;" style="swimlane;whiteSpace=wrap;html=1;fillColor=#faf5ff;strokeColor=#7e22ce;fontColor=#581c87;fontSize=13;startSize=32;rounded=1;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="1140" y="330" width="740" height="420" as="geometry" />
+        </mxCell>
+        <mxCell id="er-primary" value="&lt;b&gt;engine-runtime (:8081 | ex.: ENGINE_KEY=elegibilidade-credito, credito-1)&lt;/b&gt;" style="swimlane;whiteSpace=wrap;html=1;fillColor=#f3e8ff;strokeColor=#9333ea;fontColor=#581c87;fontSize=12;startSize=28;rounded=1;" vertex="1" parent="grp-execution-plane">
+          <mxGeometry x="20" y="45" width="450" height="355" as="geometry" />
+        </mxCell>
+        <mxCell id="er-eval-ctrl" value="&lt;b&gt;EvaluationController&lt;/b&gt;&lt;br&gt;POST /api/v1/evaluate (64 KB)&lt;br&gt;GET /api/v1/runtime/info" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9333ea;fontColor=#3b0764;fontSize=11;" vertex="1" parent="er-primary">
+          <mxGeometry x="15" y="45" width="200" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="er-snapshot-store" value="&lt;b&gt;InMemoryAtomicSnapshotStore&lt;/b&gt;&lt;br&gt;AtomicReference (lock-free)&lt;br&gt;+ Cache LRU (1.000 eventIds)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9333ea;fontColor=#3b0764;fontSize=11;" vertex="1" parent="er-primary">
+          <mxGeometry x="235" y="45" width="200" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="er-bootstrap" value="&lt;b&gt;RuntimeStartupBootstrap&lt;/b&gt;&lt;br&gt;GET /versions/latest (+ retry)&lt;br&gt;RuntimeHealthIndicator (UP)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9d5ff;strokeColor=#7e22ce;fontColor=#3b0764;fontSize=11;" vertex="1" parent="er-primary">
+          <mxGeometry x="15" y="145" width="200" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="er-kafka-consumer" value="&lt;b&gt;RulePublishedKafkaListener&lt;/b&gt;&lt;br&gt;Fan-out group.id · SHA-256&lt;br&gt;Filtro RN-007 · -dlt" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9d5ff;strokeColor=#7e22ce;fontColor=#3b0764;fontSize=11;" vertex="1" parent="er-primary">
+          <mxGeometry x="235" y="145" width="200" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="er-heartbeat" value="&lt;b&gt;Módulo heartbeat (US-006)&lt;/b&gt;&lt;br&gt;HeartbeatScheduler (10s) + ImmediateHeartbeatOnReloadHook&lt;br&gt;HeartbeatEmissionService (log WARN sem bloquear /evaluate — RN-008)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d8b4fe;strokeColor=#6b21a8;fontColor=#3b0764;fontSize=11;" vertex="1" parent="er-primary">
+          <mxGeometry x="15" y="250" width="420" height="85" as="geometry" />
+        </mxCell>
+
+        <mxCell id="er-replica-2" value="&lt;b&gt;Réplica credito-2 (:8082)&lt;/b&gt;&lt;br&gt;ENGINE_KEY=elegibilidade-credito&lt;br&gt;Container Docker (pd-runtime-credito-2)&lt;br&gt;Zero MongoDB · Fan-out Kafka" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9d5ff;strokeColor=#7e22ce;fontColor=#3b0764;fontSize=11;dashed=1;" vertex="1" parent="grp-execution-plane">
+          <mxGeometry x="490" y="65" width="230" height="135" as="geometry" />
+        </mxCell>
+        <mxCell id="er-replica-3" value="&lt;b&gt;Instância fraude-1 (:8083)&lt;/b&gt;&lt;br&gt;ENGINE_KEY=alerta-fraude&lt;br&gt;Container Docker (pd-runtime-fraude-1)&lt;br&gt;Isolamento RN-007 · Autonomia RN-008" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9d5ff;strokeColor=#7e22ce;fontColor=#3b0764;fontSize=11;dashed=1;" vertex="1" parent="grp-execution-plane">
+          <mxGeometry x="490" y="235" width="230" height="135" as="geometry" />
+        </mxCell>
+
+        <!-- Núcleo decision-core -->
+        <mxCell id="grp-decision-core" value="&lt;b&gt;Módulo Compartilhado decision-core (Java 25 Puro — 0 imports Spring / Jackson / Jakarta / BSON)&lt;/b&gt;" style="swimlane;whiteSpace=wrap;html=1;fillColor=#fffbeb;strokeColor=#b45309;fontColor=#78350f;fontSize=12;startSize=30;rounded=1;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="340" y="790" width="620" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="dc-engine" value="&lt;b&gt;core.engine&lt;/b&gt;&lt;br&gt;EngineKey · FieldType&lt;br&gt;EngineContract" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#d97706;fontColor=#78350f;fontSize=11;" vertex="1" parent="grp-decision-core">
+          <mxGeometry x="15" y="45" width="135" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="dc-rule" value="&lt;b&gt;core.rule&lt;/b&gt;&lt;br&gt;DecisionTableDefinition&lt;br&gt;RuleContractValidator" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#d97706;fontColor=#78350f;fontSize=11;" vertex="1" parent="grp-decision-core">
+          <mxGeometry x="165" y="45" width="140" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="dc-eval" value="&lt;b&gt;core.evaluation&lt;/b&gt;&lt;br&gt;DecisionTableEvaluator&lt;br&gt;NumericValues (BigDecimal)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#d97706;fontColor=#78350f;fontSize=11;" vertex="1" parent="grp-decision-core">
+          <mxGeometry x="320" y="45" width="145" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="dc-pub" value="&lt;b&gt;core.publication&lt;/b&gt;&lt;br&gt;RuleSnapshotChecksum&lt;br&gt;(SHA-256 canônico)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#d97706;fontColor=#78350f;fontSize=11;" vertex="1" parent="grp-decision-core">
+          <mxGeometry x="480" y="45" width="125" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- Coleção Exemplos US-007 -->
+        <mxCell id="box-exemplos" value="&lt;b&gt;Coleção Exemplos (US-007)&lt;/b&gt;&lt;br&gt;exemplos/ · 3 motores + 12 perfis + 17 simulações&lt;br&gt;validar-exemplos-local.ps1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ecfeff;strokeColor=#0e7490;fontColor=#164e63;fontSize=11;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="790" width="240" height="90" as="geometry" />
+        </mxCell>
+
+        <!-- MongoDB 8 -->
+        <mxCell id="grp-mongodb" value="&lt;b&gt;MongoDB 8 (:27017 — Banco plataforma_decisao_db · Infra Docker Compose)&lt;/b&gt;" style="swimlane;whiteSpace=wrap;html=1;fillColor=#ecfdf5;strokeColor=#047857;fontColor=#064e3b;fontSize=12;startSize=30;rounded=1;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1000" width="760" height="240" as="geometry" />
+        </mxCell>
+        <mxCell id="db-engines" value="&lt;b&gt;engines&lt;/b&gt;&lt;br&gt;Contratos &amp;amp; versão publicada&lt;br&gt;(RN-001 · $inc/$max)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#d1fae5;strokeColor=#059669;fontColor=#064e3b;fontSize=11;" vertex="1" parent="grp-mongodb">
+          <mxGeometry x="20" y="45" width="220" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="db-drafts" value="&lt;b&gt;rule_drafts&lt;/b&gt;&lt;br&gt;Tabelas DRAFT (Decimal128)&lt;br&gt;Optimistic Lock (@Version)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#d1fae5;strokeColor=#059669;fontColor=#064e3b;fontSize=11;" vertex="1" parent="grp-mongodb">
+          <mxGeometry x="265" y="45" width="220" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="db-snapshots" value="&lt;b&gt;rule_snapshots&lt;/b&gt;&lt;br&gt;Snapshots imutáveis append-only&lt;br&gt;+ Embedded Outbox (PENDING/SENT)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#d1fae5;strokeColor=#059669;fontColor=#064e3b;fontSize=11;" vertex="1" parent="grp-mongodb">
+          <mxGeometry x="510" y="45" width="230" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="db-idem" value="&lt;b&gt;idempotency_keys&lt;/b&gt;&lt;br&gt;Chaves Idempotency-Key&lt;br&gt;Índice TTL 24h" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#d1fae5;strokeColor=#059669;fontColor=#064e3b;fontSize=11;" vertex="1" parent="grp-mongodb">
+          <mxGeometry x="20" y="140" width="220" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="db-instances" value="&lt;b&gt;runtime_instances&lt;/b&gt;&lt;br&gt;Upsert monotônico heartbeats&lt;br&gt;Índice TTL 24h (86400s)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#d1fae5;strokeColor=#059669;fontColor=#064e3b;fontSize=11;" vertex="1" parent="grp-mongodb">
+          <mxGeometry x="265" y="140" width="220" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="db-express" value="&lt;b&gt;Mongo Express (:8086)&lt;/b&gt;&lt;br&gt;Inspeção local MongoDB" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#059669;fontColor=#064e3b;fontSize=11;dashed=1;" vertex="1" parent="grp-mongodb">
+          <mxGeometry x="510" y="145" width="230" height="65" as="geometry" />
+        </mxCell>
+
+        <!-- Apache Kafka 4.2.2 -->
+        <mxCell id="grp-kafka" value="&lt;b&gt;Apache Kafka 4.2.2 KRaft (:9092 — Mensageria Event-Driven · Infra Docker Compose)&lt;/b&gt;" style="swimlane;whiteSpace=wrap;html=1;fillColor=#fff7ed;strokeColor=#c2410c;fontColor=#7c2d12;fontSize=12;startSize=30;rounded=1;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="1000" width="840" height="240" as="geometry" />
+        </mxCell>
+        <mxCell id="kf-rules-pub" value="&lt;b&gt;Tópico: plataforma-decisao.rules.published.v1&lt;/b&gt;&lt;br&gt;Partition Key: engineKey · Fan-out para todos os runtimes" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffedd5;strokeColor=#ea580c;fontColor=#7c2d12;fontSize=11;" vertex="1" parent="grp-kafka">
+          <mxGeometry x="20" y="45" width="380" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="kf-rules-dlt" value="&lt;b&gt;DLT: plataforma-decisao.rules.published.v1-dlt&lt;/b&gt;&lt;br&gt;JSON inválido / SHA-256 divergente (engine-runtime)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fee2e2;strokeColor=#dc2626;fontColor=#7f1d1d;fontSize=11;" vertex="1" parent="grp-kafka">
+          <mxGeometry x="20" y="140" width="380" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="kf-hb" value="&lt;b&gt;Tópico: plataforma-decisao.runtime.heartbeat.v1&lt;/b&gt;&lt;br&gt;Partition Key: engineKey:instanceId · Consumido pelo Control Plane" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffedd5;strokeColor=#ea580c;fontColor=#7c2d12;fontSize=11;" vertex="1" parent="grp-kafka">
+          <mxGeometry x="430" y="45" width="390" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="kf-hb-dlt" value="&lt;b&gt;DLT: ...runtime.heartbeat.v1-dlt&lt;/b&gt;&lt;br&gt;Heartbeat malformado (control-plane)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fee2e2;strokeColor=#dc2626;fontColor=#7f1d1d;fontSize=11;" vertex="1" parent="grp-kafka">
+          <mxGeometry x="430" y="140" width="240" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="kf-ui" value="&lt;b&gt;Kafbat Kafka UI&lt;/b&gt;&lt;br&gt;:8085" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#ea580c;fontColor=#7c2d12;fontSize=11;dashed=1;" vertex="1" parent="grp-kafka">
+          <mxGeometry x="685" y="140" width="135" height="75" as="geometry" />
+        </mxCell>
+
+        <!-- Edges / Setas -->
+        <mxCell id="edge-user-ui" value="Navega &amp;amp; parametriza" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=2;fontSize=11;" edge="1" parent="1" source="actor-analista" target="grp-frontend">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge-ui-cp" value="REST /api/v1/* + X-Correlation-Id (proxy /api)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1d4ed8;strokeWidth=2;fontSize=11;exitX=0.45;exitY=1;entryX=0.7;entryY=0;" edge="1" parent="1" source="grp-frontend" target="grp-control-plane">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge-consumer-eval" value="POST /api/v1/evaluate (síncrono, lock-free)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#7e22ce;strokeWidth=2;fontSize=11;exitX=0.25;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="actor-consumer" target="er-eval-ctrl">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge-exemplos-cp" value="Carga &amp;amp; validação 17 cenários (REST :8080)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0e7490;strokeWidth=2;dashed=1;fontSize=11;exitX=0.5;exitY=0;entryX=0.13;entryY=1;" edge="1" parent="1" source="box-exemplos" target="grp-control-plane">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge-cp-mongo" value="Persistência MongoDB ($inc/$max · TTL 24h)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#047857;strokeWidth=2;fontSize=11;exitX=0.3;exitY=1;entryX=0.37;entryY=0;" edge="1" parent="1" source="grp-control-plane" target="grp-mongodb">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge-cp-core" value="&amp;lt;&amp;lt;usa&amp;gt;&amp;gt; validação, simulação e SHA-256" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#b45309;strokeWidth=2;dashed=1;fontSize=11;exitX=0.67;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="grp-control-plane" target="grp-decision-core">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge-er-core" value="&amp;lt;&amp;lt;usa&amp;gt;&amp;gt; avaliação &amp;amp; SHA-256" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#b45309;strokeWidth=2;dashed=1;fontSize=11;exitX=0;exitY=0.88;entryX=1;entryY=0.5;" edge="1" parent="1" source="grp-execution-plane" target="grp-decision-core">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1080" y="700" />
+              <mxPoint x="1080" y="863" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="edge-bootstrap" value="Bootstrap GET /versions/latest" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#15803d;strokeWidth=2;fontSize=11;exitX=0;exitY=0.5;entryX=1;entryY=0.3;" edge="1" parent="1" source="er-bootstrap" target="cp-publication">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1050" y="563" />
+              <mxPoint x="1050" y="413" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="edge-outbox-kafka" value="Publica versão imutável (Outbox -&amp;gt; Kafka)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#ea580c;strokeWidth=2;fontSize=11;exitX=1;exitY=0.75;entryX=0.25;entryY=0;" edge="1" parent="1" source="cp-messaging" target="kf-rules-pub">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1010" y="619" />
+              <mxPoint x="1010" y="965" />
+              <mxPoint x="1155" y="965" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="edge-kafka-fanout" value="Fan-out hot-reload (RN-007)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#9333ea;strokeWidth=2;fontSize=11;exitX=0.6;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="kf-rules-pub" target="er-kafka-consumer">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1288" y="945" />
+              <mxPoint x="1495" y="945" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="edge-hb-publish" value="Heartbeat periódico (10s) + pós-reload" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#ea580c;strokeWidth=2;fontSize=11;exitX=0.8;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="er-heartbeat" target="kf-hb">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1511" y="880" />
+              <mxPoint x="1665" y="880" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="edge-hb-consume" value="Consome heartbeats -&amp;gt; runtime_instances" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0f766e;strokeWidth=2;fontSize=11;exitX=0.2;exitY=0;entryX=1;entryY=0.35;" edge="1" parent="1" source="kf-hb" target="cp-messaging">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1548" y="915" />
+              <mxPoint x="1030" y="915" />
+              <mxPoint x="1030" y="569" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,276 @@
+{
+  "ruleType": "DECISION_TABLE",
+  "hitPolicy": "PRIORITY",
+  "rules": [
+    {
+      "id": "credito-regra-teste-desabilitada",
+      "priority": 999,
+      "description": "Regra piloto desabilitada para demonstrar SKIPPED_DISABLED mesmo com maior prioridade.",
+      "enabled": false,
+      "conditions": [
+        {
+          "field": "faixaIdade",
+          "operator": "EQUALS",
+          "value": "36_A_50"
+        },
+        {
+          "field": "score",
+          "operator": "GREATER_OR_EQUAL",
+          "value": 600
+        }
+      ],
+      "outputs": {
+        "aprovado": true,
+        "limiteAprovado": 99999.00,
+        "taxaJurosMensal": 0.50,
+        "motivo": "REGRA_DESABILITADA"
+      }
+    },
+    {
+      "id": "credito-recusa-negativado",
+      "priority": 100,
+      "description": "Bloqueio imediato para clientes com restricao cadastral ativa.",
+      "enabled": true,
+      "conditions": [
+        {
+          "field": "negativado",
+          "operator": "EQUALS",
+          "value": true
+        }
+      ],
+      "outputs": {
+        "aprovado": false,
+        "limiteAprovado": 0,
+        "taxaJurosMensal": 0,
+        "motivo": "RESTRICAO_CADASTRAL_ATIVA"
+      }
+    },
+    {
+      "id": "credito-campanha-parceiro-especial",
+      "priority": 95,
+      "description": "Oferta especial se codigoCampanhaParceiro estiver presente e for diferente de CAMPANHA_PADRAO (RN-004).",
+      "enabled": true,
+      "conditions": [
+        {
+          "field": "negativado",
+          "operator": "EQUALS",
+          "value": false
+        },
+        {
+          "field": "codigoCampanhaParceiro",
+          "operator": "NOT_EQUALS",
+          "value": "CAMPANHA_PADRAO"
+        },
+        {
+          "field": "score",
+          "operator": "GREATER_OR_EQUAL",
+          "value": 650
+        },
+        {
+          "field": "faixaIdade",
+          "operator": "EQUALS",
+          "value": "36_A_50"
+        }
+      ],
+      "outputs": {
+        "aprovado": true,
+        "limiteAprovado": 28000.00,
+        "taxaJurosMensal": 1.35,
+        "motivo": "CAMPANHA_PARCEIRO_ATIVA"
+      }
+    },
+    {
+      "id": "credito-prime-servidor",
+      "priority": 90,
+      "description": "Linha Prime para consignado ativo com score acima de 750 e baixa divida.",
+      "enabled": true,
+      "conditions": [
+        {
+          "field": "negativado",
+          "operator": "EQUALS",
+          "value": false
+        },
+        {
+          "field": "score",
+          "operator": "GREATER_THAN",
+          "value": 750
+        },
+        {
+          "field": "rendaMensal",
+          "operator": "GREATER_OR_EQUAL",
+          "value": 8000.00
+        },
+        {
+          "field": "comprometimentoRenda",
+          "operator": "LESS_OR_EQUAL",
+          "value": 0.25
+        },
+        {
+          "field": "produtosAtivos",
+          "operator": "CONTAINS",
+          "value": "CONSIGNADO_ATIVO"
+        }
+      ],
+      "outputs": {
+        "aprovado": true,
+        "limiteAprovado": 45000.00,
+        "taxaJurosMensal": 1.19,
+        "motivo": "APROVADO_PERFIL_PRIME"
+      }
+    },
+    {
+      "id": "credito-bom-historico-ordem1",
+      "priority": 80,
+      "description": "Primeira regra de prioridade 80 (vence empate por menor order conforme RN-005).",
+      "enabled": true,
+      "conditions": [
+        {
+          "field": "negativado",
+          "operator": "EQUALS",
+          "value": false
+        },
+        {
+          "field": "score",
+          "operator": "GREATER_OR_EQUAL",
+          "value": 700
+        },
+        {
+          "field": "comprometimentoRenda",
+          "operator": "LESS_THAN",
+          "value": 0.30
+        },
+        {
+          "field": "produtosAtivos",
+          "operator": "CONTAINS",
+          "value": "CARTAO_CREDITO"
+        }
+      ],
+      "outputs": {
+        "aprovado": true,
+        "limiteAprovado": 18000.00,
+        "taxaJurosMensal": 1.69,
+        "motivo": "DESEMPATE_PRIORIDADE_ORDEM_1"
+      }
+    },
+    {
+      "id": "credito-renda-media-ordem2",
+      "priority": 80,
+      "description": "Segunda regra de prioridade 80 usada para demonstrar empate resolvido pela ordem.",
+      "enabled": true,
+      "conditions": [
+        {
+          "field": "negativado",
+          "operator": "EQUALS",
+          "value": false
+        },
+        {
+          "field": "rendaMensal",
+          "operator": "GREATER_OR_EQUAL",
+          "value": 5000.00
+        },
+        {
+          "field": "faixaIdade",
+          "operator": "IN",
+          "value": [
+            "25_A_35",
+            "30_A_45"
+          ]
+        }
+      ],
+      "outputs": {
+        "aprovado": true,
+        "limiteAprovado": 12000.00,
+        "taxaJurosMensal": 1.99,
+        "motivo": "SEGUNDA_REGRA_MESMA_PRIORIDADE"
+      }
+    },
+    {
+      "id": "credito-padrao-margem-exata",
+      "priority": 70,
+      "description": "Aprovacao na fronteira decimal exata comprometimentoRenda <= 0.30 (BigDecimal).",
+      "enabled": true,
+      "conditions": [
+        {
+          "field": "negativado",
+          "operator": "EQUALS",
+          "value": false
+        },
+        {
+          "field": "score",
+          "operator": "GREATER_OR_EQUAL",
+          "value": 690
+        },
+        {
+          "field": "comprometimentoRenda",
+          "operator": "LESS_OR_EQUAL",
+          "value": 0.30
+        },
+        {
+          "field": "codigoCampanhaParceiro",
+          "operator": "EQUALS",
+          "value": "CAMPANHA_PADRAO"
+        }
+      ],
+      "outputs": {
+        "aprovado": true,
+        "limiteAprovado": 9500.00,
+        "taxaJurosMensal": 2.15,
+        "motivo": "MARGEM_DECIMAL_EXATA_APROVADA"
+      }
+    },
+    {
+      "id": "credito-faixa-basica",
+      "priority": 50,
+      "description": "Aprovacao intermediaria quando campanha parceiro nao se aplica.",
+      "enabled": true,
+      "conditions": [
+        {
+          "field": "negativado",
+          "operator": "EQUALS",
+          "value": false
+        },
+        {
+          "field": "score",
+          "operator": "GREATER_OR_EQUAL",
+          "value": 600
+        },
+        {
+          "field": "rendaMensal",
+          "operator": "GREATER_OR_EQUAL",
+          "value": 3500.00
+        },
+        {
+          "field": "comprometimentoRenda",
+          "operator": "LESS_OR_EQUAL",
+          "value": 0.30
+        },
+        {
+          "field": "produtosAtivos",
+          "operator": "CONTAINS",
+          "value": "CONTA_DIGITAL"
+        }
+      ],
+      "outputs": {
+        "aprovado": true,
+        "limiteAprovado": 6000.00,
+        "taxaJurosMensal": 2.49,
+        "motivo": "APROVADO_FAIXA_BASICA"
+      }
+    },
+    {
+      "id": "credito-fallback-analise-manual",
+      "priority": 0,
+      "description": "Regra fallback padrao quando nenhuma faixa condicional atende.",
+      "enabled": true,
+      "conditions": [],
+      "outputs": {
+        "aprovado": false,
+        "limiteAprovado": 0,
+        "taxaJurosMensal": 0,
+        "motivo": "ENCAMINHADO_ANALISE_MANUAL_FALLBACK"
+      }
+    }
+  ],
+  "defaultOutput": {},
+  "version": null
+}

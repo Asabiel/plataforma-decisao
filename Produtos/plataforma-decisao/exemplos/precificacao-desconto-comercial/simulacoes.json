@@ -1,0 +1,147 @@
+{
+  "engineKey": "precificacao-desconto-comercial",
+  "cenarios": [
+    {
+      "id": "SIM-PRECO-01",
+      "titulo": "Politica FIRST - Parceiro Atacado VIP encerra avaliacao (RN-005)",
+      "clienteId": "CLI-007",
+      "objetivoTeste": "Regra preco-parceiro-atacado-vip casa primeiro e preco-atacado-volume-geral recebe SKIPPED_AFTER_FIRST.",
+      "request": {
+        "target": "DRAFT",
+        "input": {
+          "segmento": "ATACADO",
+          "regiao": "SUL",
+          "valorCarrinho": 2500.75,
+          "quantidadeItens": 18,
+          "clienteRecorrente": true,
+          "tagsPedido": ["PARCEIRO_OURO", "PEDIDO_PROGRAMADO"],
+          "cupomPromocional": "ATACADO15"
+        }
+      },
+      "expectedHttpStatus": 200,
+      "expectedResponse": {
+        "matched": true,
+        "fallbackApplied": false,
+        "appliedRuleId": "preco-parceiro-atacado-vip",
+        "output": {
+          "percentualDesconto": 18.50,
+          "freteGratis": true,
+          "campanhaAplicada": "ATACADO_PARCEIRO_OURO"
+        },
+        "expectedRuleStatuses": {
+          "preco-atacado-volume-geral": "SKIPPED_AFTER_FIRST"
+        }
+      }
+    },
+    {
+      "id": "SIM-PRECO-02",
+      "titulo": "Decimal BigDecimal 500.000 >= 500.0, cupom ausente e regra desabilitada ignorada",
+      "clienteId": "CLI-008",
+      "objetivoTeste": "preco-black-friday-expirada ignorada; preco-cupom-exclusivo falha com opcional ausente; vence preco-recorrente-sudeste-decimal.",
+      "request": {
+        "target": "DRAFT",
+        "input": {
+          "segmento": "VAREJO",
+          "regiao": "SUDESTE",
+          "valorCarrinho": 500.000,
+          "quantidadeItens": 5,
+          "clienteRecorrente": true,
+          "tagsPedido": ["ELETRONICOS"]
+        }
+      },
+      "expectedHttpStatus": 200,
+      "expectedResponse": {
+        "matched": true,
+        "fallbackApplied": false,
+        "appliedRuleId": "preco-recorrente-sudeste-decimal",
+        "output": {
+          "percentualDesconto": 12.50,
+          "freteGratis": true,
+          "campanhaAplicada": "FIDELIDADE_SUDESTE_VAREJO"
+        },
+        "expectedRuleStatuses": {
+          "preco-black-friday-expirada": "SKIPPED_DISABLED",
+          "preco-cupom-exclusivo": "NOT_MATCHED",
+          "preco-varejo-eletronicos": "SKIPPED_AFTER_FIRST"
+        }
+      }
+    },
+    {
+      "id": "SIM-PRECO-03",
+      "titulo": "Contraste com campo opcional presente em NOT_EQUALS",
+      "clienteId": "CLI-008",
+      "objetivoTeste": "Com cupomPromocional presente (BEMVINDO10 != BLOQUEADO), preco-cupom-exclusivo casa em FIRST.",
+      "request": {
+        "target": "DRAFT",
+        "input": {
+          "segmento": "VAREJO",
+          "regiao": "SUDESTE",
+          "valorCarrinho": 500.000,
+          "quantidadeItens": 5,
+          "clienteRecorrente": true,
+          "tagsPedido": ["ELETRONICOS"],
+          "cupomPromocional": "BEMVINDO10"
+        }
+      },
+      "expectedHttpStatus": 200,
+      "expectedResponse": {
+        "matched": true,
+        "fallbackApplied": false,
+        "appliedRuleId": "preco-cupom-exclusivo",
+        "output": {
+          "percentualDesconto": 20.00,
+          "freteGratis": true,
+          "campanhaAplicada": "CAMPANHA_CUPOM_ATIVO"
+        }
+      }
+    },
+    {
+      "id": "SIM-PRECO-04",
+      "titulo": "Sem match e sem fallback retornando defaultOutput (RN-009)",
+      "clienteId": "CLI-009",
+      "objetivoTeste": "Quando nenhuma regra casa e nao ha linha fallback, deve retornar matched=false e defaultOutput.",
+      "request": {
+        "target": "DRAFT",
+        "input": {
+          "segmento": "VAREJO",
+          "regiao": "NORTE",
+          "valorCarrinho": 89.90,
+          "quantidadeItens": 2,
+          "clienteRecorrente": false,
+          "tagsPedido": ["BASICOS"]
+        }
+      },
+      "expectedHttpStatus": 200,
+      "expectedResponse": {
+        "matched": false,
+        "fallbackApplied": false,
+        "appliedRuleId": null,
+        "output": {
+          "percentualDesconto": 0,
+          "freteGratis": false,
+          "campanhaAplicada": "SEM_DESCONTO"
+        }
+      }
+    },
+    {
+      "id": "SIM-PRECO-05",
+      "titulo": "Cenario negativo - Tipo invalido em valorCarrinho e campo obrigatorio ausente (422)",
+      "clienteId": null,
+      "objetivoTeste": "Enviar texto em campo NUMBER e omitir regiao obrigatoria deve resultar em HTTP 422.",
+      "request": {
+        "target": "DRAFT",
+        "input": {
+          "segmento": "VAREJO",
+          "valorCarrinho": "valor-invalido",
+          "quantidadeItens": 2,
+          "clienteRecorrente": false,
+          "tagsPedido": ["BASICOS"]
+        }
+      },
+      "expectedHttpStatus": 422,
+      "expectedError": {
+        "code": "INVALID_EVALUATION_INPUT"
+      }
+    }
+  ]
+}

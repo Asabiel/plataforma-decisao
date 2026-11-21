@@ -1,0 +1,153 @@
+{
+  "engineKey": "analise-fraude-transacao",
+  "cenarios": [
+    {
+      "id": "SIM-FRAUDE-01",
+      "titulo": "Bloqueio imediato por alerta IP_TOR e alto risco (priority 100)",
+      "clienteId": "CLI-010",
+      "objetivoTeste": "Regra de bloqueio imediato vence com LIST CONTAINS e regra desabilitada (priority 999) e ignorada.",
+      "request": {
+        "target": "DRAFT",
+        "input": {
+          "canal": "APP_MOBILE",
+          "paisOrigem": "BR",
+          "valorTransacao": 8500.50,
+          "scoreRiscoDispositivo": 91.25,
+          "distanciaKmUltimaCompra": 1850.5,
+          "dispositivoNovo": true,
+          "alertasAtivos": ["IP_TOR", "TROCA_SENHA_RECENTE"]
+        }
+      },
+      "expectedHttpStatus": 200,
+      "expectedResponse": {
+        "matched": true,
+        "fallbackApplied": false,
+        "appliedRuleId": "fraude-bloqueio-ip-suspeito",
+        "output": {
+          "acao": "BLOQUEAR",
+          "nivelRisco": "CRITICO",
+          "exigeMfa": false,
+          "motivo": "IP_ANONIMIZADOR_ALTO_RISCO"
+        },
+        "expectedRuleStatuses": {
+          "fraude-regra-teste-desabilitada": "SKIPPED_DISABLED"
+        }
+      }
+    },
+    {
+      "id": "SIM-FRAUDE-02",
+      "titulo": "Desempate PRIORITY por order e fronteira BigDecimal 2450.000 >= 2450.0 (RN-005, RN-012)",
+      "clienteId": "CLI-011",
+      "objetivoTeste": "Duas regras com priority=70 casam; deve vencer fraude-mfa-dispositivo-novo por menor order.",
+      "request": {
+        "target": "DRAFT",
+        "input": {
+          "canal": "WEB",
+          "paisOrigem": "BR",
+          "valorTransacao": 2450.000,
+          "scoreRiscoDispositivo": 68.50,
+          "distanciaKmUltimaCompra": 120.0,
+          "dispositivoNovo": true,
+          "alertasAtivos": ["LOCAL_INCOMUM"],
+          "codigoDesafioAnterior": "MFA_PENDENTE"
+        }
+      },
+      "expectedHttpStatus": 200,
+      "expectedResponse": {
+        "matched": true,
+        "fallbackApplied": false,
+        "appliedRuleId": "fraude-mfa-dispositivo-novo",
+        "output": {
+          "acao": "DESAFIAR_MFA",
+          "nivelRisco": "MEDIO",
+          "exigeMfa": true,
+          "motivo": "DISPOSITIVO_NOVO_VALOR_RELEVANTE"
+        }
+      }
+    },
+    {
+      "id": "SIM-FRAUDE-03",
+      "titulo": "Campo opcional ausente avalia NOT_EQUALS para false seguindo ao fallback (RN-004)",
+      "clienteId": null,
+      "objetivoTeste": "Sem codigoDesafioAnterior, fraude-desafio-sem-historico-anterior avalia false e a transacao segue ao fallback.",
+      "request": {
+        "target": "DRAFT",
+        "input": {
+          "canal": "WEB",
+          "paisOrigem": "BR",
+          "valorTransacao": 300.00,
+          "scoreRiscoDispositivo": 45.00,
+          "distanciaKmUltimaCompra": 10.0,
+          "dispositivoNovo": false,
+          "alertasAtivos": []
+        }
+      },
+      "expectedHttpStatus": 200,
+      "expectedResponse": {
+        "matched": true,
+        "fallbackApplied": true,
+        "appliedRuleId": "fraude-fallback-aprovar",
+        "output": {
+          "acao": "APROVAR",
+          "nivelRisco": "BAIXO",
+          "exigeMfa": false,
+          "motivo": "TRANSACAO_DENTRO_PERFIL_ESPERADO"
+        },
+        "expectedRuleStatuses": {
+          "fraude-desafio-sem-historico-anterior": "NOT_MATCHED"
+        }
+      }
+    },
+    {
+      "id": "SIM-FRAUDE-04",
+      "titulo": "Aprovacao por fallback para compra presencial de baixo risco",
+      "clienteId": "CLI-012",
+      "objetivoTeste": "Nenhuma regra de alerta casa; fallback aprova com risco BAIXO.",
+      "request": {
+        "target": "DRAFT",
+        "input": {
+          "canal": "POS_PRESENCIAL",
+          "paisOrigem": "BR",
+          "valorTransacao": 145.90,
+          "scoreRiscoDispositivo": 12.0,
+          "distanciaKmUltimaCompra": 4.2,
+          "dispositivoNovo": false,
+          "alertasAtivos": []
+        }
+      },
+      "expectedHttpStatus": 200,
+      "expectedResponse": {
+        "matched": true,
+        "fallbackApplied": true,
+        "appliedRuleId": "fraude-fallback-aprovar",
+        "output": {
+          "acao": "APROVAR",
+          "nivelRisco": "BAIXO",
+          "exigeMfa": false,
+          "motivo": "TRANSACAO_DENTRO_PERFIL_ESPERADO"
+        }
+      }
+    },
+    {
+      "id": "SIM-FRAUDE-05",
+      "titulo": "Cenario negativo - Campo LIST recebe string e valorTransacao obrigatorio ausente (422)",
+      "clienteId": null,
+      "objetivoTeste": "Violacoes de tipo em alertasAtivos e ausencia de valorTransacao devem gerar 422 INVALID_EVALUATION_INPUT.",
+      "request": {
+        "target": "DRAFT",
+        "input": {
+          "canal": "WEB",
+          "paisOrigem": "BR",
+          "scoreRiscoDispositivo": 50.0,
+          "distanciaKmUltimaCompra": 15.0,
+          "dispositivoNovo": false,
+          "alertasAtivos": "IP_TOR"
+        }
+      },
+      "expectedHttpStatus": 422,
+      "expectedError": {
+        "code": "INVALID_EVALUATION_INPUT"
+      }
+    }
+  ]
+}

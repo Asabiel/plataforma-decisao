@@ -29,7 +29,7 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003,
   - `US-004` em [historias/concluidas/US-004-publicar-versao-regras-e-distribuir.md](../historias/concluidas/US-004-publicar-versao-regras-e-distribuir.md) (`status: concluida`, Fases 1 a 7 concluídas, Camadas 1 a 4 preenchidas e validado ponta a ponta com MongoDB 8 e Kafka 4.2.2).
   - `US-005` em [historias/concluidas/US-005-executar-motor-isolado-avaliacao-rest.md](../historias/concluidas/US-005-executar-motor-isolado-avaliacao-rest.md) (`status: concluida`, Fases 1 a 7 concluídas, `engine-runtime` sem MongoDB validado com Kafka 4.2.2 real, PITest `96%` e hot-reload integrado ao `:8080`).
   - `US-006` em [historias/concluidas/US-006-heartbeat-topologia-instancias-portal.md](../historias/concluidas/US-006-heartbeat-topologia-instancias-portal.md) (`status: concluida`, Fases 1 a 7 concluídas, heartbeat via `runtime.heartbeat.v1`, topologia `ONLINE`/`OFFLINE`/`DEFASADA` conforme `RN-010`, painel `/topology`, PITest `83%`/`86%`/`90%`, StrykerJS `77.78%` em `features/topology/`, Playwright `10/10` mock e live).
-  - `US-007` em [historias/backlog/US-007-colecao-exemplos-motores-simulacao.md](../historias/backlog/US-007-colecao-exemplos-motores-simulacao.md) (`status: backlog`, coleção de 3 motores exemplo para simulação).
+  - `US-007` em [historias/concluidas/US-007-colecao-exemplos-motores-simulacao.md](../historias/concluidas/US-007-colecao-exemplos-motores-simulacao.md) (`status: concluida`, coleção em `exemplos/` com `12` perfis fictícios, `3` motores completos e `17/17` cenários validados contra `:8080` real sem alterações de código).
 
 ### Backend da `US-001` Concluído e Validado (`Produtos/plataforma-decisao/apps/backend/`)
 - **Reactor & Wrapper:** `pom.xml` pai (`spring-boot-starter-parent:4.2.0`, Java 25, `springdoc:3.2.1`, `pitest-maven:1.30.2`, `pitest-junit5-plugin:1.2.3`), `mvnw`, `mvnw.cmd`.
@@ -125,9 +125,8 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003,
 
 ## 2. Onde Paramos e Próximo Passo do Backlog
 
-- **`US-001` a `US-006` 100% Concluídas** (`T1` a `T6` finalizadas e movidas para `historias/concluidas/`). **EP-001 e todo o épico EP-002 (Execution Plane + Observabilidade de Topologia) entregues!**
-- **Próximo item disponível no Backlog:**
-  - **`US-007` (`historias/backlog/US-007-colecao-exemplos-motores-simulacao.md`):** elaboração da coleção de 3 exemplos completos (Crédito, Preço e Antifraude) sem construção de código.
+- **`US-001` a `US-007` 100% Concluídas!** Todos os itens planejados de **`EP-001`** e **`EP-002`** estão finalizados e movidos para `historias/concluidas/` (incluindo a coleção executável em `Produtos/plataforma-decisao/exemplos/` validada em `17/17` cenários no Control Plane real).
+- **Backlog atual:** vazio (`historias/backlog/` com apenas `.gitkeep`), aguardando novas histórias ou solicitações de evolução.
 
 ---
 
@@ -142,5 +141,5 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003,
 
 ## 4. Próximo Passo Recomendado na Nova Sessão
 
-> **Elaborar a coleção de exemplos da `US-007` (motores de Crédito, Preço e Antifraude) ou revisar/commitar as alterações da `US-006`:**
-> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e conduza a `US-007` (`historias/backlog/US-007-colecao-exemplos-motores-simulacao.md`)."*
+> **Revisar/commitar as alterações da `US-007` (`exemplos/` + documentação) ou especificar novas histórias no backlog:**
+> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e avalie novas funcionalidades/histórias ou execute a coleção `exemplos/scripts/validar-exemplos-local.ps1` no ambiente local."*

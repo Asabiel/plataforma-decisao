@@ -1,0 +1,205 @@
+{
+  "engineKey": "elegibilidade-credito-pf",
+  "cenarios": [
+    {
+      "id": "SIM-CRED-01",
+      "titulo": "Caminho feliz - Perfil Prime Consignado (priority 90)",
+      "clienteId": "CLI-001",
+      "objetivoTeste": "Validar regra de prioridade alta com LIST CONTAINS e comparacao numerica.",
+      "request": {
+        "target": "DRAFT",
+        "input": {
+          "score": 820,
+          "rendaMensal": 9500.00,
+          "comprometimentoRenda": 0.22,
+          "negativado": false,
+          "faixaIdade": "30_A_45",
+          "produtosAtivos": ["CONTA_CORRENTE", "CONSIGNADO_ATIVO"],
+          "codigoCampanhaParceiro": "SERVIDOR_PARCEIRO"
+        }
+      },
+      "expectedHttpStatus": 200,
+      "expectedResponse": {
+        "matched": true,
+        "fallbackApplied": false,
+        "appliedRuleId": "credito-prime-servidor",
+        "output": {
+          "aprovado": true,
+          "limiteAprovado": 45000.00,
+          "taxaJurosMensal": 1.19,
+          "motivo": "APROVADO_PERFIL_PRIME"
+        }
+      }
+    },
+    {
+      "id": "SIM-CRED-02",
+      "titulo": "Desempate deterministico PRIORITY por menor order (RN-005)",
+      "clienteId": "CLI-002",
+      "objetivoTeste": "Duas regras com priority=80 casam; deve vencer credito-bom-historico-ordem1 pela menor posicao.",
+      "request": {
+        "target": "DRAFT",
+        "input": {
+          "score": 715,
+          "rendaMensal": 6200.50,
+          "comprometimentoRenda": 0.25,
+          "negativado": false,
+          "faixaIdade": "25_A_35",
+          "produtosAtivos": ["CONTA_DIGITAL", "CARTAO_CREDITO"]
+        }
+      },
+      "expectedHttpStatus": 200,
+      "expectedResponse": {
+        "matched": true,
+        "fallbackApplied": false,
+        "appliedRuleId": "credito-bom-historico-ordem1",
+        "output": {
+          "aprovado": true,
+          "limiteAprovado": 18000.00,
+          "taxaJurosMensal": 1.69,
+          "motivo": "DESEMPATE_PRIORIDADE_ORDEM_1"
+        }
+      }
+    },
+    {
+      "id": "SIM-CRED-03",
+      "titulo": "Precisao decimal exata BigDecimal na fronteira 0.300 <= 0.30 (RN-012)",
+      "clienteId": "CLI-003",
+      "objetivoTeste": "Validar igualdade matematica entre comprometimentoRenda=0.300 e limiar <= 0.30.",
+      "request": {
+        "target": "DRAFT",
+        "input": {
+          "score": 690,
+          "rendaMensal": 4500.00,
+          "comprometimentoRenda": 0.300,
+          "negativado": false,
+          "faixaIdade": "30_A_45",
+          "produtosAtivos": ["CONTA_DIGITAL"],
+          "codigoCampanhaParceiro": "CAMPANHA_PADRAO"
+        }
+      },
+      "expectedHttpStatus": 200,
+      "expectedResponse": {
+        "matched": true,
+        "fallbackApplied": false,
+        "appliedRuleId": "credito-padrao-margem-exata",
+        "output": {
+          "aprovado": true,
+          "limiteAprovado": 9500.00,
+          "taxaJurosMensal": 2.15,
+          "motivo": "MARGEM_DECIMAL_EXATA_APROVADA"
+        }
+      }
+    },
+    {
+      "id": "SIM-CRED-04",
+      "titulo": "Campo opcional ausente em NOT_EQUALS e regra desabilitada ignorada (RN-004, RN-005)",
+      "clienteId": "CLI-004",
+      "objetivoTeste": "Regra desabilitada (priority 999) ignorada; regra com codigoCampanhaParceiro NOT_EQUALS CAMPANHA_PADRAO avalia false quando ausente; vence faixa basica.",
+      "request": {
+        "target": "DRAFT",
+        "input": {
+          "score": 650,
+          "rendaMensal": 4200.00,
+          "comprometimentoRenda": 0.28,
+          "negativado": false,
+          "faixaIdade": "36_A_50",
+          "produtosAtivos": ["CONTA_DIGITAL"]
+        }
+      },
+      "expectedHttpStatus": 200,
+      "expectedResponse": {
+        "matched": true,
+        "fallbackApplied": false,
+        "appliedRuleId": "credito-faixa-basica",
+        "output": {
+          "aprovado": true,
+          "limiteAprovado": 6000.00,
+          "taxaJurosMensal": 2.49,
+          "motivo": "APROVADO_FAIXA_BASICA"
+        },
+        "expectedRuleStatuses": {
+          "credito-regra-teste-desabilitada": "SKIPPED_DISABLED",
+          "credito-campanha-parceiro-especial": "NOT_MATCHED"
+        }
+      }
+    },
+    {
+      "id": "SIM-CRED-05",
+      "titulo": "Recusa prioritaria por negativacao (priority 100)",
+      "clienteId": "CLI-005",
+      "objetivoTeste": "Regra de maior prioridade bloqueia cliente com negativado = true.",
+      "request": {
+        "target": "DRAFT",
+        "input": {
+          "score": 480,
+          "rendaMensal": 3100.00,
+          "comprometimentoRenda": 0.45,
+          "negativado": true,
+          "faixaIdade": "18_A_24",
+          "produtosAtivos": ["CONTA_SIMPLES"]
+        }
+      },
+      "expectedHttpStatus": 200,
+      "expectedResponse": {
+        "matched": true,
+        "fallbackApplied": false,
+        "appliedRuleId": "credito-recusa-negativado",
+        "output": {
+          "aprovado": false,
+          "limiteAprovado": 0,
+          "taxaJurosMensal": 0,
+          "motivo": "RESTRICAO_CADASTRAL_ATIVA"
+        }
+      }
+    },
+    {
+      "id": "SIM-CRED-06",
+      "titulo": "Acionamento de fallback explicito quando nenhuma regra condicional casa (RN-004)",
+      "clienteId": "CLI-006",
+      "objetivoTeste": "Perfil sem match condicional deve acionar credito-fallback-analise-manual.",
+      "request": {
+        "target": "DRAFT",
+        "input": {
+          "score": 560,
+          "rendaMensal": 2100.00,
+          "comprometimentoRenda": 0.39,
+          "negativado": false,
+          "faixaIdade": "18_A_24",
+          "produtosAtivos": ["CONTA_SIMPLES"]
+        }
+      },
+      "expectedHttpStatus": 200,
+      "expectedResponse": {
+        "matched": true,
+        "fallbackApplied": true,
+        "appliedRuleId": "credito-fallback-analise-manual",
+        "output": {
+          "aprovado": false,
+          "limiteAprovado": 0,
+          "taxaJurosMensal": 0,
+          "motivo": "ENCAMINHADO_ANALISE_MANUAL_FALLBACK"
+        }
+      }
+    },
+    {
+      "id": "SIM-CRED-07",
+      "titulo": "Cenario negativo - Payload viola contrato na simulacao (422 INVALID_EVALUATION_INPUT)",
+      "clienteId": null,
+      "objetivoTeste": "Omissao do campo obrigatorio score e tipo invalido em rendaMensal devem retornar HTTP 422.",
+      "request": {
+        "target": "DRAFT",
+        "input": {
+          "rendaMensal": "quatro-mil",
+          "comprometimentoRenda": 0.25,
+          "negativado": false,
+          "faixaIdade": "25_A_35",
+          "produtosAtivos": ["CONTA_DIGITAL"]
+        }
+      },
+      "expectedHttpStatus": 422,
+      "expectedError": {
+        "code": "INVALID_EVALUATION_INPUT"
+      }
+    }
+  ]
+}

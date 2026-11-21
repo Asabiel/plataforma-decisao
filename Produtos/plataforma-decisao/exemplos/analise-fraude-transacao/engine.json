@@ -1,0 +1,77 @@
+{
+  "engineKey": "analise-fraude-transacao",
+  "name": "Analise Antifraude em Transacoes",
+  "description": "Motor de exemplo para avaliacao de risco transacional com politica PRIORITY, bloqueio por alertas em lista, desempate MFA e fallback de aprovacao.",
+  "inputFields": [
+    {
+      "name": "canal",
+      "type": "STRING",
+      "required": true,
+      "description": "Canal originador da transacao (WEB, APP_MOBILE, POS_PRESENCIAL)."
+    },
+    {
+      "name": "paisOrigem",
+      "type": "STRING",
+      "required": true,
+      "description": "Codigo ISO do pais de origem da requisicao."
+    },
+    {
+      "name": "valorTransacao",
+      "type": "NUMBER",
+      "required": true,
+      "description": "Valor financeiro da transacao em reais."
+    },
+    {
+      "name": "scoreRiscoDispositivo",
+      "type": "NUMBER",
+      "required": true,
+      "description": "Pontuacao de risco do fingerprint do dispositivo (0 a 100)."
+    },
+    {
+      "name": "distanciaKmUltimaCompra",
+      "type": "NUMBER",
+      "required": true,
+      "description": "Distancia geografica em km desde a ultima operacao conhecida."
+    },
+    {
+      "name": "dispositivoNovo",
+      "type": "BOOLEAN",
+      "required": true,
+      "description": "Indica primeiro uso do dispositivo pelo cliente."
+    },
+    {
+      "name": "alertasAtivos",
+      "type": "LIST",
+      "required": true,
+      "description": "Lista de sinais de risco identificados em tempo real."
+    },
+    {
+      "name": "codigoDesafioAnterior",
+      "type": "STRING",
+      "required": false,
+      "description": "Resultado opcional de desafio de autenticacao anterior."
+    }
+  ],
+  "outputFields": [
+    {
+      "name": "acao",
+      "type": "STRING",
+      "description": "Acao recomendada (APROVAR, DESAFIAR_MFA, REVISAO_MANUAL, BLOQUEAR)."
+    },
+    {
+      "name": "nivelRisco",
+      "type": "STRING",
+      "description": "Classificacao de risco resultante (BAIXO, MEDIO, ALTO, CRITICO)."
+    },
+    {
+      "name": "exigeMfa",
+      "type": "BOOLEAN",
+      "description": "Indica se um desafio adicional de autenticacao deve ser exibido."
+    },
+    {
+      "name": "motivo",
+      "type": "STRING",
+      "description": "Motivo tecnico sintetico para trilha de auditoria."
+    }
+  ]
+}

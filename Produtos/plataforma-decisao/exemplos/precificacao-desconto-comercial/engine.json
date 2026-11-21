@@ -1,0 +1,66 @@
+{
+  "engineKey": "precificacao-desconto-comercial",
+  "name": "Precificacao e Descontos Comerciais",
+  "description": "Motor de exemplo para calculo de desconto comercial com politica FIRST, precisao BigDecimal, operador IN, regra desabilitada e defaultOutput sem fallback (RN-009).",
+  "inputFields": [
+    {
+      "name": "segmento",
+      "type": "STRING",
+      "required": true,
+      "description": "Segmento comercial do cliente (ATACADO ou VAREJO)."
+    },
+    {
+      "name": "regiao",
+      "type": "STRING",
+      "required": true,
+      "description": "Macrorregiao de entrega (NORTE, NORDESTE, CENTRO_OESTE, SUDESTE, SUL)."
+    },
+    {
+      "name": "valorCarrinho",
+      "type": "NUMBER",
+      "required": true,
+      "description": "Valor bruto total do carrinho em reais."
+    },
+    {
+      "name": "quantidadeItens",
+      "type": "NUMBER",
+      "required": true,
+      "description": "Quantidade total de itens no pedido."
+    },
+    {
+      "name": "clienteRecorrente",
+      "type": "BOOLEAN",
+      "required": true,
+      "description": "Indica se o comprador possui compras nos ultimos 90 dias."
+    },
+    {
+      "name": "tagsPedido",
+      "type": "LIST",
+      "required": true,
+      "description": "Etiquetas comerciais e promocionais vinculadas ao pedido."
+    },
+    {
+      "name": "cupomPromocional",
+      "type": "STRING",
+      "required": false,
+      "description": "Codigo opcional de cupom promocional informado no checkout."
+    }
+  ],
+  "outputFields": [
+    {
+      "name": "percentualDesconto",
+      "type": "NUMBER",
+      "description": "Percentual de desconto aplicado ao pedido."
+    },
+    {
+      "name": "freteGratis",
+      "type": "BOOLEAN",
+      "description": "Indica elegibilidade a isencao de frete."
+    },
+    {
+      "name": "campanhaAplicada",
+      "type": "STRING",
+      "description": "Identificador da campanha comercial vencedora ou padrao."
+    }
+  ]
+}

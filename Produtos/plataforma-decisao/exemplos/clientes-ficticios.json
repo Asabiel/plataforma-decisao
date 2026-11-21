@@ -1,0 +1,209 @@
+{
+  "metadata": {
+    "colecao": "plataforma-decisao-exemplos-us-007",
+    "versao": "1.0.0",
+    "conformidade": "Dados 100% sinteticos (LGPD). Nenhuma informacao pessoal real e utilizada.",
+    "atualizadoEm": "2026-11-21"
+  },
+  "perfisFicticios": [
+    {
+      "clienteId": "CLI-001",
+      "nomeFicticio": "Mariana Silva (Exemplo Sintetico)",
+      "emailContatoFicticio": "mariana.silva@exemplo.local",
+      "documentoFicticio": "FICT-PF-001",
+      "motorAlvo": "elegibilidade-credito-pf",
+      "perfilResumo": "Servidora estavel com score alto e baixo comprometimento de renda",
+      "atributosDominio": {
+        "score": 820,
+        "rendaMensal": 9500.00,
+        "comprometimentoRenda": 0.22,
+        "negativado": false,
+        "faixaIdade": "30_A_45",
+        "produtosAtivos": ["CONTA_CORRENTE", "CONSIGNADO_ATIVO"],
+        "codigoCampanhaParceiro": "SERVIDOR_PARCEIRO"
+      }
+    },
+    {
+      "clienteId": "CLI-002",
+      "nomeFicticio": "Lucas Oliveira (Exemplo Sintetico)",
+      "emailContatoFicticio": "lucas.oliveira@exemplo.local",
+      "documentoFicticio": "FICT-PF-002",
+      "motorAlvo": "elegibilidade-credito-pf",
+      "perfilResumo": "Cliente digital com bom historico e elegivel a duas regras de mesma prioridade (desempate por order)",
+      "atributosDominio": {
+        "score": 715,
+        "rendaMensal": 6200.50,
+        "comprometimentoRenda": 0.25,
+        "negativado": false,
+        "faixaIdade": "25_A_35",
+        "produtosAtivos": ["CONTA_DIGITAL", "CARTAO_CREDITO"]
+      }
+    },
+    {
+      "clienteId": "CLI-003",
+      "nomeFicticio": "Beatriz Costa (Exemplo Sintetico)",
+      "emailContatoFicticio": "beatriz.costa@exemplo.local",
+      "documentoFicticio": "FICT-PF-003",
+      "motorAlvo": "elegibilidade-credito-pf",
+      "perfilResumo": "Margem exatamente no limite decimal 0.300 para validar BigDecimal e codigoCampanhaParceiro presente",
+      "atributosDominio": {
+        "score": 690,
+        "rendaMensal": 4500.00,
+        "comprometimentoRenda": 0.300,
+        "negativado": false,
+        "faixaIdade": "30_A_45",
+        "produtosAtivos": ["CONTA_DIGITAL"],
+        "codigoCampanhaParceiro": "CAMPANHA_PADRAO"
+      }
+    },
+    {
+      "clienteId": "CLI-004",
+      "nomeFicticio": "Rafael Mendes (Exemplo Sintetico)",
+      "emailContatoFicticio": "rafael.mendes@exemplo.local",
+      "documentoFicticio": "FICT-PF-004",
+      "motorAlvo": "elegibilidade-credito-pf",
+      "perfilResumo": "Campo opcional codigoCampanhaParceiro ausente para validar NOT_EQUALS -> false (RN-004) e regra desabilitada ignorada",
+      "atributosDominio": {
+        "score": 650,
+        "rendaMensal": 4200.00,
+        "comprometimentoRenda": 0.28,
+        "negativado": false,
+        "faixaIdade": "36_A_50",
+        "produtosAtivos": ["CONTA_DIGITAL"]
+      }
+    },
+    {
+      "clienteId": "CLI-005",
+      "nomeFicticio": "Patricia Rocha (Exemplo Sintetico)",
+      "emailContatoFicticio": "patricia.rocha@exemplo.local",
+      "documentoFicticio": "FICT-PF-005",
+      "motorAlvo": "elegibilidade-credito-pf",
+      "perfilResumo": "Cliente com restricao ativa (negativado = true) acionando regra de bloqueio de maior prioridade",
+      "atributosDominio": {
+        "score": 480,
+        "rendaMensal": 3100.00,
+        "comprometimentoRenda": 0.45,
+        "negativado": true,
+        "faixaIdade": "18_A_24",
+        "produtosAtivos": ["CONTA_SIMPLES"]
+      }
+    },
+    {
+      "clienteId": "CLI-006",
+      "nomeFicticio": "Henrique Alves (Exemplo Sintetico)",
+      "emailContatoFicticio": "henrique.alves@exemplo.local",
+      "documentoFicticio": "FICT-PF-006",
+      "motorAlvo": "elegibilidade-credito-pf",
+      "perfilResumo": "Perfil fora das regras condicionais direcionando para fallback de analise manual",
+      "atributosDominio": {
+        "score": 560,
+        "rendaMensal": 2100.00,
+        "comprometimentoRenda": 0.39,
+        "negativado": false,
+        "faixaIdade": "18_A_24",
+        "produtosAtivos": ["CONTA_SIMPLES"]
+      }
+    },
+    {
+      "clienteId": "CLI-007",
+      "nomeFicticio": "Comercio Estrela Ltda (Exemplo Sintetico)",
+      "emailContatoFicticio": "compras@comercioestrela.exemplo.local",
+      "documentoFicticio": "FICT-PJ-007",
+      "motorAlvo": "precificacao-desconto-comercial",
+      "perfilResumo": "Parceiro atacadista da regiao Sul elegivel ao primeiro desconto VIP na politica FIRST",
+      "atributosDominio": {
+        "segmento": "ATACADO",
+        "regiao": "SUL",
+        "valorCarrinho": 2500.75,
+        "quantidadeItens": 18,
+        "clienteRecorrente": true,
+        "tagsPedido": ["PARCEIRO_OURO", "PEDIDO_PROGRAMADO"],
+        "cupomPromocional": "ATACADO15"
+      }
+    },
+    {
+      "clienteId": "CLI-008",
+      "nomeFicticio": "Loja Horizonte ME (Exemplo Sintetico)",
+      "emailContatoFicticio": "suprimentos@lojahorizonte.exemplo.local",
+      "documentoFicticio": "FICT-PJ-008",
+      "motorAlvo": "precificacao-desconto-comercial",
+      "perfilResumo": "Varejo Sudeste recorrente com valor exato 500.000 (BigDecimal) e cupomPromocional ausente (RN-004)",
+      "atributosDominio": {
+        "segmento": "VAREJO",
+        "regiao": "SUDESTE",
+        "valorCarrinho": 500.000,
+        "quantidadeItens": 5,
+        "clienteRecorrente": true,
+        "tagsPedido": ["ELETRONICOS"]
+      }
+    },
+    {
+      "clienteId": "CLI-009",
+      "nomeFicticio": "Mercado Bairro Simples (Exemplo Sintetico)",
+      "emailContatoFicticio": "contato@mercadobairro.exemplo.local",
+      "documentoFicticio": "FICT-PJ-009",
+      "motorAlvo": "precificacao-desconto-comercial",
+      "perfilResumo": "Pedido pequeno sem correspondencia com nenhuma regra para exercitar defaultOutput (RN-009)",
+      "atributosDominio": {
+        "segmento": "VAREJO",
+        "regiao": "NORTE",
+        "valorCarrinho": 89.90,
+        "quantidadeItens": 2,
+        "clienteRecorrente": false,
+        "tagsPedido": ["BASICOS"]
+      }
+    },
+    {
+      "clienteId": "CLI-010",
+      "nomeFicticio": "Fernando Gomes (Exemplo Sintetico)",
+      "emailContatoFicticio": "fernando.gomes@exemplo.local",
+      "documentoFicticio": "FICT-TX-010",
+      "motorAlvo": "analise-fraude-transacao",
+      "perfilResumo": "Transacao de alto valor via IP anonimo e alertas criticos acionando bloqueio imediato",
+      "atributosDominio": {
+        "canal": "APP_MOBILE",
+        "paisOrigem": "BR",
+        "valorTransacao": 8500.50,
+        "scoreRiscoDispositivo": 91.25,
+        "distanciaKmUltimaCompra": 1850.5,
+        "dispositivoNovo": true,
+        "alertasAtivos": ["IP_TOR", "TROCA_SENHA_RECENTE"]
+      }
+    },
+    {
+      "clienteId": "CLI-011",
+      "nomeFicticio": "Camila Duarte (Exemplo Sintetico)",
+      "emailContatoFicticio": "camila.duarte@exemplo.local",
+      "documentoFicticio": "FICT-TX-011",
+      "motorAlvo": "analise-fraude-transacao",
+      "perfilResumo": "Transacao web em dispositivo novo com duas regras MFA de prioridade 70 para validar desempate por order",
+      "atributosDominio": {
+        "canal": "WEB",
+        "paisOrigem": "BR",
+        "valorTransacao": 2450.000,
+        "scoreRiscoDispositivo": 68.50,
+        "distanciaKmUltimaCompra": 120.0,
+        "dispositivoNovo": true,
+        "alertasAtivos": ["LOCAL_INCOMUM"],
+        "codigoDesafioAnterior": "MFA_PENDENTE"
+      }
+    },
+    {
+      "clienteId": "CLI-012",
+      "nomeFicticio": "Eduardo Martins (Exemplo Sintetico)",
+      "emailContatoFicticio": "eduardo.martins@exemplo.local",
+      "documentoFicticio": "FICT-TX-012",
+      "motorAlvo": "analise-fraude-transacao",
+      "perfilResumo": "Compra presencial recorrente de baixo valor seguindo para fallback de aprovacao",
+      "atributosDominio": {
+        "canal": "POS_PRESENCIAL",
+        "paisOrigem": "BR",
+        "valorTransacao": 145.90,
+        "scoreRiscoDispositivo": 12.0,
+        "distanciaKmUltimaCompra": 4.2,
+        "dispositivoNovo": false,
+        "alertasAtivos": []
+      }
+    }
+  ]
+}

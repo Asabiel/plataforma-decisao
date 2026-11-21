@@ -1,0 +1,192 @@
+{
+  "ruleType": "DECISION_TABLE",
+  "hitPolicy": "FIRST",
+  "rules": [
+    {
+      "id": "preco-black-friday-expirada",
+      "priority": 100,
+      "description": "Campanha promocional expirada mantida desabilitada para historico.",
+      "enabled": false,
+      "conditions": [
+        {
+          "field": "segmento",
+          "operator": "EQUALS",
+          "value": "VAREJO"
+        },
+        {
+          "field": "clienteRecorrente",
+          "operator": "EQUALS",
+          "value": true
+        }
+      ],
+      "outputs": {
+        "percentualDesconto": 30.00,
+        "freteGratis": true,
+        "campanhaAplicada": "BLACK_FRIDAY_DESABILITADA"
+      }
+    },
+    {
+      "id": "preco-cupom-exclusivo",
+      "priority": 90,
+      "description": "Cupom varejo diferente de BLOQUEADO (avalia false se campo opcional ausente - RN-004).",
+      "enabled": true,
+      "conditions": [
+        {
+          "field": "segmento",
+          "operator": "EQUALS",
+          "value": "VAREJO"
+        },
+        {
+          "field": "cupomPromocional",
+          "operator": "NOT_EQUALS",
+          "value": "BLOQUEADO"
+        },
+        {
+          "field": "valorCarrinho",
+          "operator": "GREATER_OR_EQUAL",
+          "value": 200.00
+        }
+      ],
+      "outputs": {
+        "percentualDesconto": 20.00,
+        "freteGratis": true,
+        "campanhaAplicada": "CAMPANHA_CUPOM_ATIVO"
+      }
+    },
+    {
+      "id": "preco-parceiro-atacado-vip",
+      "priority": 80,
+      "description": "Primeira regra elegivel em FIRST para parceiro ouro atacado Sul/Sudeste.",
+      "enabled": true,
+      "conditions": [
+        {
+          "field": "segmento",
+          "operator": "EQUALS",
+          "value": "ATACADO"
+        },
+        {
+          "field": "regiao",
+          "operator": "IN",
+          "value": [
+            "SUL",
+            "SUDESTE"
+          ]
+        },
+        {
+          "field": "valorCarrinho",
+          "operator": "GREATER_OR_EQUAL",
+          "value": 1500.00
+        },
+        {
+          "field": "tagsPedido",
+          "operator": "CONTAINS",
+          "value": "PARCEIRO_OURO"
+        }
+      ],
+      "outputs": {
+        "percentualDesconto": 18.50,
+        "freteGratis": true,
+        "campanhaAplicada": "ATACADO_PARCEIRO_OURO"
+      }
+    },
+    {
+      "id": "preco-atacado-volume-geral",
+      "priority": 50,
+      "description": "Regra secundaria de atacado por volume (ignorada via SKIPPED_AFTER_FIRST quando a anterior casa).",
+      "enabled": true,
+      "conditions": [
+        {
+          "field": "segmento",
+          "operator": "EQUALS",
+          "value": "ATACADO"
+        },
+        {
+          "field": "quantidadeItens",
+          "operator": "GREATER_THAN",
+          "value": 10
+        }
+      ],
+      "outputs": {
+        "percentualDesconto": 10.00,
+        "freteGratis": false,
+        "campanhaAplicada": "ATACADO_VOLUME"
+      }
+    },
+    {
+      "id": "preco-recorrente-sudeste-decimal",
+      "priority": 40,
+      "description": "Fidelidade Sudeste na fronteira decimal >= 500.0 e quantidade exata IN [5, 10, 20].",
+      "enabled": true,
+      "conditions": [
+        {
+          "field": "segmento",
+          "operator": "EQUALS",
+          "value": "VAREJO"
+        },
+        {
+          "field": "regiao",
+          "operator": "EQUALS",
+          "value": "SUDESTE"
+        },
+        {
+          "field": "clienteRecorrente",
+          "operator": "EQUALS",
+          "value": true
+        },
+        {
+          "field": "valorCarrinho",
+          "operator": "GREATER_OR_EQUAL",
+          "value": 500.0
+        },
+        {
+          "field": "quantidadeItens",
+          "operator": "IN",
+          "value": [
+            5,
+            10,
+            20
+          ]
+        }
+      ],
+      "outputs": {
+        "percentualDesconto": 12.50,
+        "freteGratis": true,
+        "campanhaAplicada": "FIDELIDADE_SUDESTE_VAREJO"
+      }
+    },
+    {
+      "id": "preco-varejo-eletronicos",
+      "priority": 20,
+      "description": "Regra geral para eletronicos no varejo.",
+      "enabled": true,
+      "conditions": [
+        {
+          "field": "segmento",
+          "operator": "EQUALS",
+          "value": "VAREJO"
+        },
+        {
+          "field": "tagsPedido",
+          "operator": "CONTAINS",
+          "value": "ELETRONICOS"
+        },
+        {
+          "field": "valorCarrinho",
+          "operator": "GREATER_THAN",
+          "value": 100.00
+        }
+      ],
+      "outputs": {
+        "percentualDesconto": 5.00,
+        "freteGratis": false,
+        "campanhaAplicada": "VAREJO_ELETRONICOS"
+      }
+    }
+  ],
+  "defaultOutput": {
+    "percentualDesconto": 0,
+    "freteGratis": false,
+    "campanhaAplicada": "SEM_DESCONTO"
+  },
+  "version": null
+}

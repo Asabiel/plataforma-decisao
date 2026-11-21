@@ -1,0 +1,71 @@
+{
+  "engineKey": "elegibilidade-credito-pf",
+  "name": "Elegibilidade e Limite de Credito PF",
+  "description": "Motor de exemplo para analise de credito pessoa fisica com politica PRIORITY, desempate por ordem, precisao decimal, campo opcional e fallback.",
+  "inputFields": [
+    {
+      "name": "score",
+      "type": "NUMBER",
+      "required": true,
+      "description": "Score de credito sintetico do proponente (0 a 1000)."
+    },
+    {
+      "name": "rendaMensal",
+      "type": "NUMBER",
+      "required": true,
+      "description": "Renda mensal bruta declarada em reais."
+    },
+    {
+      "name": "comprometimentoRenda",
+      "type": "NUMBER",
+      "required": true,
+      "description": "Percentual decimal de comprometimento atual da renda (ex.: 0.30)."
+    },
+    {
+      "name": "negativado",
+      "type": "BOOLEAN",
+      "required": true,
+      "description": "Indica se existe apontamento restritivo ativo."
+    },
+    {
+      "name": "faixaIdade",
+      "type": "STRING",
+      "required": true,
+      "description": "Faixa etaria categorizada (18_A_24, 25_A_35, 30_A_45, 36_A_50)."
+    },
+    {
+      "name": "produtosAtivos",
+      "type": "LIST",
+      "required": true,
+      "description": "Lista de produtos financeiros ativos no relacionamento."
+    },
+    {
+      "name": "codigoCampanhaParceiro",
+      "type": "STRING",
+      "required": false,
+      "description": "Codigo opcional de campanha de parceiro conveniado."
+    }
+  ],
+  "outputFields": [
+    {
+      "name": "aprovado",
+      "type": "BOOLEAN",
+      "description": "Define se a proposta de credito foi aprovada automaticamente."
+    },
+    {
+      "name": "limiteAprovado",
+      "type": "NUMBER",
+      "description": "Valor maximo de limite concedido em reais."
+    },
+    {
+      "name": "taxaJurosMensal",
+      "type": "NUMBER",
+      "description": "Taxa de juros mensal aplicada em percentual."
+    },
+    {
+      "name": "motivo",
+      "type": "STRING",
+      "description": "Codigo explicativo da decisao resultante."
+    }
+  ]
+}
