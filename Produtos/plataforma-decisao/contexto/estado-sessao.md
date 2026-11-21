@@ -4,7 +4,7 @@ camada: contexto-projeto
 projeto: plataforma-decisao
 status: ativo
 atualizado_em: 2026-11-20
-tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002]
+tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003]
 ---
 
 # Estado da Sessão e Checkpoint — Plataforma Interna de Decisão
@@ -24,7 +24,7 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002]
 - **ADRs do Projeto:** [ADR-0001](./adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md) (Reactor Maven multi-módulo `decision-core`, `control-plane`, `engine-runtime`) e [ADR-0002](./adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md) (`aceita` — modelo polimórfico de regras, Embedded Outbox, fan-out Kafka e topologia reativa).
 - **Histórias:**
   - `US-001` em [historias/concluidas/US-001-cadastrar-motor-decisao.md](../historias/concluidas/US-001-cadastrar-motor-decisao.md) (`status: concluida`, Fases 1 a 7 concluídas, Camadas 1 a 4 preenchidas, DoR e DoD 100% aprovados e validados localmente).
-  - `US-002` em [historias/em-desenvolvimento/US-002-editar-tabela-decisao-rascunho.md](../historias/em-desenvolvimento/US-002-editar-tabela-decisao-rascunho.md) (`status: em-desenvolvimento`, Gate DoR aprovado + **Fase 4A Backend (`T1`–`T3`) e Fase 4B Frontend (`T4`) concluídas e validadas** — pronta para a Fase 5 QA `T5`).
+  - `US-002` em [historias/concluidas/US-002-editar-tabela-decisao-rascunho.md](../historias/concluidas/US-002-editar-tabela-decisao-rascunho.md) (`status: concluida`, Fases 1 a 7 concluídas, Camadas 1 a 4 preenchidas, DoR e DoD 100% aprovados e validados localmente).
   - `US-003` a `US-006` em `historias/refinadas/` (`status: refinada`) com **Fases 1, 2 e 3 (Negócio, Refinamento Técnico, BDD e Gate DoR) 100% concluídas e auditadas** quanto à consistência entre histórias, `ADR-0001`/`ADR-0002` e `regras-negocio.md`.
 
 ### Backend da `US-001` Concluído e Validado (`Produtos/plataforma-decisao/apps/backend/`)
@@ -69,25 +69,27 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002]
   - **PITest `control-plane`:** Line Coverage `243/243 (100%)`, Mutation Score `99/102 (97%)`, `0` mutantes sem cobertura.
   - **Pureza Hexagonal:** `0` imports proibidos (`org.springframework`, `tools.jackson`, `com.fasterxml`, `jakarta.`) no núcleo e em `{engine,ruleset}/{domain,application}`.
 
-### Frontend Angular 22.3.0 da `US-002` (Fase 4B — `T4`) Concluído e Validado (`Produtos/plataforma-decisao/apps/frontend/`)
+### Frontend Angular 22.3.0, QA (Fase 5) e Validação Local (Fases 6 e 7) da `US-002` Concluídos
 - **Feature `features/rules/`:**
-  - `models/rule-draft.model.ts`: `HitPolicy`, `ConditionOperator`, `OPERATORS_BY_FIELD_TYPE`, `allowedOperatorsForType`, `resolveInputFieldType`, `parseTypedValue`, `formatTypedValue`, `RuleConditionDto`, `DecisionRuleDto`, `SaveRuleDraftRequest`, `RuleDraftResponse`.
+  - `models/rule-draft.model.ts`: `HitPolicy` (`'FIRST' | 'PRIORITY'`), `ConditionOperator`, `OPERATORS_BY_FIELD_TYPE`, `allowedOperatorsForType`, `resolveInputFieldType`, `parseTypedValue`, `formatTypedValue`, `RuleConditionDto`, `DecisionRuleDto`, `SaveRuleDraftRequest`, `RuleDraftResponse`.
   - `data/rules-draft-api.service.ts`: `GET` e `PUT /api/v1/engines/{engineKey}/draft`.
   - `data/rule-draft.store.ts`: `RuleDraftStore` baseado em Signals (`draft`, `isEmpty`, `loading`, `saving`, `error`), tratando `404 DRAFT_NOT_FOUND` como estado inicial vazio (`isEmpty() = true`) sem alerta de erro, `startNewDraft()` e `saveDraft()` preservando estado em falhas `ProblemDetail`.
-  - `ui/hit-policy-selector/hit-policy-selector.component.ts`: `HitPolicySelectorComponent` (`FIRST_MATCH` vs `COLLECT_ALL`, `ChangeDetectionStrategy.OnPush`).
-  - `pages/decision-table-editor/decision-table-editor.page.{ts,html,scss}`: `DecisionTableEditorPageComponent` (`OnPush`) com reordenação acessível por teclado (Mover para cima/baixo recalculando `priority = index + 1`), filtro dinâmico de operadores por `FieldType`, alerta visual `role="status"` para múltiplos fallbacks (sem condições) e editor de `defaultOutput`.
+  - `ui/hit-policy-selector/hit-policy-selector.component.ts`: `HitPolicySelectorComponent` (`FIRST` vs `PRIORITY`, `ChangeDetectionStrategy.OnPush`).
+  - `pages/decision-table-editor/decision-table-editor.page.{ts,html,scss}`: `DecisionTableEditorPageComponent` (`OnPush`) com reordenação acessível por teclado (Mover para cima/baixo atualizando `order = index`), filtro dinâmico de operadores por `FieldType`, alerta visual `role="alert"` para múltiplos fallbacks (sem condições) e editor de `defaultOutput`.
   - **Rotas & Navegação:** rota lazy `:engineKey/rules` em `engines.routes.ts` e botão `"Tabela de decisão (Rascunho)"` em `engine-detail.page.html`.
-- **Verificação Frontend (`T4`):**
-  - `npm.cmd test`: **`18` arquivos de teste / `50` testes Vitest passando** (`0` falhas, `0` skips).
+- **Qualidade & Validação Local Completa (`T5` e `T6` Concluídos):**
+  - `npm.cmd test`: **`18` arquivos de teste / `52` testes Vitest passando** (`0` falhas, `0` skips).
   - `npm.cmd run build`: build de produção concluído sem erros (`decision-table-editor-page` lazy chunk gerado).
-  - Auditoria Angular 22+: `0` ocorrências de `NgModule`, `*ngIf`, `*ngFor` ou `BehaviorSubject`.
+  - `npm.cmd run test:mutation` (StrykerJS sem excluir arquivos de `features/rules/`): **84,87%** *mutation score* geral (`729` mortos, `125` sobreviventes, `5` sem cobertura) e **80,28%** na feature `features/rules/` (`rule-draft.store.ts` `97,22%`, `rules-draft-api.service.ts` `100%`, `hit-policy-selector.component.ts` `100%`, `rule-draft.model.ts` `94,00%`, `decision-table-editor.page.ts` `65,36%`).
+  - `npm.cmd run test:e2e` (Playwright Chromium): **`4/4` testes passando** nos modos mock (`8.0s`) e **backend real + MongoDB 8** (`$env:E2E_LIVE_BACKEND='true'`, `6.4s`), cobrindo `engines.spec.ts` (`2/2`) e `rules.spec.ts` (`2/2` com estado vazio `404 DRAFT_NOT_FOUND`, filtro de operadores, reordenação, persistência `v0 -> v1` após `page.reload()` e preservação do editor em `422 INVALID_RULE_DEFINITION`).
+  - **Execução Local (`rodar-projeto-local`):** `control-plane` atualizado reiniciado em `:8080` (`UP 200`), `healthcheck-local.ps1` validado (MongoDB `:27017` `UP`, Kafka `:9092` `UP`, Kafka UI `:8085` `UP 200`, Angular `:4200` `UP 200`) e documentação/governança sincronizada (`RN-003` e `RN-011` -> `ativa`, `README.md`, `CHANGELOG.md`, `apps/frontend/README.md`, `US-002` movida para `historias/concluidas/`).
 
 ---
 
 ## 2. Onde Paramos e Próximo Passo do Backlog
 
-- **`US-001` 100% Concluída** (`T1` a `T6` finalizadas e movida para `historias/concluidas/`).
-- **`US-002` em Desenvolvimento (`T1`–`T4` Backend e Frontend concluídos e validados):** resta executar a **Fase 5 (`garantir-qualidade`: `T5` — StrykerJS para `features/rules/` + Playwright E2E para a jornada `CT-01 -> CT-02 -> CT-09 -> CT-11 -> CT-12`)**, seguida das **Fases 6 e 7 (`T6` — documentação OpenAPI/README/CHANGELOG + validação local e encerramento DoD da `US-002`)**.
+- **`US-001` e `US-002` 100% Concluídas** (`T1` a `T6` finalizadas e movidas para `historias/concluidas/`).
+- **`US-003` a `US-006` Refinadas (`historias/refinadas/`, DoR aprovado):** o próximo item prioritário do backlog é a **`US-003` — Avaliar Tabela de Decisão em memória no `decision-core` e simular execução via REST no Sandbox (`POST /api/v1/engines/{engineKey}/draft:simulate`)** (Fases 4A Backend -> 4B Frontend -> 5 QA -> 6/7).
 
 ---
 
@@ -102,5 +104,5 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002]
 
 ## 4. Próximo Passo Recomendado na Nova Sessão
 
-> **Executar Fase 5 (QA Frontend — StrykerJS + Playwright E2E — `T5`) e Fases 6/7 (`T6`) da `US-002`:**
-> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e use a skill `garantir-qualidade` para concluir a Fase 5 (`T5`: StrykerJS e Playwright E2E do editor de tabela de decisão) da `US-002`, seguida das Fases 6 e 7 (`T6`)."*
+> **Conduzir a `US-003` (Fase 4A Backend Java -> Fase 4B Frontend Angular -> Fase 5 QA -> Fases 6/7):**
+> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e conduza a execução da `US-003` (`historias/refinadas/US-003-simular-regras-sandbox.md`), começando pela Fase 4A (`desenvolver-backend-java`)."*

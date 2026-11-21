@@ -15,9 +15,10 @@ apps/frontend/
 ├── stryker.config.json             # Mutação via @stryker-mutator/vitest-runner
 ├── vitest.config.ts                # Config Vitest standalone (@analogjs/vite-plugin-angular)
 ├── e2e/
-│   ├── pages/                      # Page Objects (POM) com seletores acessíveis
-│   ├── support/                    # Mock stateful para /api/v1/engines (desativado com E2E_LIVE_BACKEND=true)
-│   └── engines.spec.ts             # Fluxos CT-01->CT-02->CT-03->CT-12 e CT-11 (409 RN-001)
+│   ├── pages/                      # Page Objects (POM): engines.page.ts, rules-editor.page.ts
+│   ├── support/                    # Mock stateful (/api/v1/engines e /draft; desativado com E2E_LIVE_BACKEND=true)
+│   ├── engines.spec.ts             # US-001: Fluxos CT-01->CT-02->CT-03->CT-12 e CT-11 (409 RN-001)
+│   └── rules.spec.ts               # US-002: Tabela de Decisão em rascunho (v0/v1, filtro FieldType, erro 422)
 └── src/
     ├── index.html
     ├── styles.scss                 # Design tokens, acessibilidade WCAG AA e estilos globais
@@ -61,9 +62,11 @@ apps/frontend/
 
 ---
 
-## Qualidade Validada (Fase 5 — `US-001`)
+## Qualidade Validada (Fase 5 — `US-001` e `US-002`)
 
-- **Testes Unitários (`npm.cmd test`):** `13` arquivos / `40` testes Vitest passando (`0` falhas, `0` skips).
-- **Testes de Mutação (`npm.cmd run test:mutation`):** **88,10%** *mutation score* (`444` mortos, `60` sobreviventes, `0` sem cobertura; mínimo exigido: `>= 75%`).
-- **Testes E2E (`npm.cmd run test:e2e`):** `2` fluxos em Chromium passando (`0` falhas, `0` skips) cobrindo `CT-01 -> CT-02 -> CT-03 -> CT-12` (com persistência após `page.reload()` e `engineKey` `readonly`) e `CT-11` (`409 RN-001` preservando formulário).
+- **Testes Unitários (`npm.cmd test`):** `18` arquivos / `52` testes Vitest passando (`0` falhas, `0` skips).
+- **Testes de Mutação (`npm.cmd run test:mutation`):** **84,87%** *mutation score* geral (`729` mortos, `125` sobreviventes, `5` sem cobertura; mínimo exigido: `>= 75%`), alcançando **80,28%** na feature `features/rules/` (`rule-draft.store.ts` `97,22%`, `rules-draft-api.service.ts` `100%`, `hit-policy-selector.component.ts` `100%`, `rule-draft.model.ts` `94,00%`, `decision-table-editor.page.ts` `65,36%`).
+- **Testes E2E (`npm.cmd run test:e2e`):** `4/4` fluxos em Chromium passando (`0` falhas, `0` skips) tanto com mock *stateful* quanto contra o Control Plane real (`$env:E2E_LIVE_BACKEND='true'` + MongoDB 8):
+  - `engines.spec.ts` (`2/2`): `CT-01 -> CT-02 -> CT-03 -> CT-12` (persistência após `page.reload()` e `engineKey` `readonly`) e `CT-11` (`409 RN-001` preservando formulário).
+  - `rules.spec.ts` (`2/2`): estado vazio (`404 DRAFT_NOT_FOUND`), filtro de operadores por `FieldType`, reordenação acessível (`Mover regra 2 para cima`), persistência `v0 -> v1` após `page.reload()` e preservação das regras editadas diante de `422 INVALID_RULE_DEFINITION`.
 - **Build de Produção (`npm.cmd run build`):** concluído com `0` erros.

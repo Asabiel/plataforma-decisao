@@ -56,12 +56,13 @@ test.describe('Motores de Decisão — Fluxos E2E (US-001)', () => {
     // CT-02: retornar à listagem e validar persistência após reload
     await page.getByRole('link', { name: /Voltar para motores/i }).click();
     await expect(page).toHaveURL(/\/engines$/);
-    await expect(page.getByText(engineKey)).toBeVisible();
-    await expect(page.getByText('2 entrada(s) / 1 saída(s)')).toBeVisible();
+    const engineRow = page.locator('tr', { hasText: engineKey });
+    await expect(engineRow).toBeVisible();
+    await expect(engineRow).toContainText('2 entrada(s) / 1 saída(s)');
 
     await page.reload();
-    await expect(page.getByText(engineKey)).toBeVisible();
-    await expect(page.getByText(initialName)).toBeVisible();
+    await expect(engineRow).toBeVisible();
+    await expect(engineRow).toContainText(initialName);
 
     // CT-12: abrir edição com engineKey somente leitura, atualizar metadados e contrato
     await enginesPage.openEditFromList(engineKey);

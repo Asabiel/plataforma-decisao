@@ -26,6 +26,36 @@ interface MockEngineRecord {
   updatedAt: string;
 }
 
+interface MockRuleCondition {
+  readonly field: string;
+  readonly operator: string;
+  readonly value: unknown;
+}
+
+interface MockDecisionRule {
+  readonly id: string;
+  readonly order?: number;
+  readonly priority: number;
+  readonly description: string | null;
+  readonly enabled: boolean;
+  readonly conditions: readonly MockRuleCondition[];
+  readonly outputs: Readonly<Record<string, unknown>>;
+}
+
+interface MockRuleDraftRecord {
+  id: string;
+  engineKey: string;
+  ruleType: 'DECISION_TABLE';
+  hitPolicy: 'FIRST' | 'PRIORITY';
+  rules: readonly MockDecisionRule[];
+  defaultOutput: Readonly<Record<string, unknown>>;
+  basedOnVersion: number | null;
+  version: number;
+  updatedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 interface CreateOrUpdateBody {
   readonly engineKey?: string;
   readonly name: string;
@@ -33,6 +63,14 @@ interface CreateOrUpdateBody {
   readonly inputFields: readonly MockInputField[];
   readonly outputFields: readonly MockOutputField[];
   readonly version?: number;
+}
+
+interface SaveDraftBody {
+  readonly ruleType?: 'DECISION_TABLE';
+  readonly hitPolicy: 'FIRST' | 'PRIORITY';
+  readonly rules: readonly MockDecisionRule[];
+  readonly defaultOutput?: Readonly<Record<string, unknown>>;
+  readonly version: number | null;
 }
 
 export async function installEnginesApiMock(
@@ -46,6 +84,7 @@ export async function installEnginesApiMock(
   const store = new Map<string, MockEngineRecord>(
     initialEngines.map((engine) => [engine.engineKey, engine])
   );
+  const draftStore = new Map<string, MockRuleDraftRecord>();
 
   await page.route('**/api/v1/engines**', async (route) => {
     const request = route.request();
@@ -149,6 +188,150 @@ export async function installEnginesApiMock(
         body: JSON.stringify(created),
       });
       return;
+    }
+
+    // Intercepta /api/v1/engines/{engineKey}/draft antes da rota genérica /api/v1/engines/{engineKey}
+    const draftMatch = /^\/api\/v1\/engines\/([^/]+)\/draft$/.exec(pathname);
+    if (draftMatch) {
+      const key = decodeURIComponent(draftMatch[1]);
+      const existingEngine = store.get(key);
+
+      if (!existingEngine) {
+        await route.fulfill({
+          status: 404,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({
+            type: 'https://api.plataforma-decisao.local/errors/not-found',
+            title: 'Motor não encontrado',
+            status: 404,
+            detail: `Motor '${key}' não encontrado.`,
+            instance: pathname,
+            code: 'ENGINE_NOT_FOUND',
+          }),
+        });
+        return;
+      }
+
+      if (method === 'GET') {
+        const existingDraft = draftStore.get(key);
+        if (!existingDraft) {
+          await route.fulfill({
+            status: 404,
+            contentType: 'application/problem+json',
+            body: JSON.stringify({
+              type: 'https://api.plataforma-decisao.local/errors/not-found',
+              title: 'Rascunho de regras não encontrado',
+              status: 404,
+              detail: `O motor '${key}' ainda não possui rascunho de Tabela de Decisão.`,
+              instance: pathname,
+              code: 'DRAFT_NOT_FOUND',
+            }),
+          });
+          return;
+        }
+
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(existingDraft),
+        });
+        return;
+      }
+
+      if (method === 'PUT') {
+        const body = request.postDataJSON() as SaveDraftBody;
+        const existingDraft = draftStore.get(key);
+
+        if (
+          (existingDraft && body.version !== existingDraft.version) ||
+          (!existingDraft && body.version !== null && body.version !== undefined)
+        ) {
+          await route.fulfill({
+            status: 409,
+            contentType: 'application/problem+json',
+            body: JSON.stringify({
+              type: 'https://api.plataforma-decisao.local/errors/conflict',
+              title: 'Conflito de concorrência otimista',
+              status: 409,
+              detail: 'O rascunho foi modificado por outro usuário.',
+              instance: pathname,
+              code: 'OPTIMISTIC_LOCK_CONFLICT',
+            }),
+          });
+          return;
+        }
+
+        const seenIds = new Set<string>();
+        let fallbackCount = 0;
+        for (const rule of body.rules ?? []) {
+          if (seenIds.has(rule.id)) {
+            await route.fulfill({
+              status: 422,
+              contentType: 'application/problem+json',
+              body: JSON.stringify({
+                type: 'https://api.plataforma-decisao.local/errors/unprocessable-entity',
+                title: 'Definição de regra inválida',
+                status: 422,
+                detail: `Identificador de regra duplicado na tabela: '${rule.id}'.`,
+                instance: pathname,
+                code: 'INVALID_RULE_DEFINITION',
+                errors: [{ field: 'rules.id', message: `ID duplicado: '${rule.id}'.` }],
+              }),
+            });
+            return;
+          }
+          seenIds.add(rule.id);
+
+          if ((rule.conditions?.length ?? 0) === 0) {
+            fallbackCount += 1;
+            if (fallbackCount > 1) {
+              await route.fulfill({
+                status: 422,
+                contentType: 'application/problem+json',
+                body: JSON.stringify({
+                  type: 'https://api.plataforma-decisao.local/errors/unprocessable-entity',
+                  title: 'Definição de regra inválida',
+                  status: 422,
+                  detail:
+                    'A tabela de decisão permite no máximo 1 linha fallback sem condições (RN-004).',
+                  instance: pathname,
+                  code: 'INVALID_RULE_DEFINITION',
+                  errors: [{ field: 'rules', message: 'Mais de uma linha fallback detectada.' }],
+                }),
+              });
+              return;
+            }
+          }
+        }
+
+        const now = new Date().toISOString();
+        const normalizedRules: MockDecisionRule[] = (body.rules ?? []).map((rule, index) => ({
+          ...rule,
+          order: index,
+        }));
+
+        const savedDraft: MockRuleDraftRecord = {
+          id: existingDraft?.id ?? `draft-${draftStore.size + 1}`,
+          engineKey: key,
+          ruleType: 'DECISION_TABLE',
+          hitPolicy: body.hitPolicy,
+          rules: normalizedRules,
+          defaultOutput: body.defaultOutput ?? {},
+          basedOnVersion: existingDraft?.basedOnVersion ?? null,
+          version: existingDraft ? existingDraft.version + 1 : 0,
+          updatedBy: existingDraft?.updatedBy ?? null,
+          createdAt: existingDraft?.createdAt ?? now,
+          updatedAt: now,
+        };
+        draftStore.set(key, savedDraft);
+
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(savedDraft),
+        });
+        return;
+      }
     }
 
     const prefix = '/api/v1/engines/';

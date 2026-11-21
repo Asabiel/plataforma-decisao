@@ -2,7 +2,7 @@
 id: US-002
 epico: EP-001
 titulo: "Criar e editar tabela de decisão em rascunho com condições JSON e Hit Policy"
-status: em-desenvolvimento
+status: concluida
 prioridade: alta
 regras_negocio: [RN-003, RN-004, RN-005, RN-011, RN-012]
 adrs: [ADR-0001, ADR-0002]
@@ -267,8 +267,8 @@ Com o motor cadastrado, o Analista de Regras precisa de uma interface e estrutur
 - [x] **T2 — Persistência MongoDB (`control-plane`):** criar `RuleDraftDocument`, `SpringDataRuleDraftRepository`, índices (`idx_rule_drafts_engine_key_unique`, `idx_rule_drafts_updated_at_desc`), conversor `BigDecimal`/`Decimal128`, `RuleDraftPersistenceMapper` e `MongoRuleDraftRepositoryAdapter`.
 - [x] **T3 — Camada Web REST (`control-plane`):** implementar `RuleDraftController` (`GET`/`PUT /api/v1/engines/{engineKey}/draft`), DTOs `record`, `RuleDraftWebMapper`, extensão do `GlobalExceptionHandler` (`ProblemDetail`) e OpenAPI.
 - [x] **T4 — Frontend Angular 22+ (`features/rules/`):** implementar `RulesDraftApiService`, `RuleDraftStore`, `DecisionTableEditorPageComponent`, editores dinâmicos de condição/saída, reordenação acessível por teclado e guarda de saída sem salvar.
-- [ ] **T5 — Qualidade Completa:** cenários BDD na Camada 3 (DoR), unitários JUnit 6 + AssertJ + Mockito + PITest (`>= 80%`), integração Testcontainers `MongoDBContainer` (`*IT.java`), Vitest + StrykerJS (`>= 75%`) e Playwright E2E.
-- [ ] **T6 — Documentação & Sync do Cofre:** atualizar OpenAPI, READMEs, `CHANGELOG.md` e Camada 4 da `US-002`.
+- [x] **T5 — Qualidade Completa:** cenários BDD na Camada 3 (DoR), unitários JUnit 6 + AssertJ + Mockito + PITest (`>= 80%`), integração Testcontainers `MongoDBContainer` (`*IT.java`), Vitest + StrykerJS (`>= 75%`) e Playwright E2E.
+- [x] **T6 — Documentação & Sync do Cofre:** atualizar OpenAPI, READMEs, `CHANGELOG.md` e Camada 4 da `US-002`.
 
 ---
 
@@ -428,4 +428,31 @@ Funcionalidade: Criação e edição de Tabela de Decisão em rascunho (DRAFT) c
 ---
 
 ## Camada 4 — Registro de Entrega e Sincronização (`escrever-documentacao`)
-*(Pendente)*
+
+### 4.1 Checklist Definition of Done (DoD)
+- [x] Código backend/frontend implementado segundo padrões do Cofre (Java 25 puro no `decision-core`, Spring Boot 4.2.0 Hexagonal no `control-plane`; Angular 22.3.0 Standalone, Zoneless, Signals e `OnPush`)
+- [x] Testes unitários verdes e limiares de mutação (PITest `>= 80%` / StrykerJS `>= 75%`) atendidos sem exclusões de domínio ou features
+- [x] Testes de integração Testcontainers (`MongoDB 8.0` — `RuleDraftControlPlaneIT`) e Playwright E2E (mock e backend real) verdes
+- [x] Executado e validado localmente (`rodar-projeto-local` com Docker Compose + Backend `:8080` + Frontend `:4200`)
+- [x] Regras `RN-003` e `RN-011` ativadas em `regras-negocio.md`; `CHANGELOG.md`, `README.md`, `apps/frontend/README.md`, `docs/contratos-rest-control-plane.md` e `estado-sessao.md` sincronizados
+
+### 4.2 Evidências e Documentos Atualizados
+- **Comandos executados / Scores observados:**
+  - **Backend Unitários + `@WebMvcTest` + Integração Testcontainers (`.\mvnw.cmd verify`):** `BUILD SUCCESS` (`127` testes passando, `0` falhas, `0` skips — `33` em `decision-core`, `87` unitários/`@WebMvcTest` em `control-plane` e `7` testes de integração Testcontainers `mongo:8` em `EngineControlPlaneIT` e `RuleDraftControlPlaneIT`, validando índices `rule_drafts`, `BigDecimal`/`Decimal128`, `@Version` `409 OPTIMISTIC_LOCK_CONFLICT` e bloqueio cruzado `409 RN-011`).
+  - **Mutação Backend (PITest `1.30.2`):**
+    - `decision-core`: **95%** *mutation score* (`133/140` mutantes mortos, Line Coverage `332/337 = 99%`, `0` sem cobertura).
+    - `control-plane`: **97%** *mutation score* (`99/102` mutantes mortos, Line Coverage `243/243 = 100%`, `0` sem cobertura).
+  - **Pureza Hexagonal Backend:** `0` imports proibidos (`org.springframework`, `tools.jackson`, `com.fasterxml`, `jakarta.`) em `decision-core` e em `{engine,ruleset}/{domain,application}`.
+  - **Frontend Unitários (`npm.cmd test`):** `18` arquivos / `52` testes Vitest passando (`0` falhas, `0` skips).
+  - **Frontend Build (`npm.cmd run build`):** `Application bundle generation complete` (`0` erros, chunk lazy `decision-table-editor-page` gerado).
+  - **Mutação Frontend (`npm.cmd run test:mutation` — StrykerJS):** **84,87%** *mutation score* geral (`729` mortos, `125` sobreviventes, `5` sem cobertura) e **80,28%** na feature `features/rules/` (`rule-draft.store.ts` `97,22%`, `rules-draft-api.service.ts` `100%`, `hit-policy-selector.component.ts` `100%`, `rule-draft.model.ts` `94,00%`, `decision-table-editor.page.ts` `65,36%`).
+  - **Frontend E2E (`npm.cmd run test:e2e` — Playwright Chromium):** `4/4` cenários passando nos modos **mock** (`8.0s`) e **backend real + MongoDB 8** (`$env:E2E_LIVE_BACKEND='true'`, `6.4s`), cobrindo `engines.spec.ts` (`2/2`) e `rules.spec.ts` (`2/2`: estado vazio `404 DRAFT_NOT_FOUND`, filtro de operadores por `FieldType`, reordenação acessível, persistência `v0 -> v1` após `page.reload()` e preservação do editor em erro `422 INVALID_RULE_DEFINITION`).
+  - **Execução Local (`rodar-projeto-local`):** `docker compose ps` (`local-mongodb` e `local-kafka` `healthy`) e `healthcheck-local.ps1 -Projeto plataforma-decisao` validando MongoDB `:27017` `UP`, Kafka `:9092` `UP`, Kafka UI `:8085` `UP (200)`, Backend `:8080/actuator/health` `UP (200)` e Angular `:4200` `UP (200)`.
+- **Arquivos atualizados no Projeto / Cofre:**
+  - [regras-negocio.md](../../contexto/regras-negocio.md) (`RN-003` e `RN-011` -> `ativa`)
+  - [README.md](../../README.md)
+  - [CHANGELOG.md](../../CHANGELOG.md)
+  - [contratos-rest-control-plane.md](../../docs/contratos-rest-control-plane.md)
+  - [apps/backend/README.md](../../apps/backend/README.md)
+  - [apps/frontend/README.md](../../apps/frontend/README.md)
+  - [estado-sessao.md](../../contexto/estado-sessao.md)

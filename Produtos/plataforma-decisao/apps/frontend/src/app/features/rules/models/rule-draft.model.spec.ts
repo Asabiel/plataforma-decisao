@@ -32,26 +32,42 @@ describe('rule-draft.model', () => {
   });
 
   it('RN-012: deve converter e formatar valores tipados escalares e listas (IN / LIST)', () => {
+    // NUMBER e diferenciação estrita entre NUMBER e STRING
     expect(parseTypedValue('21', 'NUMBER', 'GREATER_OR_EQUAL')).toBe(21);
+    expect(parseTypedValue('  42.5  ', 'NUMBER', 'EQUALS')).toBe(42.5);
+    expect(parseTypedValue('', 'NUMBER', 'EQUALS')).toBe('');
     expect(parseTypedValue('abc', 'NUMBER', 'EQUALS')).toBe('abc');
+    expect(parseTypedValue('007', 'STRING', 'EQUALS')).toBe('007');
+    expect(parseTypedValue('  SP  ', 'STRING', 'EQUALS')).toBe('SP');
+
+    // BOOLEAN
     expect(parseTypedValue('true', 'BOOLEAN', 'EQUALS')).toBe(true);
     expect(parseTypedValue('false', 'BOOLEAN', 'EQUALS')).toBe(false);
-    expect(parseTypedValue('SP', 'STRING', 'EQUALS')).toBe('SP');
 
-    expect(parseTypedValue('SP, RJ, MG', 'STRING', 'IN')).toEqual(['SP', 'RJ', 'MG']);
-    expect(parseTypedValue('10, 20.5', 'NUMBER', 'IN')).toEqual([10, 20.5]);
+    // Operador IN com trim e descarte de tokens vazios
+    expect(parseTypedValue('SP, , RJ, ', 'STRING', 'IN')).toEqual(['SP', 'RJ']);
+    expect(parseTypedValue('10, , 20.5', 'NUMBER', 'IN')).toEqual([10, 20.5]);
     expect(parseTypedValue('   ', 'STRING', 'IN')).toEqual([]);
 
+    // FieldType LIST (CONTAINS vs EQUALS/NOT_EQUALS + auto-detecção escalar)
     expect(parseTypedValue('OURO', 'LIST', 'CONTAINS')).toBe('OURO');
     expect(parseTypedValue('42', 'LIST', 'CONTAINS')).toBe(42);
+    expect(parseTypedValue('-10', 'LIST', 'CONTAINS')).toBe(-10);
+    expect(parseTypedValue('-5.25', 'LIST', 'CONTAINS')).toBe(-5.25);
+    expect(parseTypedValue('123abc', 'LIST', 'CONTAINS')).toBe('123abc');
+    expect(parseTypedValue('abc123', 'LIST', 'CONTAINS')).toBe('abc123');
+    expect(parseTypedValue('12.a', 'LIST', 'CONTAINS')).toBe('12.a');
+    expect(parseTypedValue('', 'LIST', 'CONTAINS')).toBe('');
     expect(parseTypedValue('true', 'LIST', 'CONTAINS')).toBe(true);
     expect(parseTypedValue('false', 'LIST', 'CONTAINS')).toBe(false);
-    expect(parseTypedValue('A, B', 'LIST', 'EQUALS')).toEqual(['A', 'B']);
+    expect(parseTypedValue('A, , B, ', 'LIST', 'EQUALS')).toEqual(['A', 'B']);
     expect(parseTypedValue('   ', 'LIST', 'EQUALS')).toEqual([]);
 
+    // Formatação para exibição na UI
     expect(formatTypedValue(null)).toBe('');
     expect(formatTypedValue(undefined)).toBe('');
     expect(formatTypedValue(['SP', 'RJ'])).toBe('SP, RJ');
     expect(formatTypedValue(1500)).toBe('1500');
+    expect(formatTypedValue(false)).toBe('false');
   });
 });
