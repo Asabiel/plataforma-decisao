@@ -21,12 +21,8 @@ public class EnginePersistenceMapper {
         doc.setEngineKey(domain.engineKey().value());
         doc.setName(domain.name());
         doc.setDescription(domain.description());
-        doc.setInputFields(domain.contract().inputFields().stream()
-            .map(f -> new InputFieldSubdocument(f.name(), f.type().name(), f.required(), f.description()))
-            .toList());
-        doc.setOutputFields(domain.contract().outputFields().stream()
-            .map(f -> new OutputFieldSubdocument(f.name(), f.type().name(), f.description()))
-            .toList());
+        doc.setInputFields(toInputSubdocuments(domain.contract()));
+        doc.setOutputFields(toOutputSubdocuments(domain.contract()));
         doc.setLatestPublishedVersion(domain.latestPublishedVersion());
         doc.setVersion(domain.version());
         doc.setCreatedAt(domain.createdAt());
@@ -35,9 +31,38 @@ public class EnginePersistenceMapper {
     }
 
     public DecisionEngine toDomain(EngineDocument doc) {
-        List<InputFieldDefinition> inputFields = doc.getInputFields() == null
+        return new DecisionEngine(
+            doc.getId(),
+            new EngineKey(doc.getEngineKey()),
+            doc.getName(),
+            doc.getDescription(),
+            toContract(doc.getInputFields(), doc.getOutputFields()),
+            doc.getLatestPublishedVersion(),
+            doc.getVersion(),
+            doc.getCreatedAt(),
+            doc.getUpdatedAt()
+        );
+    }
+
+    public static List<InputFieldSubdocument> toInputSubdocuments(EngineContract contract) {
+        return contract.inputFields().stream()
+            .map(f -> new InputFieldSubdocument(f.name(), f.type().name(), f.required(), f.description()))
+            .toList();
+    }
+
+    public static List<OutputFieldSubdocument> toOutputSubdocuments(EngineContract contract) {
+        return contract.outputFields().stream()
+            .map(f -> new OutputFieldSubdocument(f.name(), f.type().name(), f.description()))
+            .toList();
+    }
+
+    public static EngineContract toContract(
+        List<InputFieldSubdocument> inputDocs,
+        List<OutputFieldSubdocument> outputDocs
+    ) {
+        List<InputFieldDefinition> inputFields = inputDocs == null
             ? List.of()
-            : doc.getInputFields().stream()
+            : inputDocs.stream()
                 .map(f -> new InputFieldDefinition(
                     f.getName(),
                     FieldType.valueOf(f.getType()),
@@ -46,9 +71,9 @@ public class EnginePersistenceMapper {
                 ))
                 .toList();
 
-        List<OutputFieldDefinition> outputFields = doc.getOutputFields() == null
+        List<OutputFieldDefinition> outputFields = outputDocs == null
             ? List.of()
-            : doc.getOutputFields().stream()
+            : outputDocs.stream()
                 .map(f -> new OutputFieldDefinition(
                     f.getName(),
                     FieldType.valueOf(f.getType()),
@@ -56,16 +81,6 @@ public class EnginePersistenceMapper {
                 ))
                 .toList();
 
-        return new DecisionEngine(
-            doc.getId(),
-            new EngineKey(doc.getEngineKey()),
-            doc.getName(),
-            doc.getDescription(),
-            new EngineContract(inputFields, outputFields),
-            doc.getLatestPublishedVersion(),
-            doc.getVersion(),
-            doc.getCreatedAt(),
-            doc.getUpdatedAt()
-        );
+        return new EngineContract(inputFields, outputFields);
     }
 }

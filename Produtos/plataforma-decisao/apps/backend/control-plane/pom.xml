@@ -34,6 +34,10 @@
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-kafka</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
         <dependency>
@@ -71,6 +75,21 @@
             <artifactId>testcontainers-mongodb</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-kafka</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.kafka</groupId>
+            <artifactId>spring-kafka-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.awaitility</groupId>
+            <artifactId>awaitility</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -94,11 +113,14 @@
                         <param>com.plataformadecisao.controlplane.ruleset.application.*</param>
                         <param>com.plataformadecisao.controlplane.sandbox.domain.*</param>
                         <param>com.plataformadecisao.controlplane.sandbox.application.*</param>
+                        <param>com.plataformadecisao.controlplane.publication.domain.*</param>
+                        <param>com.plataformadecisao.controlplane.publication.application.*</param>
                     </targetClasses>
                     <targetTests>
                         <param>com.plataformadecisao.controlplane.engine.*Test</param>
                         <param>com.plataformadecisao.controlplane.ruleset.*Test</param>
                         <param>com.plataformadecisao.controlplane.sandbox.*Test</param>
+                        <param>com.plataformadecisao.controlplane.publication.*Test</param>
                     </targetTests>
                     <mutators>
                         <mutator>DEFAULTS</mutator>

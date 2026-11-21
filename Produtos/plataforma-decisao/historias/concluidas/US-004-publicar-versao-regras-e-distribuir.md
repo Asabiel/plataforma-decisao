@@ -2,11 +2,11 @@
 id: US-004
 epico: EP-001
 titulo: "Publicar versão imutável de regras e distribuir evento via Kafka"
-status: refinada
+status: concluida
 prioridade: alta
 regras_negocio: [RN-002, RN-006, RN-007]
 adrs: [ADR-0001, ADR-0002]
-atualizado_em: 2026-11-20
+atualizado_em: 2026-11-21
 tags: [historia, control-plane, publicacao, kafka]
 ---
 
@@ -260,12 +260,12 @@ Para que os motores isolados em execução passem a aplicar uma regra validada n
 ---
 
 ### 2.7 Decomposição em Tarefas Técnicas
-- [ ] **T1 — Checksum (`decision-core`) & Domínio/Aplicação (`control-plane`):** implementar `RuleSnapshotChecksum` no `decision-core`, modelo imutável `RuleSnapshot`, `RulePublicationService` e `RulePublicationOutboxRelay` no `control-plane` (integrando `PublishedSnapshotReaderPort` da `US-003`).
-- [ ] **T2 — Persistência & Mensageria Kafka (`control-plane`):** adicionar `spring-boot-starter-kafka`, criar `RuleSnapshotDocument`, `IdempotencyKeyDocument`, índices obrigatórios, `$inc`/`$max` em `engines`, `KafkaRulePublishedEventPublisherAdapter` (`acks=all`, `enable.idempotence=true`) e `application*.yml` com propriedades Kafka.
-- [ ] **T3 — Camada Web REST (`control-plane`):** implementar `RulePublicationController` (`/publish`, `/versions`, `/versions/latest`, `/versions/{versionNumber}`), DTOs, mapeamento de `ProblemDetail` (`RN-006`, `IDEMPOTENCY_CONFLICT`) e OpenAPI.
-- [ ] **T4 — Frontend Angular 22+ (`features/versions/`):** implementar `VersionsApiService`, `VersionsStore`, `VersionsHistoryPageComponent`, `PublishVersionDialogComponent`, `VersionSnapshotDrawerComponent` e integração de navegação com `US-001`/`US-003`.
-- [ ] **T5 — Qualidade Completa:** cenários BDD na Camada 3 (DoR), unitários + PITest (`>= 80%`), integração com Testcontainers (`MongoDBContainer` + `KafkaContainer("apache/kafka:4.2.2")` + `Awaitility` validando evento no tópico), Vitest + StrykerJS (`>= 75%`) e Playwright E2E.
-- [ ] **T6 — Documentação & Sync do Cofre:** atualizar OpenAPI/AsyncAPI em `docs/`, READMEs, `CHANGELOG.md` e Camada 4 da `US-004`.
+- [x] **T1 — Checksum (`decision-core`) & Domínio/Aplicação (`control-plane`):** implementar `RuleSnapshotChecksum` no `decision-core`, modelo imutável `RuleSnapshot`, `RulePublicationService` e `RulePublicationOutboxRelay` no `control-plane` (integrando `PublishedSnapshotReaderPort` da `US-003`).
+- [x] **T2 — Persistência & Mensageria Kafka (`control-plane`):** adicionar `spring-boot-starter-kafka`, criar `RuleSnapshotDocument`, `IdempotencyKeyDocument`, índices obrigatórios, `$inc`/`$max` em `engines`, `KafkaRulePublishedEventPublisherAdapter` (`acks=all`, `enable.idempotence=true`) e `application*.yml` com propriedades Kafka.
+- [x] **T3 — Camada Web REST (`control-plane`):** implementar `RulePublicationController` (`/publish`, `/versions`, `/versions/latest`, `/versions/{versionNumber}`), DTOs, mapeamento de `ProblemDetail` (`RN-006`, `IDEMPOTENCY_CONFLICT`) e OpenAPI.
+- [x] **T4 — Frontend Angular 22+ (`features/versions/`):** implementar `VersionsApiService`, `VersionsStore`, `VersionsHistoryPageComponent`, `PublishVersionDialogComponent`, `VersionSnapshotDrawerComponent` e integração de navegação com `US-001`/`US-003`.
+- [x] **T5 — Qualidade Completa:** cenários BDD na Camada 3 (DoR), unitários + PITest (`>= 80%`), integração com Testcontainers (`MongoDBContainer` + `KafkaContainer("apache/kafka:4.2.2")` + `Awaitility` validando evento no tópico), Vitest + StrykerJS (`>= 75%`) e Playwright E2E.
+- [x] **T6 — Documentação & Sync do Cofre:** atualizar OpenAPI/AsyncAPI em `docs/`, READMEs, `CHANGELOG.md` e Camada 4 da `US-004`.
 
 ---
 
@@ -360,4 +360,16 @@ Funcionalidade: Publicação imutável de versão de regras e distribuição via
 ---
 
 ## Camada 4 — Registro de Entrega e Sincronização (`escrever-documentacao`)
-*(Pendente)*
+
+- **Data de Conclusão:** `2026-11-21`
+- **Artefatos Entregues:**
+  - **Backend `decision-core` (`com.plataformadecisao.core.publication`):** `RuleSnapshotChecksum` (SHA-256 canônico determinístico com normalização decimal e ordenação de mapas) + `RuleSnapshotChecksumTest`.
+  - **Backend `control-plane` (`com.plataformadecisao.controlplane.publication`):** `RuleSnapshot` (imutável), `PublicationDispatch`, `RuleVersionSummary`, `PublishedVersionsPage`, `PublishRuleCommand`, `PublishRuleResult`, `IdempotencyRecord`, `EmptyRuleSetPublicationException` (`RN-006`), `IdempotencyConflictException` (`IDEMPOTENCY_CONFLICT`), `RulePublicationService`, `RulePublicationOutboxRelay`, `PublicationSchedulingConfig`, `PublicationOutboxScheduler`, `PublicationBeanConfig` (com métricas Micrometer `plataforma_decisao_publications_total` e `plataforma_decisao_outbox_pending`), `RuleSnapshotDocument` (`rule_snapshots` + 3 índices), `IdempotencyKeyDocument` (`idempotency_keys` + TTL 24h), `MongoRuleSnapshotRepositoryAdapter` (append-only), `MongoPublishedSnapshotReaderAdapter` (`@Primary` no `PublishedSnapshotReaderPort`), `MongoIdempotencyStoreAdapter`, `MongoEngineVersionSequenceAdapter` (`$inc`/`$max` sem incrementar `@Version`), `RulePublishedEventEnvelope` + `KafkaRulePublishedEventPublisherAdapter` (`plataforma-decisao.rules.published.v1`, partition key `engineKey`, headers UTF-8, `acks=all`), `RulePublicationController` e extensão em `GlobalExceptionHandler` (`RN-006`, `IDEMPOTENCY_CONFLICT`, `405 METHOD_NOT_ALLOWED`).
+  - **Frontend Angular 22.3.0 (`features/versions/`):** `version.model.ts`, `VersionsApiService` (`Idempotency-Key`), `VersionsStore` (Signals + `activeVersionNumber`), `PublishVersionDialogComponent` (focus trap, `Esc`, resumo ativas/desabilitadas), `VersionHistoryTableComponent`, `VersionSnapshotDrawerComponent` (*read-only*) e `VersionsHistoryPageComponent` em `/engines/:engineKey/versions` integrada em `engine-detail.page.html` e `decision-table-editor.page.html`.
+- **Evidências de Qualidade & Gate DoD:**
+  - **Backend (`.\mvnw.cmd verify`):** `163/163` testes passando (`47` `decision-core` + `105` `control-plane` unitários/`@WebMvcTest` + `11` Testcontainers ITs com `mongo:8` e `apache/kafka:4.2.2` reais incluindo `RulePublicationControlPlaneIT` e pausa do broker para `CT-06` + `Awaitility`).
+  - **Mutação Backend (PITest `1.30.2`):** `decision-core` **`83%`** (`228/276`, Line Coverage `95%`); `control-plane` **`86%`** (`214/249`, Line Coverage `99%`).
+  - **Pureza Hexagonal & Angular 22+:** `0` imports proibidos (`81` arquivos backend) e `0` padrões legados (`79` arquivos frontend); build de produção `npm.cmd run build` concluído (`5.442s`).
+  - **Frontend Unitário & Mutação:** `75/75` testes Vitest (`30` arquivos) passando; StrykerJS focado em `features/versions/` atingiu **`89,72%`** (`0` sem cobertura; a reexecução global posterior sobre `1803` mutantes avançou até `61%` antes de ser interrompida pelo reinício do servidor).
+  - **E2E & Validação Local (Fase 7):** `healthcheck-local.ps1` aprovado (`:27017`, `:9092`, `:8085`, `:8080`, `:4200`) e Playwright Chromium **`8/8` passando** nos modos mock (`16.4s`) e **live backend + MongoDB 8 + Kafka 4.2.2 (`19.3s`)**.
+- **Governança & Sincronização:** `RN-002` e `RN-006` ativadas em [regras-negocio.md](../../contexto/regras-negocio.md), [contratos-rest-control-plane.md](../../docs/contratos-rest-control-plane.md), [README.md](../../README.md), [CHANGELOG.md](../../CHANGELOG.md), READMEs de backend/frontend, [EP-001](../../contexto/epicos/EP-001-portal-parametrizacao-regras.md) e [estado-sessao.md](../../contexto/estado-sessao.md) atualizados (`US-004` concluída).

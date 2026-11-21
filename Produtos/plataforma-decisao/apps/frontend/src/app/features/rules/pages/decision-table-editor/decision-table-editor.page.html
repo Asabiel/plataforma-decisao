@@ -16,9 +16,14 @@
         </p>
       }
     </div>
-    <a class="btn btn--secondary" [routerLink]="['/engines', engineKey(), 'sandbox']">
-      Simular no Sandbox
-    </a>
+    <div class="row-actions">
+      <a class="btn btn--secondary" [routerLink]="['/engines', engineKey(), 'versions']">
+        Versões publicadas
+      </a>
+      <a class="btn btn--secondary" [routerLink]="['/engines', engineKey(), 'sandbox']">
+        Simular no Sandbox
+      </a>
+    </div>
   </header>
 
   <app-problem-detail-alert

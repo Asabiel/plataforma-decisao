@@ -6,6 +6,8 @@ import com.plataformadecisao.controlplane.engine.domain.exception.EngineConcurre
 import com.plataformadecisao.controlplane.engine.domain.exception.EngineNotFoundException;
 import com.plataformadecisao.controlplane.engine.domain.exception.IncompatibleContractChangeException;
 import com.plataformadecisao.controlplane.engine.domain.exception.InvalidEngineMetadataException;
+import com.plataformadecisao.controlplane.publication.domain.exception.EmptyRuleSetPublicationException;
+import com.plataformadecisao.controlplane.publication.domain.exception.IdempotencyConflictException;
 import com.plataformadecisao.controlplane.ruleset.domain.exception.RuleDraftConcurrencyException;
 import com.plataformadecisao.controlplane.ruleset.domain.exception.RuleDraftNotFoundException;
 import com.plataformadecisao.controlplane.sandbox.domain.exception.PublishedSnapshotNotFoundException;
@@ -32,6 +34,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.ObjectError;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -180,6 +183,35 @@ public class GlobalExceptionHandler {
     ) {
         return build(HttpStatus.NOT_FOUND, "snapshot-not-found", "Snapshot publicado não encontrado",
             ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(EmptyRuleSetPublicationException.class)
+    ResponseEntity<ProblemDetail> onEmptyRuleSetPublication(
+        EmptyRuleSetPublicationException ex,
+        HttpServletRequest request
+    ) {
+        return build(HttpStatus.UNPROCESSABLE_CONTENT, BUSINESS_SLUG, BUSINESS_TITLE,
+            ex.getMessage(), ex.getCode(), List.of(new FieldViolationResponse("rules", ex.getMessage())), request);
+    }
+
+    @ExceptionHandler(IdempotencyConflictException.class)
+    ResponseEntity<ProblemDetail> onIdempotencyConflict(
+        IdempotencyConflictException ex,
+        HttpServletRequest request
+    ) {
+        return build(HttpStatus.CONFLICT, "idempotency-conflict", "Conflito de idempotência",
+            ex.getMessage(), ex.getCode(),
+            List.of(new FieldViolationResponse("Idempotency-Key", ex.getMessage())), request);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    ResponseEntity<ProblemDetail> onMethodNotSupported(
+        HttpRequestMethodNotSupportedException ex,
+        HttpServletRequest request
+    ) {
+        String detail = "Método HTTP '%s' não suportado para este recurso imutável.".formatted(ex.getMethod());
+        return build(HttpStatus.METHOD_NOT_ALLOWED, "method-not-allowed", "Método não permitido",
+            detail, "METHOD_NOT_ALLOWED", List.of(), request);
     }
 
     @ExceptionHandler(InvalidEvaluationInputException.class)

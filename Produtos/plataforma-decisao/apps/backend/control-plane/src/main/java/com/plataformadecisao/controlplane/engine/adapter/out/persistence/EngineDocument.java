@@ -29,6 +29,7 @@ public class EngineDocument {
     private List<InputFieldSubdocument> inputFields;
     private List<OutputFieldSubdocument> outputFields;
     private Integer latestPublishedVersion;
+    private Integer publishedVersionSequence;
 
     @Version
     private Long version;
@@ -96,6 +97,14 @@ public class EngineDocument {
 
     public void setLatestPublishedVersion(Integer latestPublishedVersion) {
         this.latestPublishedVersion = latestPublishedVersion;
+    }
+
+    public Integer getPublishedVersionSequence() {
+        return publishedVersionSequence;
+    }
+
+    public void setPublishedVersionSequence(Integer publishedVersionSequence) {
+        this.publishedVersionSequence = publishedVersionSequence;
     }
 
     public Long getVersion() {

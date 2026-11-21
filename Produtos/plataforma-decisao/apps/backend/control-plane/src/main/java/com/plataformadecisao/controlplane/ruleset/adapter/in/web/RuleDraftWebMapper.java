@@ -66,7 +66,23 @@ public class RuleDraftWebMapper {
 
     public RuleDraftResponse toResponse(RuleDraft draft) {
         DecisionTableDefinition table = draft.ruleDefinition();
-        List<DecisionRuleResponse> rules = table.rules().stream()
+        return new RuleDraftResponse(
+            draft.id(),
+            draft.engineKey().value(),
+            table.ruleType(),
+            table.hitPolicy(),
+            toRuleResponses(table),
+            table.defaultOutput(),
+            draft.basedOnVersion(),
+            draft.version(),
+            draft.updatedBy(),
+            draft.createdAt(),
+            draft.updatedAt()
+        );
+    }
+
+    public static List<DecisionRuleResponse> toRuleResponses(DecisionTableDefinition table) {
+        return table.rules().stream()
             .map(rule -> new DecisionRuleResponse(
                 rule.id(),
                 rule.order(),
@@ -79,20 +95,6 @@ public class RuleDraftWebMapper {
                 rule.outputs()
             ))
             .toList();
-
-        return new RuleDraftResponse(
-            draft.id(),
-            draft.engineKey().value(),
-            table.ruleType(),
-            table.hitPolicy(),
-            rules,
-            table.defaultOutput(),
-            draft.basedOnVersion(),
-            draft.version(),
-            draft.updatedBy(),
-            draft.createdAt(),
-            draft.updatedAt()
-        );
     }
 
     private static RuleCondition toDomainCondition(RuleConditionRequest request) {

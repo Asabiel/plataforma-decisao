@@ -42,7 +42,12 @@ public class MongoEngineRepositoryAdapter implements EngineRepositoryPort {
     @Override
     public DecisionEngine save(DecisionEngine engine) {
         try {
-            EngineDocument saved = repository.save(mapper.toDocument(engine));
+            EngineDocument document = mapper.toDocument(engine);
+            if (engine.version() != null && engine.id() != null) {
+                repository.findById(engine.id())
+                    .ifPresent(existing -> document.setPublishedVersionSequence(existing.getPublishedVersionSequence()));
+            }
+            EngineDocument saved = repository.save(document);
             return mapper.toDomain(saved);
         } catch (DuplicateKeyException ex) {
             throw new EngineAlreadyExistsException(engine.engineKey().value());

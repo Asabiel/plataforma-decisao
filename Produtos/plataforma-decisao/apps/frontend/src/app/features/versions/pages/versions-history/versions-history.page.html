@@ -1,0 +1,119 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <a class="back-link" [routerLink]="['/engines', engineKey()]">← Voltar aos detalhes do motor</a>
+      <h1>
+        @if (store.engine(); as engine) {
+          Versões publicadas — {{ engine.name }}
+        } @else {
+          Versões publicadas — {{ engineKey() }}
+        }
+      </h1>
+      <p class="page-subtitle">
+        Snapshots imutáveis das regras (RN-006) distribuídos via Kafka (RN-007).
+        @if (store.activeVersionNumber(); as activeVer) {
+          <span class="active-indicator">Versão ativa: <strong class="mono">v{{ activeVer }}</strong></span>
+        }
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <a class="btn btn--secondary" [routerLink]="['/engines', engineKey(), 'rules']">
+        Tabela de decisão
+      </a>
+      <a class="btn btn--secondary" [routerLink]="['/engines', engineKey(), 'sandbox']">
+        Simular no Sandbox
+      </a>
+      <button
+        type="button"
+        class="btn btn--primary"
+        [disabled]="!canOpenPublishDialog()"
+        (click)="openPublishDialog()"
+      >
+        Publicar
+      </button>
+    </div>
+  </header>
+
+  @if (store.lastPublishedVersion(); as publishedVer) {
+    <div class="success-banner" role="status" aria-live="polite">
+      Versão <strong class="mono">v{{ publishedVer }}</strong> publicada com sucesso e registrada no histórico imutável.
+    </div>
+  }
+
+  <app-problem-detail-alert [problem]="store.error()" />
+
+  @if (store.loading()) {
+    <div class="state-box" aria-busy="true">
+      <h2>Carregando histórico de versões...</h2>
+      <p>Consultando snapshots publicados no Control Plane.</p>
+    </div>
+  } @else if (store.isEmpty()) {
+    <div class="state-box">
+      <h2>Nenhuma versão publicada ainda</h2>
+      <p>
+        Edite as regras na Tabela de Decisão e clique em <strong>Publicar</strong> para gerar o snapshot v1.
+      </p>
+      <div class="empty-actions">
+        <a class="btn btn--secondary" [routerLink]="['/engines', engineKey(), 'rules']">
+          Abrir Tabela de Decisão
+        </a>
+        <button
+          type="button"
+          class="btn btn--primary"
+          [disabled]="!canOpenPublishDialog()"
+          (click)="openPublishDialog()"
+        >
+          Publicar v1
+        </button>
+      </div>
+    </div>
+  } @else if (store.versions().length > 0) {
+    <div class="card">
+      <app-version-history-table
+        [engineKey]="engineKey()"
+        [versions]="store.versions()"
+        [activeVersionNumber]="store.activeVersionNumber()"
+        [loading]="store.loadingSnapshot()"
+        (inspectRequested)="onInspectVersion($event)"
+      />
+
+      @if (store.totalPages() > 1) {
+        <nav class="pagination" aria-label="Paginação de versões publicadas">
+          <button
+            type="button"
+            class="btn btn--secondary btn--sm"
+            [disabled]="!store.hasPreviousPage()"
+            (click)="onChangePage(store.page() - 1)"
+          >
+            Anterior
+          </button>
+          <span>Página {{ store.page() + 1 }} de {{ store.totalPages() }}</span>
+          <button
+            type="button"
+            class="btn btn--secondary btn--sm"
+            [disabled]="!store.hasNextPage()"
+            (click)="onChangePage(store.page() + 1)"
+          >
+            Próxima
+          </button>
+        </nav>
+      }
+    </div>
+  }
+
+  <app-publish-version-dialog
+    [open]="dialogOpen()"
+    [engineKey]="engineKey()"
+    [draftCounts]="store.draftSummary()"
+    [publishing]="store.publishing()"
+    [problem]="store.publishError()"
+    (confirmed)="onConfirmPublish($event)"
+    (cancelled)="closePublishDialog()"
+  />
+
+  <app-version-snapshot-drawer
+    [snapshot]="store.selectedSnapshot()"
+    (closed)="onCloseDrawer()"
+  />
+</section>

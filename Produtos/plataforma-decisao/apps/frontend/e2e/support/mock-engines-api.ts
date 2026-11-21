@@ -56,6 +56,30 @@ interface MockRuleDraftRecord {
   updatedAt: string;
 }
 
+interface MockRuleSnapshotRecord {
+  id: string;
+  engineKey: string;
+  versionNumber: number;
+  contractSnapshot: {
+    readonly inputFields: readonly MockInputField[];
+    readonly outputFields: readonly MockOutputField[];
+  };
+  ruleType: 'DECISION_TABLE';
+  hitPolicy: 'FIRST' | 'PRIORITY';
+  rules: readonly MockDecisionRule[];
+  defaultOutput: Readonly<Record<string, unknown>>;
+  checksumSha256: string;
+  releaseNotes: string | null;
+  publicationStatus: 'PENDING' | 'SENT' | 'FAILED';
+  publishedBy: string | null;
+  publishedAt: string;
+}
+
+interface PublishBody {
+  readonly expectedDraftVersion: number;
+  readonly releaseNotes: string | null;
+}
+
 interface CreateOrUpdateBody {
   readonly engineKey?: string;
   readonly name: string;
@@ -123,6 +147,8 @@ export async function installEnginesApiMock(
     initialEngines.map((engine) => [engine.engineKey, engine])
   );
   const draftStore = new Map<string, MockRuleDraftRecord>();
+  const snapshotsStore = new Map<string, MockRuleSnapshotRecord[]>();
+  const idempotencyStore = new Map<string, { requestHash: string; snapshot: MockRuleSnapshotRecord }>();
 
   await page.route('**/api/v1/engines**', async (route) => {
     const request = route.request();
@@ -251,37 +277,63 @@ export async function installEnginesApiMock(
 
       const body = request.postDataJSON() as SimulateBody;
       const target = body.target ?? 'DRAFT';
-      if (target === 'PUBLISHED') {
-        await route.fulfill({
-          status: 404,
-          contentType: 'application/problem+json',
-          body: JSON.stringify({
-            type: 'https://api.plataforma-decisao.local/errors/snapshot-not-found',
-            title: 'Snapshot publicado não encontrado',
-            status: 404,
-            detail: `O motor '${key}' ainda não possui versão publicada.`,
-            instance: pathname,
-            code: 'SNAPSHOT_NOT_FOUND',
-          }),
-        });
-        return;
-      }
+      let evalSource: {
+        hitPolicy: 'FIRST' | 'PRIORITY';
+        rules: readonly MockDecisionRule[];
+        defaultOutput: Readonly<Record<string, unknown>>;
+        ruleVersion: number | null;
+      };
 
-      const existingDraft = draftStore.get(key);
-      if (!existingDraft) {
-        await route.fulfill({
-          status: 404,
-          contentType: 'application/problem+json',
-          body: JSON.stringify({
-            type: 'https://api.plataforma-decisao.local/errors/draft-not-found',
-            title: 'Rascunho de regras não encontrado',
+      if (target === 'PUBLISHED') {
+        const snapshots = snapshotsStore.get(key) ?? [];
+        const chosen =
+          body.versionNumber !== undefined && body.versionNumber !== null
+            ? snapshots.find((s) => s.versionNumber === body.versionNumber)
+            : snapshots[snapshots.length - 1];
+        if (!chosen) {
+          await route.fulfill({
             status: 404,
-            detail: `O motor '${key}' ainda não possui rascunho salvo.`,
-            instance: pathname,
-            code: 'DRAFT_NOT_FOUND',
-          }),
-        });
-        return;
+            contentType: 'application/problem+json',
+            body: JSON.stringify({
+              type: 'https://api.plataforma-decisao.local/errors/snapshot-not-found',
+              title: 'Snapshot publicado não encontrado',
+              status: 404,
+              detail: `O motor '${key}' não possui a versão publicada solicitada.`,
+              instance: pathname,
+              code: 'SNAPSHOT_NOT_FOUND',
+            }),
+          });
+          return;
+        }
+        evalSource = {
+          hitPolicy: chosen.hitPolicy,
+          rules: chosen.rules,
+          defaultOutput: chosen.defaultOutput,
+          ruleVersion: chosen.versionNumber,
+        };
+      } else {
+        const existingDraft = draftStore.get(key);
+        if (!existingDraft) {
+          await route.fulfill({
+            status: 404,
+            contentType: 'application/problem+json',
+            body: JSON.stringify({
+              type: 'https://api.plataforma-decisao.local/errors/draft-not-found',
+              title: 'Rascunho de regras não encontrado',
+              status: 404,
+              detail: `O motor '${key}' ainda não possui rascunho salvo.`,
+              instance: pathname,
+              code: 'DRAFT_NOT_FOUND',
+            }),
+          });
+          return;
+        }
+        evalSource = {
+          hitPolicy: existingDraft.hitPolicy,
+          rules: existingDraft.rules,
+          defaultOutput: existingDraft.defaultOutput,
+          ruleVersion: null,
+        };
       }
 
       const inputMap = body.input ?? {};
@@ -312,8 +364,8 @@ export async function installEnginesApiMock(
       let fallbackRule: MockDecisionRule | null = null;
       const evaluatedRules: Array<Record<string, unknown>> = [];
 
-      for (let i = 0; i < existingDraft.rules.length; i += 1) {
-        const rule = existingDraft.rules[i];
+      for (let i = 0; i < evalSource.rules.length; i += 1) {
+        const rule = evalSource.rules[i];
         if (!rule.enabled) {
           evaluatedRules.push({
             ruleId: rule.id,
@@ -339,7 +391,7 @@ export async function installEnginesApiMock(
           });
           continue;
         }
-        if (existingDraft.hitPolicy === 'FIRST' && winner) {
+        if (evalSource.hitPolicy === 'FIRST' && winner) {
           evaluatedRules.push({
             ruleId: rule.id,
             order: rule.order ?? i,
@@ -371,7 +423,7 @@ export async function installEnginesApiMock(
         if (
           allOk &&
           (!winner ||
-            (existingDraft.hitPolicy === 'PRIORITY' && rule.priority > winner.priority))
+            (evalSource.hitPolicy === 'PRIORITY' && rule.priority > winner.priority))
         ) {
           winner = rule;
         }
@@ -392,17 +444,217 @@ export async function installEnginesApiMock(
         contentType: 'application/json',
         body: JSON.stringify({
           engineKey: key,
-          target: 'DRAFT',
-          ruleVersion: null,
+          target,
+          ruleVersion: evalSource.ruleVersion,
           matched: applied !== null,
           fallbackApplied,
           appliedRuleId: applied?.id ?? null,
           appliedRuleDescription: applied?.description ?? null,
-          output: applied?.outputs ?? existingDraft.defaultOutput,
+          output: applied?.outputs ?? evalSource.defaultOutput,
           evaluatedRules,
           evaluationTimeMs: 0.42,
         }),
       });
+      return;
+    }
+
+    // Intercepta /api/v1/engines/{engineKey}/publish
+    const publishMatch = /^\/api\/v1\/engines\/([^/]+)\/publish$/.exec(pathname);
+    if (publishMatch && method === 'POST') {
+      const key = decodeURIComponent(publishMatch[1]);
+      const existingEngine = store.get(key);
+      if (!existingEngine) {
+        await route.fulfill({
+          status: 404,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({
+            type: 'https://api.plataforma-decisao.local/errors/not-found',
+            title: 'Motor não encontrado',
+            status: 404,
+            detail: `Motor '${key}' não encontrado.`,
+            instance: pathname,
+            code: 'ENGINE_NOT_FOUND',
+          }),
+        });
+        return;
+      }
+
+      const body = request.postDataJSON() as PublishBody;
+      const idempKey = request.headers()['idempotency-key'];
+      const requestHash = `${key}:${body.expectedDraftVersion}:${body.releaseNotes ?? ''}`;
+      if (idempKey && idempotencyStore.has(`${key}:${idempKey}`)) {
+        const prev = idempotencyStore.get(`${key}:${idempKey}`)!;
+        if (prev.requestHash !== requestHash) {
+          await route.fulfill({
+            status: 409,
+            contentType: 'application/problem+json',
+            body: JSON.stringify({
+              type: 'https://api.plataforma-decisao.local/errors/idempotency-conflict',
+              title: 'Conflito de idempotência',
+              status: 409,
+              detail: 'Idempotency-Key reutilizada com payload diferente.',
+              instance: pathname,
+              code: 'IDEMPOTENCY_CONFLICT',
+            }),
+          });
+          return;
+        }
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(prev.snapshot),
+        });
+        return;
+      }
+
+      const existingDraft = draftStore.get(key);
+      if (!existingDraft) {
+        await route.fulfill({
+          status: 404,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({
+            type: 'https://api.plataforma-decisao.local/errors/draft-not-found',
+            title: 'Rascunho de regras não encontrado',
+            status: 404,
+            detail: `O motor '${key}' ainda não possui rascunho salvo.`,
+            instance: pathname,
+            code: 'DRAFT_NOT_FOUND',
+          }),
+        });
+        return;
+      }
+
+      if (body.expectedDraftVersion !== existingDraft.version) {
+        await route.fulfill({
+          status: 409,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({
+            type: 'https://api.plataforma-decisao.local/errors/optimistic-lock-conflict',
+            title: 'Conflito de concorrência otimista',
+            status: 409,
+            detail: 'Versão do rascunho desatualizada.',
+            instance: pathname,
+            code: 'OPTIMISTIC_LOCK_CONFLICT',
+          }),
+        });
+        return;
+      }
+
+      const activeRules = existingDraft.rules.filter((r) => r.enabled);
+      if (activeRules.length < 1) {
+        await route.fulfill({
+          status: 422,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({
+            type: 'https://api.plataforma-decisao.local/errors/business-rule-violation',
+            title: 'Regra de negócio violada',
+            status: 422,
+            detail: `Não é possível publicar '${key}' sem ao menos 1 regra ativa (RN-006).`,
+            instance: pathname,
+            code: 'RN-006',
+          }),
+        });
+        return;
+      }
+
+      const snapshots = snapshotsStore.get(key) ?? [];
+      const versionNumber = snapshots.length + 1;
+      const now = new Date().toISOString();
+      const snapshot: MockRuleSnapshotRecord = {
+        id: `snap-${key}-${versionNumber}`,
+        engineKey: key,
+        versionNumber,
+        contractSnapshot: {
+          inputFields: existingEngine.inputFields,
+          outputFields: existingEngine.outputFields,
+        },
+        ruleType: 'DECISION_TABLE',
+        hitPolicy: existingDraft.hitPolicy,
+        rules: existingDraft.rules,
+        defaultOutput: existingDraft.defaultOutput,
+        checksumSha256: `${String(versionNumber).repeat(64).slice(0, 64)}`,
+        releaseNotes: body.releaseNotes?.trim() ? body.releaseNotes.trim() : null,
+        publicationStatus: 'SENT',
+        publishedBy: request.headers()['x-actor-id'] ?? 'e2e-user',
+        publishedAt: now,
+      };
+      snapshots.push(snapshot);
+      snapshotsStore.set(key, snapshots);
+      existingEngine.latestPublishedVersion = versionNumber;
+      existingEngine.updatedAt = now;
+      existingDraft.basedOnVersion = versionNumber;
+      if (idempKey) {
+        idempotencyStore.set(`${key}:${idempKey}`, { requestHash, snapshot });
+      }
+
+      await route.fulfill({
+        status: 201,
+        headers: { Location: `/api/v1/engines/${encodeURIComponent(key)}/versions/${versionNumber}` },
+        contentType: 'application/json',
+        body: JSON.stringify(snapshot),
+      });
+      return;
+    }
+
+    // Intercepta /api/v1/engines/{engineKey}/versions...
+    const versionsListMatch = /^\/api\/v1\/engines\/([^/]+)\/versions$/.exec(pathname);
+    if (versionsListMatch && method === 'GET') {
+      const key = decodeURIComponent(versionsListMatch[1]);
+      if (!store.has(key)) {
+        await route.fulfill({ status: 404, contentType: 'application/problem+json', body: JSON.stringify({ status: 404, code: 'ENGINE_NOT_FOUND', detail: 'Motor não encontrado' }) });
+        return;
+      }
+      const pageIdx = Number.parseInt(url.searchParams.get('page') ?? '0', 10) || 0;
+      const size = Number.parseInt(url.searchParams.get('size') ?? '20', 10) || 20;
+      const all = [...(snapshotsStore.get(key) ?? [])].sort((a, b) => b.versionNumber - a.versionNumber);
+      const totalElements = all.length;
+      const totalPages = totalElements === 0 ? 0 : Math.ceil(totalElements / size);
+      const items = all.slice(pageIdx * size, pageIdx * size + size).map((s) => ({
+        id: s.id,
+        engineKey: s.engineKey,
+        versionNumber: s.versionNumber,
+        checksumSha256: s.checksumSha256,
+        releaseNotes: s.releaseNotes,
+        publicationStatus: s.publicationStatus,
+        publishedBy: s.publishedBy,
+        publishedAt: s.publishedAt,
+        ruleCount: s.rules.length,
+        activeRuleCount: s.rules.filter((r) => r.enabled).length,
+      }));
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ items, page: pageIdx, size, totalElements, totalPages }),
+      });
+      return;
+    }
+
+    const versionDetailMatch = /^\/api\/v1\/engines\/([^/]+)\/versions\/([^/]+)$/.exec(pathname);
+    if (versionDetailMatch) {
+      const key = decodeURIComponent(versionDetailMatch[1]);
+      const verParam = versionDetailMatch[2];
+      if (method !== 'GET') {
+        await route.fulfill({
+          status: 405,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({ status: 405, code: 'METHOD_NOT_ALLOWED', detail: 'Snapshot publicado é imutável.' }),
+        });
+        return;
+      }
+      const snapshots = snapshotsStore.get(key) ?? [];
+      const found =
+        verParam === 'latest'
+          ? snapshots[snapshots.length - 1]
+          : snapshots.find((s) => s.versionNumber === Number.parseInt(verParam, 10));
+      if (!found) {
+        await route.fulfill({
+          status: 404,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({ status: 404, code: 'SNAPSHOT_NOT_FOUND', detail: 'Snapshot não encontrado.' }),
+        });
+        return;
+      }
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(found) });
       return;
     }
 

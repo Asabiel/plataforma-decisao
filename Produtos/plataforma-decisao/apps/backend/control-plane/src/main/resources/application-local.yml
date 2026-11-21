@@ -1,6 +1,8 @@
 spring:
   mongodb:
     uri: ${MONGO_URI:mongodb://dev:dev123@localhost:27017/plataforma_decisao_db?authSource=admin}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
 
 management:
   endpoint:

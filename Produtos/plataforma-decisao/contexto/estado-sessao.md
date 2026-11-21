@@ -3,8 +3,8 @@ tipo: checkpoint-sessao
 camada: contexto-projeto
 projeto: plataforma-decisao
 status: ativo
-atualizado_em: 2026-11-20
-tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003, us-004]
+atualizado_em: 2026-11-21
+tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003, us-004, us-005, us-007]
 ---
 
 # Estado da Sessão e Checkpoint — Plataforma Interna de Decisão
@@ -26,7 +26,9 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003,
   - `US-001` em [historias/concluidas/US-001-cadastrar-motor-decisao.md](../historias/concluidas/US-001-cadastrar-motor-decisao.md) (`status: concluida`, Fases 1 a 7 concluídas, Camadas 1 a 4 preenchidas, DoR e DoD 100% aprovados e validados localmente).
   - `US-002` em [historias/concluidas/US-002-editar-tabela-decisao-rascunho.md](../historias/concluidas/US-002-editar-tabela-decisao-rascunho.md) (`status: concluida`, Fases 1 a 7 concluídas, Camadas 1 a 4 preenchidas, DoR e DoD 100% aprovados e validados localmente).
   - `US-003` em [historias/concluidas/US-003-simular-regras-sandbox-portal.md](../historias/concluidas/US-003-simular-regras-sandbox-portal.md) (`status: concluida`, Fases 1 a 7 concluídas, Camadas 1 a 4 preenchidas, DoR e DoD 100% aprovados e validados localmente).
-  - `US-004` a `US-006` em `historias/refinadas/` (`status: refinada`) com **Fases 1, 2 e 3 (Negócio, Refinamento Técnico, BDD e Gate DoR) 100% concluídas e auditadas** quanto à consistência entre histórias, `ADR-0001`/`ADR-0002` e `regras-negocio.md`.
+  - `US-004` em [historias/concluidas/US-004-publicar-versao-regras-e-distribuir.md](../historias/concluidas/US-004-publicar-versao-regras-e-distribuir.md) (`status: concluida`, Fases 1 a 7 concluídas, Camadas 1 a 4 preenchidas e validado ponta a ponta com MongoDB 8 e Kafka 4.2.2).
+  - `US-005` e `US-006` em `historias/refinadas/` (`status: refinada`) com **Fases 1, 2 e 3 (Negócio, Refinamento Técnico, BDD e Gate DoR) 100% concluídas**.
+  - `US-007` em [historias/backlog/US-007-colecao-exemplos-motores-credito-preco-antifraude.md](../historias/backlog/US-007-colecao-exemplos-motores-credito-preco-antifraude.md) (`status: backlog`, coleção de 3 motores exemplo para simulação).
 
 ### Backend da `US-001` Concluído e Validado (`Produtos/plataforma-decisao/apps/backend/`)
 - **Reactor & Wrapper:** `pom.xml` pai (`spring-boot-starter-parent:4.2.0`, Java 25, `springdoc:3.2.1`, `pitest-maven:1.30.2`, `pitest-junit5-plugin:1.2.3`), `mvnw`, `mvnw.cmd`.
@@ -94,12 +96,24 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003,
   - `models/sandbox.model.ts`, `data/sandbox-api.service.ts`, `data/sandbox.store.ts`, `ui/simulation-result-panel/simulation-result-panel.component.ts` e `pages/sandbox/sandbox.page.{ts,html,scss}` na rota lazy `/engines/:engineKey/sandbox` (links em `engine-detail.page.html` e `decision-table-editor.page.html`), com aviso *read-only*, suporte `?target=PUBLISHED&version=N`, abas acessíveis **Formulário Dinâmico** <-> **Editor JSON** sincronizadas, validação imediata de sintaxe JSON e anúncios `aria-live="polite"`.
   - **Qualidade Frontend & Execução Local (`US-003`):** `23` arquivos / `62` testes Vitest passando (`0` falhas), `npm.cmd run build` OK (`sandbox-page` chunk lazy), StrykerJS **`82,99%`** geral (`888` mortos, `167` sobreviventes, `15` sem cobertura; **`75,36%`** em `features/sandbox/`), Playwright E2E **`6/6` passando** em modo mock (`11.2s`) e backend real (`$env:E2E_LIVE_BACKEND='true'`, `10.6s`), `control-plane` ativo em `:8080` (`UP 200`), `RN-004`/`RN-005`/`RN-009`/`RN-012` ativadas em `regras-negocio.md`, docs REST/READMEs/CHANGELOG atualizados e `US-003` movida para `historias/concluidas/`.
 
+### Entrega Completa da `US-004` — Publicação Imutável e Distribuição via Kafka (Fases 4A, 4B, 5, 6 e 7)
+- **Backend (`decision-core` & `control-plane`):**
+  - `decision-core` (`com.plataformadecisao.core.publication`): `RuleSnapshotChecksum` calculando SHA-256 canônico determinístico sobre `EngineContract` + `DecisionTableDefinition` (`BigDecimal.stripTrailingZeros().toPlainString()`, mapas ordenados via `TreeMap`, switch exaustivo sobre `RuleDefinition` selado).
+  - `control-plane` (`com.plataformadecisao.controlplane.publication`): `PublicationDispatchStatus`, `PublicationDispatch`, `RuleSnapshot` (estritamente imutável), `RuleVersionSummary`, `PublishedVersionsPage`, `PublishRuleCommand`, `PublishRuleResult`, `IdempotencyRecord`, `EmptyRuleSetPublicationException` (`RN-006`), `IdempotencyConflictException` (`IDEMPOTENCY_CONFLICT`), `RulePublicationService`, `RulePublicationOutboxRelay` + `PublicationOutboxScheduler` + `PublicationSchedulingConfig`, `RuleSnapshotDocument` (`rule_snapshots` + 3 índices), `IdempotencyKeyDocument` (`idempotency_keys` + TTL 24h), `MongoRuleSnapshotRepositoryAdapter` append-only, `MongoPublishedSnapshotReaderAdapter` (`@Primary` substituindo o no-op do Sandbox `US-003`), `MongoIdempotencyStoreAdapter`, `MongoEngineVersionSequenceAdapter` (`$inc`/`$max` em `engines` e `$set` `basedOnVersion` em `rule_drafts` sem incrementar `@Version`), `RulePublishedEventEnvelope` + `KafkaRulePublishedEventPublisherAdapter` (`KafkaTemplate` + Jackson 3 `JsonMapper`, `acks=all`, `enable.idempotence=true`, partition key `engineKey`, tópico `plataforma-decisao.rules.published.v1`), métricas Micrometer (`plataforma_decisao_publications_total`, gauge `plataforma_decisao_outbox_pending`), `RulePublicationController` (`/publish`, `/versions`, `/versions/latest`, `/versions/{versionNumber}` sem `PUT`/`PATCH`/`DELETE`) e `HttpRequestMethodNotSupportedException` (`405 METHOD_NOT_ALLOWED`) em `GlobalExceptionHandler`.
+  - **Qualidade Backend (`US-004`):** `.\mvnw.cmd verify` com **`163/163` testes passando** (`47` em `decision-core`, `105` unitários/`@WebMvcTest` em `control-plane`, `11` Testcontainers ITs com `mongo:8` e `apache/kafka:4.2.2` reais em `EngineControlPlaneIT` `5`, `RulePublicationControlPlaneIT` `2` incluindo pausa real do Kafka para `CT-06` + `Awaitility`, `RuleDraftControlPlaneIT` `2`, `SandboxControlPlaneIT` `2`); PITest **`83%`** em `decision-core` (`228/276`, Line Coverage `648/681 = 95%`) e **`86%`** em `control-plane` (`214/249`, Line Coverage `578/586 = 99%`); auditoria hexagonal com `0` imports proibidos em `81` arquivos.
+- **Frontend Angular 22.3.0 (`features/versions/`):**
+  - `version.model.ts`, `VersionsApiService` (enviando header `Idempotency-Key`), `VersionsStore` (Signals + `activeVersionNumber = computed(...)` + sincronização de `EnginesStore`), `PublishVersionDialogComponent` (modal acessível `role="dialog"`, focus trap `Tab`/`Shift+Tab`, tecla `Esc`, contador `0/500`, alerta `RN-006` e bloqueio de duplo clique), `VersionHistoryTableComponent` (`Versão ativa`, status Kafka `SENT`/`PENDING`/`FAILED`, UTC e link para Sandbox `?target=PUBLISHED&version=N`), `VersionSnapshotDrawerComponent` (*read-only* com contrato, regras congeladas e checksum) e `VersionsHistoryPageComponent` na rota lazy `/engines/:engineKey/versions` integrada em `engine-detail.page.html` e `decision-table-editor.page.html`.
+  - **Qualidade Frontend & Execução Local (`US-004`):** `30` arquivos / **`75/75` testes Vitest passando** (`0` falhas), `npm.cmd run build` OK (`5.442s`), auditoria Angular 22+ com `0` padrões legados em `79` arquivos, **StrykerJS focado em `features/versions/` atingiu `89,72%`** (`249` mortos, `4` timeout, `29` sobreviventes, **`0` sem cobertura**; `version.model.ts` e `version-snapshot-drawer.component.ts` com `100%`), **Playwright E2E `8/8` passando** tanto em mock (`16.4s`) quanto **ao vivo contra Control Plane + MongoDB 8 + Kafka 4.2.2 (`E2E_LIVE_BACKEND=true`, `19.3s`)**, `RN-002` e `RN-006` ativadas em `regras-negocio.md`, e `US-004` movida para `historias/concluidas/`. *(Nota transparente: após o reforço que elevou `features/versions/` para `89,72%`, a reexecução global do StrykerJS sobre `1803` mutantes avançou até `61%` (`862/1803`, `17` sobreviventes) quando foi interrompida por reinício do servidor; opcionalmente pode ser reexecutada com `npm.cmd run test:mutation` para regenerar o relatório HTML global unificado).*
+
 ---
 
 ## 2. Onde Paramos e Próximo Passo do Backlog
 
-- **`US-001`, `US-002` e `US-003` 100% Concluídas** (`T1` a `T6` finalizadas e movidas para `historias/concluidas/`).
-- **`US-004` a `US-006` Refinadas (`historias/refinadas/`, DoR aprovado):** o próximo item prioritário do backlog é a **`US-004` — Publicar versão imutável de regras com Embedded Outbox e distribuir via Apache Kafka (`rules.published.v1`)** (Fases 4A Backend -> 4B Frontend -> 5 QA -> 6/7).
+- **`US-001`, `US-002`, `US-003` e `US-004` 100% Concluídas** (`T1` a `T6` finalizadas e movidas para `historias/concluidas/`). **EP-001 100% entregue no Control Plane (portal + versionamento imutável + outbox Kafka)!**
+- **Próximos itens disponíveis no Backlog / Refinadas:**
+  - **`US-005` (`historias/refinadas/US-005-executar-motor-isolado-e-hot-reload.md`, DoR aprovado):** criar o módulo `engine-runtime` (Java 25 + Spring Boot 4.2.0 + `decision-core` + Kafka consumer fan-out em `plataforma-decisao.rules.published.v1` para hot-reload zero-downtime + bootstrap via `/versions/latest` + `POST /api/v1/evaluate`).
+  - **`US-006` (`historias/refinadas/`):** heartbeat de topologia no `runtime.heartbeat.v1` e painel no portal.
+  - **`US-007` (`historias/backlog/`):** elaboração da coleção de 3 exemplos completos (Crédito, Preço e Antifraude) sem construção de código.
 
 ---
 
@@ -108,11 +122,11 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003,
 - **JDK 25:** instalado em `C:\Program Files\Java\jdk-25`, porém `JAVA_HOME` global aponta para JDK 21. Sempre exportar `$env:JAVA_HOME = 'C:\Program Files\Java\jdk-25'; $env:Path = "$env:JAVA_HOME\bin;$env:Path"` antes de rodar `./mvnw.cmd`.
 - **Node/npm:** atualizado para **Node `v22.23.5`** / `npm 10.9.9` (`C:\Program Files\nodejs\`). No PowerShell, execute `npm.cmd` / `npx.cmd` pois `npm.ps1` é bloqueado pela ExecutionPolicy local.
 - **Playwright Chromium:** browser instalado localmente (`playwright install chromium`).
-- **Docker:** **Docker Desktop (`29.9.3`, Compose `v5.7.0`, `OSType=linux`) instalado e ativo**. Caso o `PATH` da sessão ainda não inclua o binário, adicione `$env:Path = "C:\Program Files\Docker\Docker\resources\bin;$env:Path"`.
+- **Docker:** **Docker Desktop (`29.9.3`, Compose `v5.7.0`, `OSType=linux`)** com containers compartilhados `local-mongodb` (`:27017`), `local-kafka` (`:9092`), `local-kafka-ui` (`:8085`) e `local-mongo-express` (`:8086`) em `infra/local/docker-compose.yml`. Caso o servidor IDE reinicie, suba novamente `control-plane` (`:8080`) e `npm.cmd start` (`:4200`) se for rodar E2E `--live`.
 
 ---
 
 ## 4. Próximo Passo Recomendado na Nova Sessão
 
-> **Conduzir a `US-004` (Fase 4A Backend Java -> Fase 4B Frontend Angular -> Fase 5 QA -> Fases 6/7):**
-> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e conduza a execução da `US-004` (`historias/refinadas/US-004-publicar-versao-regras-e-distribuir.md`), começando pela Fase 4A (`desenvolver-backend-java`)."*
+> **Conduzir a `US-005` (`engine-runtime` — Fase 4A Backend Java -> Fase 5 QA -> Fases 6/7) ou gerar a coleção da `US-007`:**
+> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e conduza a execução da `US-005` (`historias/refinadas/US-005-executar-motor-isolado-e-hot-reload.md`), começando pela Fase 4A (`desenvolver-backend-java`)."*

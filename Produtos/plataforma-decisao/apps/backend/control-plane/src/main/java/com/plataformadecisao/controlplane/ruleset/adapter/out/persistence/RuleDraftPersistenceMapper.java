@@ -23,7 +23,37 @@ public class RuleDraftPersistenceMapper {
 
     public RuleDraftDocument toDocument(RuleDraft draft) {
         DecisionTableDefinition table = draft.ruleDefinition();
-        List<DecisionRuleSubdocument> rules = table.rules().stream()
+        return new RuleDraftDocument(
+            draft.id(),
+            draft.engineKey().value(),
+            table.ruleType(),
+            table.hitPolicy().name(),
+            toRuleSubdocuments(table),
+            toMongoMap(table.defaultOutput()),
+            draft.basedOnVersion(),
+            draft.version(),
+            draft.updatedBy(),
+            draft.createdAt(),
+            draft.updatedAt()
+        );
+    }
+
+    public RuleDraft toDomain(RuleDraftDocument doc) {
+        DecisionTableDefinition table = toDecisionTable(doc.getHitPolicy(), doc.getRules(), doc.getDefaultOutput());
+        return new RuleDraft(
+            doc.getId(),
+            new EngineKey(doc.getEngineKey()),
+            table,
+            doc.getBasedOnVersion(),
+            doc.getVersion(),
+            doc.getUpdatedBy(),
+            doc.getCreatedAt(),
+            doc.getUpdatedAt()
+        );
+    }
+
+    public static List<DecisionRuleSubdocument> toRuleSubdocuments(DecisionTableDefinition table) {
+        return table.rules().stream()
             .map(rule -> new DecisionRuleSubdocument(
                 rule.id(),
                 rule.order(),
@@ -40,24 +70,14 @@ public class RuleDraftPersistenceMapper {
                 toMongoMap(rule.outputs())
             ))
             .toList();
-
-        return new RuleDraftDocument(
-            draft.id(),
-            draft.engineKey().value(),
-            table.ruleType(),
-            table.hitPolicy().name(),
-            rules,
-            toMongoMap(table.defaultOutput()),
-            draft.basedOnVersion(),
-            draft.version(),
-            draft.updatedBy(),
-            draft.createdAt(),
-            draft.updatedAt()
-        );
     }
 
-    public RuleDraft toDomain(RuleDraftDocument doc) {
-        List<DecisionRule> rules = doc.getRules() == null ? List.of() : doc.getRules().stream()
+    public static DecisionTableDefinition toDecisionTable(
+        String hitPolicy,
+        List<DecisionRuleSubdocument> ruleDocs,
+        Map<String, Object> defaultOutputDoc
+    ) {
+        List<DecisionRule> rules = ruleDocs == null ? List.of() : ruleDocs.stream()
             .map(rule -> new DecisionRule(
                 rule.id(),
                 rule.order(),
@@ -75,25 +95,14 @@ public class RuleDraftPersistenceMapper {
             ))
             .toList();
 
-        DecisionTableDefinition table = new DecisionTableDefinition(
-            HitPolicy.valueOf(doc.getHitPolicy()),
+        return new DecisionTableDefinition(
+            HitPolicy.valueOf(hitPolicy),
             rules,
-            toDomainMap(doc.getDefaultOutput())
-        );
-
-        return new RuleDraft(
-            doc.getId(),
-            new EngineKey(doc.getEngineKey()),
-            table,
-            doc.getBasedOnVersion(),
-            doc.getVersion(),
-            doc.getUpdatedBy(),
-            doc.getCreatedAt(),
-            doc.getUpdatedAt()
+            toDomainMap(defaultOutputDoc)
         );
     }
 
-    private static Map<String, Object> toMongoMap(Map<String, Object> source) {
+    public static Map<String, Object> toMongoMap(Map<String, Object> source) {
         if (source == null || source.isEmpty()) {
             return Map.of();
         }
@@ -104,7 +113,7 @@ public class RuleDraftPersistenceMapper {
         return result;
     }
 
-    private static Object toMongoValue(Object value) {
+    public static Object toMongoValue(Object value) {
         if (value instanceof BigDecimal bd) {
             return new Decimal128(bd);
         }
@@ -114,7 +123,7 @@ public class RuleDraftPersistenceMapper {
         return value;
     }
 
-    private static Map<String, Object> toDomainMap(Map<String, Object> source) {
+    public static Map<String, Object> toDomainMap(Map<String, Object> source) {
         if (source == null || source.isEmpty()) {
             return Map.of();
         }
@@ -125,7 +134,7 @@ public class RuleDraftPersistenceMapper {
         return result;
     }
 
-    private static Object toDomainValue(Object value) {
+    public static Object toDomainValue(Object value) {
         if (value instanceof Decimal128 dec) {
             return dec.bigDecimalValue();
         }

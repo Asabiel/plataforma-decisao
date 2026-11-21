@@ -29,4 +29,11 @@ export const ENGINES_ROUTES: Routes = [
     loadComponent: () =>
       import('../sandbox/pages/sandbox/sandbox.page').then((m) => m.SandboxPageComponent),
   },
+  {
+    path: ':engineKey/versions',
+    loadComponent: () =>
+      import('../versions/pages/versions-history/versions-history.page').then(
+        (m) => m.VersionsHistoryPageComponent
+      ),
+  },
 ];

@@ -44,7 +44,8 @@ flowchart LR
   - [US-001 — Cadastrar motor de decisão e definir contrato de entrada e saída](./historias/concluidas/US-001-cadastrar-motor-decisao.md)
   - [US-002 — Criar e editar tabela de decisão em rascunho com condições JSON e Hit Policy](./historias/concluidas/US-002-editar-tabela-decisao-rascunho.md)
   - [US-003 — Simular execução de regras no Sandbox do portal antes de publicar](./historias/concluidas/US-003-simular-regras-sandbox-portal.md)
-- **Histórias Refinadas (DoR aprovado — Camadas 1, 2 e 3 prontas):** `historias/refinadas/` (`US-004` a `US-006`)
+  - [US-004 — Publicar versão imutável de regras e distribuir evento via Kafka](./historias/concluidas/US-004-publicar-versao-regras-e-distribuir.md)
+- **Histórias Refinadas / Backlog (DoR aprovado / backlog):** `historias/refinadas/` (`US-005`, `US-006`) e `historias/backlog/` (`US-007`)
 - **Aplicações:** [apps/backend/](./apps/backend/README.md) e [apps/frontend/](./apps/frontend/README.md)
 - **Changelog do Produto:** [CHANGELOG.md](./CHANGELOG.md)
 

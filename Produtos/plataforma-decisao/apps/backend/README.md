@@ -14,13 +14,15 @@ apps/backend/
 │   └── src/main/java/com/plataformadecisao/core/
 │       ├── engine/                # EngineKey, EngineContract, FieldType, definições e exceções
 │       ├── rule/                  # RuleDefinition, DecisionTableDefinition, DecisionRule, RuleCondition, HitPolicy, ConditionOperator, NumericValues, RuleContractValidator
-│       └── evaluation/            # InputPayloadValidator, DecisionTableEvaluator, RuleEvaluator e Traces de avaliação
+│       ├── evaluation/            # InputPayloadValidator, DecisionTableEvaluator, RuleEvaluator e Traces de avaliação
+│       └── publication/           # RuleSnapshotChecksum (SHA-256 canônico determinístico)
 └── control-plane/                 # Portal API (:8080) — Arquitetura Hexagonal
     └── src/main/java/com/plataformadecisao/controlplane/
         ├── ControlPlaneApplication.java
         ├── engine/                # US-001: Motores e contratos (/api/v1/engines)
         ├── ruleset/               # US-002: Rascunhos (DRAFT) de Tabela de Decisão (/api/v1/engines/{engineKey}/draft) e compatibilidade RN-011
-        └── sandbox/               # US-003: Simulação stateless/read-only no Sandbox (/api/v1/engines/{engineKey}/simulate)
+        ├── sandbox/               # US-003: Simulação stateless/read-only no Sandbox (/api/v1/engines/{engineKey}/simulate)
+        └── publication/           # US-004: Publicação imutável (/publish, /versions*), Embedded Outbox (rule_snapshots), Idempotency-Key e Kafka 4.x
 ```
 
 ---
@@ -34,8 +36,11 @@ apps/backend/
 - `GET /api/v1/engines/{engineKey}/draft` — Consulta o rascunho (`DRAFT`) ativo de Tabela de Decisão do motor (`200 OK` ou `404 DRAFT_NOT_FOUND`)
 - `PUT /api/v1/engines/{engineKey}/draft` — Cria (`version: null`) ou atualiza (`version >= 0`) o rascunho de Tabela de Decisão validando contrato (`RN-003`), operadores/tipos (`RN-012`) e fallback único (`RN-004`)
 - `POST /api/v1/engines/{engineKey}/simulate` — Executa simulação *stateless* e *read-only* contra `DRAFT` (padrão) ou `PUBLISHED`, retornando saída, rastro de condições e `evaluationTimeMs` (`RN-004`, `RN-005`, `RN-009`, `RN-012`)
+- `POST /api/v1/engines/{engineKey}/publish` — Publica snapshot imutável sequencial (`RN-002`, `RN-006`) com controle otimista (`expectedDraftVersion`), proteção por `Idempotency-Key` (TTL 24h) e Embedded Outbox para o tópico Kafka `plataforma-decisao.rules.published.v1` (`201 Created` ou `200 OK` em replay)
+- `GET /api/v1/engines/{engineKey}/versions?page=0&size=20` — Lista histórico paginado decrescente de versões publicadas
+- `GET /api/v1/engines/{engineKey}/versions/latest` e `GET /api/v1/engines/{engineKey}/versions/{versionNumber}` — Consultam snapshot completo *read-only* (`PUT`/`PATCH`/`DELETE` retornam `405 Method Not Allowed`)
 - **OpenAPI / Swagger UI (perfil `local`):** `/v3/api-docs` e `/swagger-ui.html`
-- **Actuator Health:** `/actuator/health`
+- **Actuator Health & Métricas:** `/actuator/health` e métricas Micrometer (`plataforma_decisao_publications_total`, `plataforma_decisao_outbox_pending`)
 - **Erros:** `ProblemDetail` (RFC 9457, `application/problem+json`) com `code`, `correlationId`, `timestamp` e `errors`.
 
 ---
@@ -57,11 +62,11 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 ---
 
-## Qualidade Validada (`US-001`, `US-002` e `US-003`)
+## Qualidade Validada (`US-001` a `US-004`)
 
-- **Testes Unitários & `@WebMvcTest` (`.\mvnw.cmd test`):** `136` testes passando (`44` em `decision-core` + `92` em `control-plane`), `0` falhas, `0` skips.
+- **Testes Unitários & `@WebMvcTest` (`.\mvnw.cmd test`):** `152` testes passando (`47` em `decision-core` + `105` em `control-plane`), `0` falhas, `0` skips.
 - **Testes de Mutação PITest:**
-  - `decision-core`: **90%** *mutation score* (`217/241` mutantes mortos, Line Coverage `545/560 = 97%`).
-  - `control-plane`: **94%** *mutation score* (`110/117` mutantes mortos, Line Coverage `299/299 = 100%`, `0` sem cobertura).
-- **Testes de Integração Testcontainers (`.\mvnw.cmd verify` — `EngineControlPlaneIT`, `RuleDraftControlPlaneIT` e `SandboxControlPlaneIT` com `mongo:8` real):** `9` testes passando (`0` falhas, `0` skips) validando índices MongoDB (`engines` e `rule_drafts`), precisão `BigDecimal`/`Decimal128`, controle otimista (`409 OPTIMISTIC_LOCK_CONFLICT`), bloqueio cruzado `409 RN-011`, simulação Sandbox *read-only* e erros `ProblemDetail` RFC 9457.
-- **Pureza Hexagonal:** `0` imports proibidos (`org.springframework`, `tools.jackson`, `com.fasterxml`, `jakarta.`) no núcleo e domínio/aplicação.
+  - `decision-core`: **83%** *mutation score* (`228/276` mutantes mortos, Line Coverage `648/681 = 95%`).
+  - `control-plane`: **86%** *mutation score* (`214/249` mutantes mortos, Line Coverage `578/586 = 99%`).
+- **Testes de Integração Testcontainers (`.\mvnw.cmd verify` — `EngineControlPlaneIT`, `RuleDraftControlPlaneIT`, `SandboxControlPlaneIT` e `RulePublicationControlPlaneIT` com `mongo:8` e `apache/kafka:4.2.2` reais):** `11` testes passando (`0` falhas, `0` skips) validando índices MongoDB (`engines`, `rule_drafts`, `rule_snapshots`, TTL 24h `idempotency_keys`), precisão `BigDecimal`/`Decimal128`, `$inc`/`$max` sequencial, evento Kafka real com partition key `engineKey` e headers UTF-8, fallback Embedded Outbox (`PENDING -> SENT` após pausa do container Kafka), imutabilidade `405` e simulação `PUBLISHED`. Total geral: `163/163`.
+- **Pureza Hexagonal:** `81` arquivos verificados com `0` imports proibidos (`org.springframework`, `tools.jackson`, `com.fasterxml`, `jakarta.`, `org.bson`) no núcleo e em `{engine,ruleset,sandbox,publication}/{domain,application}`.

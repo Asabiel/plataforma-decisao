@@ -47,25 +47,30 @@ public class EngineWebMapper {
     }
 
     public EngineResponse toEngineResponse(DecisionEngine engine) {
-        List<InputFieldResponse> inputs = engine.contract().inputFields().stream()
-            .map(item -> new InputFieldResponse(item.name(), item.type(), item.required(), item.description()))
-            .toList();
-        List<OutputFieldResponse> outputs = engine.contract().outputFields().stream()
-            .map(item -> new OutputFieldResponse(item.name(), item.type(), item.description()))
-            .toList();
-
         return new EngineResponse(
             engine.id(),
             engine.engineKey().value(),
             engine.name(),
             engine.description(),
-            inputs,
-            outputs,
+            toInputResponses(engine.contract()),
+            toOutputResponses(engine.contract()),
             engine.latestPublishedVersion(),
             engine.version(),
             engine.createdAt(),
             engine.updatedAt()
         );
+    }
+
+    public static List<InputFieldResponse> toInputResponses(EngineContract contract) {
+        return contract.inputFields().stream()
+            .map(item -> new InputFieldResponse(item.name(), item.type(), item.required(), item.description()))
+            .toList();
+    }
+
+    public static List<OutputFieldResponse> toOutputResponses(EngineContract contract) {
+        return contract.outputFields().stream()
+            .map(item -> new OutputFieldResponse(item.name(), item.type(), item.description()))
+            .toList();
     }
 
     public PagedResponse<EngineSummaryResponse> toSummaryPage(EnginePage page) {

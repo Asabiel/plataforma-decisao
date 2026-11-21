@@ -3,8 +3,8 @@ tipo: referencia-contrato-rest
 camada: docs-produto
 projeto: plataforma-decisao
 status: ativo
-atualizado_em: 2026-11-20
-tags: [rest, openapi, control-plane, engines, problem-detail]
+atualizado_em: 2026-11-21
+tags: [rest, openapi, asyncapi, kafka, control-plane, engines, publication, problem-detail]
 ---
 
 # Referência de Contratos REST — Control Plane (`:8080`)
@@ -51,6 +51,10 @@ sequenceDiagram
 | `GET` | `/api/v1/engines/{engineKey}/draft` | `200 OK` | Retorna o rascunho (`DRAFT`) ativo de Tabela de Decisão do motor (`404 DRAFT_NOT_FOUND` quando ainda não criado). | `RN-003` |
 | `PUT` | `/api/v1/engines/{engineKey}/draft` | `200 OK` | Cria (`version: null`) ou atualiza (`version >= 0`) o rascunho de Tabela de Decisão do motor (`X-Actor-Id` opcional). | `RN-003`, `RN-004`, `RN-005`, `RN-012` |
 | `POST` | `/api/v1/engines/{engineKey}/simulate` | `200 OK` | Executa simulação *stateless* e *read-only* no Sandbox contra `DRAFT` (padrão) ou `PUBLISHED`, retornando saída, rastro de regras e tempo em ms. | `RN-004`, `RN-005`, `RN-009`, `RN-012` |
+| `POST` | `/api/v1/engines/{engineKey}/publish` | `201 Created` (`Location: .../versions/{versionNumber}`) ou `200 OK` (replay idempotente) | Congela contrato e tabela ativa em snapshot imutável, incrementa versão (`$inc`/`$max`), grava `idempotency_keys` (24h) e aciona Embedded Outbox para Kafka. Aceita `Idempotency-Key` e `X-Actor-Id`. | `RN-002`, `RN-003`, `RN-006`, `RN-007` |
+| `GET` | `/api/v1/engines/{engineKey}/versions` | `200 OK` (`PagedResponse<RuleVersionSummaryResponse>`) | Lista o histórico paginado de versões publicadas em ordem decrescente (`page`, `size` `1..100`). | `RN-006` |
+| `GET` | `/api/v1/engines/{engineKey}/versions/latest` | `200 OK` (`RuleSnapshotResponse` *read-only*) | Retorna o snapshot completo da maior versão publicada (usado pelo Portal e pelo bootstrap do `engine-runtime`). | `RN-006` |
+| `GET` | `/api/v1/engines/{engineKey}/versions/{versionNumber}` | `200 OK` (`RuleSnapshotResponse` *read-only*) | Retorna o snapshot imutável de uma versão específica (`PUT`/`PATCH`/`DELETE` retornam `405 Method Not Allowed`). | `RN-006` |
 
 ### Tipos Permitidos no Contrato (`FieldType`)
 - `STRING`
@@ -60,22 +64,35 @@ sequenceDiagram
 
 ---
 
+## 2.1 Evento Kafka — Distribuição de Versão Publicada (`US-004`)
+
+- **Tópico:** `plataforma-decisao.rules.published.v1`
+- **Partition Key:** `engineKey` (`RN-007` — garante ordenação sequencial das versões por motor)
+- **Garantias de Produtor:** `acks=all`, `enable.idempotence=true`, `retries=5`, serialização JSON via Jackson 3 (`JsonMapper`) e Embedded Outbox em `rule_snapshots` (`publicationDispatch`: `PENDING` -> `SENT` / `FAILED`) preservando sempre o mesmo `eventId`.
+- **Headers Kafka (UTF-8):** `eventId`, `eventType=plataforma-decisao.rules.published`, `correlationId`, `engineKey`, `contentType=application/json`.
+- **Payload Envelope (`1.0`):** `{ eventId, eventType, eventVersion, occurredAt, source: "control-plane", correlationId, aggregateId, payload: { snapshotId, engineKey, versionNumber, checksumSha256, releaseNotes, publishedBy, publishedAt, contractSnapshot, ruleDefinition } }`.
+
+---
+
 ## 3. Catálogo de Erros (`ProblemDetail` — RFC 9457)
 
 Todas as respostas de erro utilizam `Content-Type: application/problem+json` com as extensões `code`, `correlationId`, `timestamp` (UTC ISO-8601) e `errors` (`[{ field, message }]`).
 
 | Status HTTP | `code` | Gatilho |
 | :--- | :--- | :--- |
-| `400 Bad Request` | `VALIDATION_ERROR` | Falha de Bean Validation, JSON malformado, `FieldType` inválido ou parâmetros de paginação fora do intervalo (`page < 0`, `size < 1` ou `size > 100`). |
-| `404 Not Found` | `ENGINE_NOT_FOUND` | `engineKey` informado em `GET`/`PUT /api/v1/engines/{engineKey}`, `/draft` ou `/simulate` não existe. |
-| `404 Not Found` | `DRAFT_NOT_FOUND` | O motor existe, mas ainda não possui rascunho de Tabela de Decisão salvo (`GET /draft` ou simulação em `DRAFT`). |
-| `404 Not Found` | `SNAPSHOT_NOT_FOUND` | Simulação em `target = PUBLISHED` quando não há versão publicada ou a versão informada não existe (`POST /simulate`). |
+| `400 Bad Request` | `VALIDATION_ERROR` | Falha de Bean Validation, JSON malformado, `FieldType` inválido, `expectedDraftVersion < 0`, `versionNumber <= 0` ou paginação fora de `page >= 0`, `1 <= size <= 100`. |
+| `404 Not Found` | `ENGINE_NOT_FOUND` | `engineKey` informado em `/engines/{engineKey}`, `/draft`, `/simulate`, `/publish` ou `/versions*` não existe. |
+| `404 Not Found` | `DRAFT_NOT_FOUND` | O motor existe, mas ainda não possui rascunho de Tabela de Decisão salvo (`GET /draft`, `POST /publish` ou simulação em `DRAFT`). |
+| `404 Not Found` | `SNAPSHOT_NOT_FOUND` | Motor sem versão publicada (`/versions/latest`, `/simulate` em `PUBLISHED`) ou `versionNumber` inexistente. |
+| `405 Method Not Allowed` | `METHOD_NOT_ALLOWED` | Tentativa de enviar `PUT`, `PATCH` ou `DELETE` para `/api/v1/engines/{engineKey}/versions/{versionNumber}` (`RN-006`). |
 | `409 Conflict` | `RN-001` | Tentativa de cadastrar `engineKey` já existente na coleção `engines` (`idx_engines_engine_key_unique`). |
-| `409 Conflict` | `OPTIMISTIC_LOCK_CONFLICT` | Versão (`version`) enviada no `PUT /api/v1/engines/{engineKey}` ou `PUT /api/v1/engines/{engineKey}/draft` diverge do `@Version` atual no MongoDB. |
+| `409 Conflict` | `OPTIMISTIC_LOCK_CONFLICT` | `version` no `PUT` ou `expectedDraftVersion` no `POST /publish` diverge da `@Version` atual no MongoDB. |
+| `409 Conflict` | `IDEMPOTENCY_CONFLICT` | Mesma `Idempotency-Key` reutilizada no `POST /publish` com `expectedDraftVersion` ou `releaseNotes` diferente. |
 | `409 Conflict` | `RN-011` | Alteração de contrato remove ou muda o `FieldType` de campo referenciado por rascunho (`DRAFT`) ativo (`DraftEngineContractCompatibilityAdapter`). |
 | `422 Unprocessable Entity` | `RN-001` | `engineKey` fora do padrão `kebab-case` (`^[a-z0-9]+(?:-[a-z0-9]+)*$`) ou tamanho fora de `3..64`. |
 | `422 Unprocessable Entity` | `RN-002` | Lista `inputFields` ou `outputFields` vazia (`< 1`) ou acima do limite (`> 50`). |
 | `422 Unprocessable Entity` | `RN-003` | Condição ou saída da Tabela de Decisão referencia campo inexistente no `EngineContract` atual do motor. |
+| `422 Unprocessable Entity` | `RN-006` | Tentativa de publicar rascunho sem ao menos `1` regra válida e habilitada (`enabled = true`). |
 | `422 Unprocessable Entity` | `DUPLICATE_CONTRACT_FIELD` | Nomes de campos duplicados (*case-insensitive*) na mesma lista de entrada ou de saída. |
 | `422 Unprocessable Entity` | `INVALID_CONTRACT_FIELD` | Nome de campo fora do padrão `^[a-zA-Z][a-zA-Z0-9_]{0,63}$` ou descrição acima de `255` caracteres. |
 | `422 Unprocessable Entity` | `INVALID_OPERATOR_FOR_TYPE` | Operador incompatível com o `FieldType` do campo na condição (`RN-012`). |
