@@ -30,6 +30,7 @@
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <springdoc.version>3.2.1</springdoc.version>
+        <apache-kie.version>10.2.0</apache-kie.version>
         <pitest.maven.version>1.30.2</pitest.maven.version>
         <pitest.junit5.version>1.2.3</pitest.junit5.version>
     </properties>
@@ -45,6 +46,11 @@
                 <groupId>org.springdoc</groupId>
                 <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
                 <version>${springdoc.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.kie</groupId>
+                <artifactId>kie-dmn-core</artifactId>
+                <version>${apache-kie.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

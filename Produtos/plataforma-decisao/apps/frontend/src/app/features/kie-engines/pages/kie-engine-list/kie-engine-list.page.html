@@ -1,0 +1,73 @@
+<section aria-labelledby="kie-engines-page-title">
+  <header class="page-header">
+    <div>
+      <div class="domain-banner">Área exclusiva Apache KIE / DMN (RN-013)</div>
+      <h1 id="kie-engines-page-title">Motores DMN (Apache KIE)</h1>
+      <p>Gerencie motores baseados no padrão aberto DMN/FEEL de forma isolada dos motores nativos.</p>
+    </div>
+
+    <a class="btn btn--primary" routerLink="/kie-engines/new">Novo motor DMN</a>
+  </header>
+
+  <form class="filters card" (ngSubmit)="onSearchSubmit()" role="search" aria-label="Filtrar motores DMN">
+    <div class="form-field filters__search">
+      <label class="form-label" for="kie-engine-search">Buscar por engineKey, nome ou modelo DMN</label>
+      <input
+        id="kie-engine-search"
+        name="search"
+        type="search"
+        class="form-input"
+        placeholder="ex.: credito-dmn"
+        [ngModel]="searchInput()"
+        (ngModelChange)="searchInput.set($event)"
+      />
+    </div>
+
+    <div class="form-field filters__sort">
+      <label class="form-label" for="kie-engine-sort">Ordenar por</label>
+      <select
+        id="kie-engine-sort"
+        name="sort"
+        class="form-select"
+        [ngModel]="sortInput()"
+        (ngModelChange)="onSortChange($event)"
+      >
+        <option value="createdAt,desc">Mais recentes</option>
+        <option value="name,asc">Nome (A-Z)</option>
+        <option value="engineKey,asc">engineKey (A-Z)</option>
+      </select>
+    </div>
+
+    <div class="filters__action">
+      <button type="submit" class="btn btn--secondary">Buscar</button>
+    </div>
+  </form>
+
+  <app-problem-detail-alert
+    [problem]="store.error()"
+    [dismissible]="true"
+    (dismissed)="store.clearError()"
+  />
+
+  @if (store.loading()) {
+    <div class="state-box" aria-busy="true" aria-live="polite">
+      <p>Carregando motores DMN cadastrados...</p>
+    </div>
+  } @else if (store.isEmpty()) {
+    <section class="state-box">
+      <h2>Nenhum motor DMN cadastrado</h2>
+      <p>Cadastre o primeiro motor Apache KIE DMN para gerenciar modelos DMN/FEEL em ambiente isolado.</p>
+      <a class="btn btn--primary" routerLink="/kie-engines/new">Cadastrar primeiro motor DMN</a>
+    </section>
+  } @else if (!store.error()) {
+    <app-kie-engine-table
+      [engines]="store.engines()"
+      [page]="store.page()"
+      [totalPages]="store.totalPages()"
+      [totalElements]="store.totalElements()"
+      (pageChange)="onPageChange($event)"
+      (viewEngine)="onViewEngine($event)"
+      (editEngine)="onEditEngine($event)"
+    />
+  }
+</section>

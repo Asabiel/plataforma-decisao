@@ -1,0 +1,77 @@
+<section aria-labelledby="kie-engine-detail-title">
+  <div class="breadcrumb">
+    <a routerLink="/kie-engines">← Voltar para motores DMN</a>
+  </div>
+
+  <app-problem-detail-alert [problem]="store.error()" />
+
+  @if (store.loading()) {
+    <div class="state-box" aria-busy="true" aria-live="polite">
+      <p>Carregando detalhes do motor DMN...</p>
+    </div>
+  } @else if (store.selectedEngine(); as engine) {
+    <header class="page-header">
+      <div>
+        <div class="detail-title">
+          <h1 id="kie-engine-detail-title">{{ engine.name }}</h1>
+          <span class="type-badge">{{ engine.engineType }}</span>
+        </div>
+        <p class="mono">{{ engine.engineKey }}</p>
+      </div>
+
+      <div class="row-actions">
+        <a class="btn btn--primary" [routerLink]="['/kie-engines', engine.engineKey, 'edit']">
+          Editar metadados
+        </a>
+      </div>
+    </header>
+
+    <section class="card metadata-card" aria-label="Metadados do motor DMN">
+      @if (engine.description) {
+        <p class="metadata-card__desc">{{ engine.description }}</p>
+      }
+      <dl class="metadata-grid">
+        <div>
+          <dt>Tipo do Motor</dt>
+          <dd class="mono">{{ engine.engineType }}</dd>
+        </div>
+        <div>
+          <dt>Modelo DMN</dt>
+          <dd class="mono">{{ engine.modelName }}</dd>
+        </div>
+        <div>
+          <dt>Namespace DMN</dt>
+          <dd class="mono ns-value">{{ engine.modelNamespace }}</dd>
+        </div>
+        <div>
+          <dt>Versão Publicada</dt>
+          <dd class="mono">
+            {{ engine.latestPublishedVersion !== null ? 'v' + engine.latestPublishedVersion : 'Nenhuma versão publicada' }}
+          </dd>
+        </div>
+        <div>
+          <dt>Versão de controle</dt>
+          <dd class="mono">{{ engine.version }}</dd>
+        </div>
+        <div>
+          <dt>Criado em</dt>
+          <dd>{{ engine.createdAt | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC' }} UTC</dd>
+        </div>
+        <div>
+          <dt>Atualizado em</dt>
+          <dd>{{ engine.updatedAt | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC' }} UTC</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="card roadmap-card" aria-labelledby="kie-roadmap-heading">
+      <h2 id="kie-roadmap-heading">Capacidades DMN do Épico EP-003</h2>
+      <p>
+        Este motor pertence exclusivamente à área Apache KIE DMN (<code>RN-013</code>). Os fluxos avançados de
+        edição visual de diagramas DMN (<code>US-010</code>), Sandbox DRD/FEEL (<code>US-011</code>), publicação
+        imutável (<code>US-012</code>) e execução em <code>kie-engine-runtime</code> (<code>US-013</code>) serão
+        habilitados nas próximas entregas do épico.
+      </p>
+    </section>
+  }
+</section>

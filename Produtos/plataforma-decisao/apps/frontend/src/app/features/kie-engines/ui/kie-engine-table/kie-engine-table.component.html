@@ -1,0 +1,85 @@
+<div class="card">
+  <div class="data-table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">engineKey</th>
+          <th scope="col">Nome</th>
+          <th scope="col">Tipo</th>
+          <th scope="col">Modelo DMN</th>
+          <th scope="col">Versão</th>
+          <th scope="col">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (engine of engines(); track engine.engineKey) {
+          <tr>
+            <td class="mono">{{ engine.engineKey }}</td>
+            <td>
+              <div class="engine-name">{{ engine.name }}</div>
+              @if (engine.description) {
+                <div class="engine-desc">{{ engine.description }}</div>
+              }
+            </td>
+            <td>
+              <span class="type-badge">{{ engine.engineType }}</span>
+            </td>
+            <td>
+              <div class="mono">{{ engine.modelName }}</div>
+              <div class="engine-ns mono">{{ engine.modelNamespace }}</div>
+            </td>
+            <td class="mono">
+              {{ engine.latestPublishedVersion !== null ? 'v' + engine.latestPublishedVersion : 'Não publicado' }}
+              <span class="rev-tag">(rev. {{ engine.version }})</span>
+            </td>
+            <td>
+              <div class="row-actions">
+                <button
+                  type="button"
+                  class="btn btn--secondary btn--sm"
+                  (click)="onView(engine.engineKey)"
+                  [attr.aria-label]="'Visualizar motor DMN ' + engine.engineKey"
+                >
+                  Detalhes
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--secondary btn--sm"
+                  (click)="onEdit(engine.engineKey)"
+                  [attr.aria-label]="'Editar motor DMN ' + engine.engineKey"
+                >
+                  Editar
+                </button>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <nav class="pagination" aria-label="Paginação da lista de motores DMN">
+    <span class="pagination__info">
+      Total: {{ totalElements() }} motor(es) DMN — Página {{ page() + 1 }} de {{ totalPages() > 0 ? totalPages() : 1 }}
+    </span>
+
+    <div class="pagination__controls">
+      <button
+        type="button"
+        class="btn btn--secondary btn--sm"
+        [disabled]="page() <= 0"
+        (click)="onPreviousPage()"
+      >
+        Anterior
+      </button>
+      <button
+        type="button"
+        class="btn btn--secondary btn--sm"
+        [disabled]="page() + 1 >= totalPages()"
+        (click)="onNextPage()"
+      >
+        Próxima
+      </button>
+    </div>
+  </nav>
+</div>

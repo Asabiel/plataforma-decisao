@@ -86,6 +86,21 @@ sequenceDiagram
 
 ---
 
+## 2.3 Endpoints Segregados DMN / Apache KIE (`/api/v1/kie-engines` — `US-009`, `ADR-0003`)
+
+Domínio segregado dedicado exclusivamente a motores `APACHE_KIE_DMN` (`RN-013`), persistido na coleção `kie_engines` (`idx_kie_engines_engine_key_unique`) sem mistura com `engines`.
+
+| Método | Rota | Status Sucesso | Descrição | Regras Relacionadas |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/kie-engines` | `201 Created` (`Location: /api/v1/kie-engines/{engineKey}`) | Cadastra novo motor `APACHE_KIE_DMN` com `engineKey`, `name`, `description`, `modelNamespace` (`http`/`https`/`urn`, `<= 255`) e `modelName` (`1..120`). | `RN-001`, `RN-013` |
+| `GET` | `/api/v1/kie-engines` | `200 OK` (`PagedResponse<KieEngineSummaryResponse>`) | Lista motores DMN paginados (`page >= 0`, `size 1..100`, `sort=createdAt,desc\|name,asc\|engineKey,asc`, `search` por `engineKey`, `name`, `description` ou `modelName`). | `RN-013` |
+| `GET` | `/api/v1/kie-engines/{engineKey}` | `200 OK` (`KieEngineResponse`) | Retorna metadados completos do motor DMN (`404 KIE_ENGINE_NOT_FOUND` se ausente). | `RN-013` |
+| `PUT` | `/api/v1/kie-engines/{engineKey}` | `200 OK` (`KieEngineResponse`) | Atualiza `name`, `description`, `modelNamespace` e `modelName` preservando `engineKey` imutável e controle otimista (`version`). | `RN-013` |
+
+- **Actuator Health (`kieDmn`):** `/actuator/health` reporta componente `kieDmn` (`UP`, `engineType: APACHE_KIE_DMN`, `kieVersion: 10.2.0`) via `KieDmnRuntimeProbeAdapter` embarcado (sem starters Kogito Spring Boot 3.x).
+
+---
+
 ## 3. Catálogo de Erros (`ProblemDetail` — RFC 9457)
 
 Todas as respostas de erro utilizam `Content-Type: application/problem+json` com as extensões `code`, `correlationId`, `timestamp` (UTC ISO-8601) e `errors` (`[{ field, message }]`).
@@ -93,12 +108,16 @@ Todas as respostas de erro utilizam `Content-Type: application/problem+json` com
 | Status HTTP | `code` | Gatilho |
 | :--- | :--- | :--- |
 | `400 Bad Request` | `VALIDATION_ERROR` | Falha de Bean Validation, JSON malformado, `FieldType` inválido, `expectedDraftVersion < 0`, `versionNumber <= 0` ou paginação fora de `page >= 0`, `1 <= size <= 100`. |
+| `400 Bad Request` | `INVALID_KIE_ENGINE_METADATA` | Metadados de motor DMN inválidos (`modelNamespace` fora de URI `http`/`https`/`urn`, espaços, comprimentos fora do limite ou `sort` inválido em `/kie-engines`). |
 | `404 Not Found` | `ENGINE_NOT_FOUND` | `engineKey` informado em `/engines/{engineKey}`, `/draft`, `/simulate`, `/publish` ou `/versions*` não existe. |
+| `404 Not Found` | `KIE_ENGINE_NOT_FOUND` | `engineKey` informado em `/kie-engines/{engineKey}` não existe na coleção `kie_engines`. |
 | `404 Not Found` | `DRAFT_NOT_FOUND` | O motor existe, mas ainda não possui rascunho de Tabela de Decisão salvo (`GET /draft`, `POST /publish` ou simulação em `DRAFT`). |
 | `404 Not Found` | `SNAPSHOT_NOT_FOUND` | Motor sem versão publicada (`/versions/latest`, `/simulate` em `PUBLISHED`) ou `versionNumber` inexistente. |
 | `405 Method Not Allowed` | `METHOD_NOT_ALLOWED` | Tentativa de enviar `PUT`, `PATCH` ou `DELETE` para `/api/v1/engines/{engineKey}/versions/{versionNumber}` (`RN-006`). |
 | `409 Conflict` | `RN-001` | Tentativa de cadastrar `engineKey` já existente na coleção `engines` (`idx_engines_engine_key_unique`). |
+| `409 Conflict` | `KIE_ENGINE_ALREADY_EXISTS` | Tentativa de cadastrar `engineKey` já existente na coleção `kie_engines` (`idx_kie_engines_engine_key_unique`). |
 | `409 Conflict` | `OPTIMISTIC_LOCK_CONFLICT` | `version` no `PUT` ou `expectedDraftVersion` no `POST /publish` diverge da `@Version` atual no MongoDB. |
+| `409 Conflict` | `KIE_ENGINE_CONCURRENCY_CONFLICT` | `version` enviada no `PUT /api/v1/kie-engines/{engineKey}` diverge da `@Version` atual em `kie_engines`. |
 | `409 Conflict` | `IDEMPOTENCY_CONFLICT` | Mesma `Idempotency-Key` reutilizada no `POST /publish` com `expectedDraftVersion` ou `releaseNotes` diferente. |
 | `409 Conflict` | `RN-011` | Alteração de contrato remove ou muda o `FieldType` de campo referenciado por rascunho (`DRAFT`) ativo (`DraftEngineContractCompatibilityAdapter`). |
 | `422 Unprocessable Entity` | `RN-001` | `engineKey` fora do padrão `kebab-case` (`^[a-z0-9]+(?:-[a-z0-9]+)*$`) ou tamanho fora de `3..64`. |

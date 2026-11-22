@@ -1,0 +1,155 @@
+<section aria-labelledby="kie-engine-form-title">
+  <div class="breadcrumb">
+    <a [routerLink]="isEditMode() ? ['/kie-engines', engineKey()] : ['/kie-engines']">
+      ← {{ isEditMode() ? 'Voltar para detalhes' : 'Voltar para motores DMN' }}
+    </a>
+  </div>
+
+  <header class="page-header">
+    <div>
+      <h1 id="kie-engine-form-title">
+        {{ isEditMode() ? 'Editar Motor DMN (KIE)' : 'Cadastrar Motor DMN (KIE)' }}
+      </h1>
+      <p>
+        {{
+          isEditMode()
+            ? 'Atualize metadados e identificação do modelo DMN preservando o engineKey imutável.'
+            : 'Cadastre um motor Apache KIE DMN segregado (APACHE_KIE_DMN) com namespace e modelo DMN.'
+        }}
+      </p>
+    </div>
+  </header>
+
+  <app-problem-detail-alert
+    [problem]="store.error()"
+    [dismissible]="true"
+    (dismissed)="store.clearError()"
+  />
+
+  @if (isEditMode() && store.loading()) {
+    <div class="state-box" aria-busy="true" aria-live="polite">
+      <p>Carregando dados do motor DMN...</p>
+    </div>
+  } @else {
+    <form class="kie-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <section class="card metadata-section" aria-label="Identificação e metadados DMN">
+        <div class="metadata-fields">
+          <div class="form-field">
+            <label class="form-label" for="kie-engine-key">engineKey *</label>
+            <input
+              id="kie-engine-key"
+              type="text"
+              class="form-input mono"
+              formControlName="engineKey"
+              placeholder="ex.: credito-dmn"
+              [readonly]="isEditMode()"
+              [attr.aria-readonly]="isEditMode()"
+              [attr.aria-invalid]="showFieldError(form.controls.engineKey)"
+              [attr.aria-describedby]="showFieldError(form.controls.engineKey) ? 'kie-engine-key-error' : 'kie-engine-key-hint'"
+            />
+            <span id="kie-engine-key-hint" class="form-hint">
+              {{
+                isEditMode()
+                  ? 'Identificador imutável após o cadastro.'
+                  : '3 a 64 caracteres em kebab-case (letras minúsculas, números e hífen).'
+              }}
+            </span>
+            @if (showFieldError(form.controls.engineKey)) {
+              <span id="kie-engine-key-error" class="form-error">{{ engineKeyErrorMessage() }}</span>
+            }
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="kie-engine-name">Nome *</label>
+            <input
+              id="kie-engine-name"
+              type="text"
+              class="form-input"
+              formControlName="name"
+              placeholder="ex.: Avaliação de Crédito DMN"
+              [attr.aria-invalid]="showFieldError(form.controls.name)"
+              [attr.aria-describedby]="showFieldError(form.controls.name) ? 'kie-engine-name-error' : null"
+            />
+            @if (showFieldError(form.controls.name)) {
+              <span id="kie-engine-name-error" class="form-error">{{ nameErrorMessage() }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="metadata-fields">
+          <div class="form-field">
+            <label class="form-label" for="kie-model-namespace">Namespace do Modelo DMN *</label>
+            <input
+              id="kie-model-namespace"
+              type="text"
+              class="form-input mono"
+              formControlName="modelNamespace"
+              placeholder="ex.: https://plataforma-decisao.local/dmn/credito-dmn"
+              [attr.aria-invalid]="showFieldError(form.controls.modelNamespace)"
+              [attr.aria-describedby]="
+                showFieldError(form.controls.modelNamespace) ? 'kie-model-namespace-error' : null
+              "
+            />
+            @if (showFieldError(form.controls.modelNamespace)) {
+              <span id="kie-model-namespace-error" class="form-error">{{ modelNamespaceErrorMessage() }}</span>
+            }
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="kie-model-name">Nome do Modelo DMN *</label>
+            <input
+              id="kie-model-name"
+              type="text"
+              class="form-input mono"
+              formControlName="modelName"
+              placeholder="ex.: CreditoPF"
+              [attr.aria-invalid]="showFieldError(form.controls.modelName)"
+              [attr.aria-describedby]="showFieldError(form.controls.modelName) ? 'kie-model-name-error' : null"
+            />
+            @if (showFieldError(form.controls.modelName)) {
+              <span id="kie-model-name-error" class="form-error">{{ modelNameErrorMessage() }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="kie-engine-description">Descrição</label>
+          <textarea
+            id="kie-engine-description"
+            rows="3"
+            class="form-textarea"
+            formControlName="description"
+            placeholder="Descreva a finalidade de negócio deste motor DMN (até 500 caracteres)"
+            [attr.aria-invalid]="showFieldError(form.controls.description)"
+            [attr.aria-describedby]="showFieldError(form.controls.description) ? 'kie-engine-desc-error' : null"
+          ></textarea>
+          @if (showFieldError(form.controls.description)) {
+            <span id="kie-engine-desc-error" class="form-error">Descrição não pode exceder 500 caracteres.</span>
+          }
+        </div>
+      </section>
+
+      <div class="form-actions">
+        <a
+          class="btn btn--secondary"
+          [routerLink]="isEditMode() ? ['/kie-engines', engineKey()] : ['/kie-engines']"
+        >
+          Cancelar
+        </a>
+        <button
+          type="submit"
+          class="btn btn--primary"
+          [disabled]="store.saving() || (isEditMode() && editingVersion() === null)"
+        >
+          {{
+            store.saving()
+              ? 'Salvando...'
+              : isEditMode()
+                ? 'Salvar alterações'
+                : 'Cadastrar motor DMN'
+          }}
+        </button>
+      </div>
+    </form>
+  }
+</section>

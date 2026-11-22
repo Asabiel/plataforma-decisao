@@ -23,7 +23,8 @@ apps/backend/
 │       ├── ruleset/               # US-002: Rascunhos (DRAFT) de Tabela de Decisão (/api/v1/engines/{engineKey}/draft) e compatibilidade RN-011
 │       ├── sandbox/               # US-003: Simulação stateless/read-only no Sandbox (/api/v1/engines/{engineKey}/simulate)
 │       ├── publication/           # US-004: Publicação imutável (/publish, /versions*), Embedded Outbox (rule_snapshots), Idempotency-Key e Kafka 4.x
-│       └── topology/              # US-006: Ingestão de heartbeats (runtime_instances), cálculo ONLINE/OFFLINE/DEFASADA (RN-010), DLT e API /api/v1/topology
+│       ├── topology/              # US-006: Ingestão de heartbeats (runtime_instances), cálculo ONLINE/OFFLINE/DEFASADA (RN-010), DLT e API /api/v1/topology
+│       └── kiedmn/                # US-009: Domínio segregado Apache KIE DMN (/api/v1/kie-engines, kie_engines, KieDmnRuntimeProbeAdapter kie-dmn-core:10.2.0 e HealthIndicator kieDmn)
 └── engine-runtime/                # Execution Plane Isolado (:8081+) — Zero MongoDB, Arquitetura Hexagonal (US-005/US-006)
     ├── Dockerfile                 # Multi-stage JDK 25 -> JRE 25 + curl healthcheck
     └── src/main/java/com/plataformadecisao/runtime/
@@ -48,8 +49,9 @@ apps/backend/
 - `GET /api/v1/engines/{engineKey}/versions/latest` e `GET /api/v1/engines/{engineKey}/versions/{versionNumber}` — Consultam snapshot completo *read-only* (`PUT`/`PATCH`/`DELETE` retornam `405 Method Not Allowed`)
 - `GET /api/v1/topology?engineKey=&status=&syncStatus=` — Consulta visão consolidada da topologia de motores e instâncias em execução (`ONLINE`/`OFFLINE`, `SYNCHRONIZED`/`OUT_OF_SYNC`/`NO_PUBLISHED_VERSION`) conforme `RN-010`
 - `GET /api/v1/engines/{engineKey}/instances` — Lista instâncias observadas para o motor cadastrado (`404 ENGINE_NOT_FOUND` se inexistente)
+- `POST /api/v1/kie-engines`, `GET /api/v1/kie-engines`, `GET /api/v1/kie-engines/{engineKey}`, `PUT /api/v1/kie-engines/{engineKey}` — API segregada para gerenciamento de motores `APACHE_KIE_DMN` (`US-009`, `ADR-0003`, `RN-013`) na coleção `kie_engines`
 - **OpenAPI / Swagger UI (perfil `local`):** `/v3/api-docs` e `/swagger-ui.html`
-- **Actuator Health & Métricas:** `/actuator/health` e métricas Micrometer (`plataforma_decisao_publications_total`, `plataforma_decisao_outbox_pending`, `plataforma_decisao_instances_online`, `plataforma_decisao_instances_offline`, `plataforma_decisao_instances_out_of_sync`)
+- **Actuator Health & Métricas:** `/actuator/health` (incluindo indicador `kieDmn` validando `org.kie:kie-dmn-core:10.2.0`) e métricas Micrometer (`plataforma_decisao_publications_total`, `plataforma_decisao_outbox_pending`, `plataforma_decisao_instances_online`, `plataforma_decisao_instances_offline`, `plataforma_decisao_instances_out_of_sync`)
 - **Erros:** `ProblemDetail` (RFC 9457, `application/problem+json`) com `code`, `correlationId`, `timestamp` e `errors`.
 
 ---
@@ -84,12 +86,11 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 ---
 
-## Qualidade Validada (`US-001` a `US-006`)
+## Qualidade Validada (`US-001` a `US-009`)
 
-- **Testes Unitários & `@WebMvcTest` (`.\mvnw.cmd test`):** `210` testes passando (`47` em `decision-core` + `123` em `control-plane` + `40` em `engine-runtime`), `0` falhas, `0` skips.
-- **Testes de Mutação PITest (`.\mvnw.cmd test-compile org.pitest:pitest-maven:mutationCoverage`):**
-  - `decision-core`: **83%** *mutation score* (`228/276` mutantes mortos, Line Coverage `648/681 = 95%`, `5` sem cobertura).
-  - `control-plane`: **86%** *mutation score* (`267/311` mutantes mortos, Line Coverage `723/731 = 99%`, `5` sem cobertura).
-  - `engine-runtime`: **90%** *mutation score* (`57/63` mutantes mortos, Line Coverage `202/202 = 100%`, `0` sem cobertura, *test strength* `90%`).
-- **Testes de Integração Testcontainers (`.\mvnw.cmd verify` — `EngineControlPlaneIT`, `RuleDraftControlPlaneIT`, `SandboxControlPlaneIT`, `RulePublicationControlPlaneIT`, `TopologyControlPlaneIT` e `EngineRuntimeIT` com `mongo:8` e `apache/kafka:4.2.2` reais):** `13` testes passando (`12` no `control-plane` + `1` no `engine-runtime`, `0` falhas, `0` skips) validando índices MongoDB (incluindo TTL `86400s` em `runtime_instances`), upsert monotônico fora de ordem, precisão `BigDecimal`/`Decimal128`, `$inc`/`$max`, Embedded Outbox, bootstrap HTTP, autonomia offline `RN-008`, isolamento `RN-007`, fan-out multi-réplica, hot-reload monotônico, heartbeat imediato após reload, idempotência e `-dlt`. Total geral: **`223/223`**.
-- **Pureza Hexagonal & Isolamento:** `0` imports proibidos (`org.springframework`, `tools.jackson`, `com.fasterxml`, `jakarta.`, `org.bson`) em `117` arquivos Java verificados de `decision-core` e das camadas `{domain,application}` de `control-plane` e `engine-runtime`; `0` dependências MongoDB em `engine-runtime`.
+- **Reactor Completo (`.\mvnw.cmd verify` na `US-009`):** **`266/266`** testes passando (`47` em `decision-core` + `163` unitários/`@WebMvcTest` em `control-plane` + `15` Testcontainers ITs em `control-plane` + `40` unitários/`@WebMvcTest` em `engine-runtime` + `1` `EngineRuntimeIT`), `0` falhas, `0` skips — incluindo `KieEngineControlPlaneIT` (índices `kie_engines`, segregação com `engines`, `/actuator/health` `kieDmn` `UP`), `KieDmnCompatibilityTest` (DMN 1.5 + FEEL + Jackson 3 em Java 25) e zero regressão nos fluxos anteriores.
+- **Testes de Mutação PITest:**
+  - `control-plane` (`US-009` — após inclusão de `kiedmn.{domain,application}.*`): **86%** *mutation score* (`344/399` mutantes mortos, Line Coverage `885/894 = 99%`, `5` sem cobertura; recorte `kiedmn`: **`77/88 = 87.5%`**).
+  - `decision-core` (baseline `US-006`, módulo inalterado na `US-009`): **83%** *mutation score* (`228/276`, Line Coverage `648/681 = 95%`).
+  - `engine-runtime` (baseline `US-006`, módulo inalterado na `US-009`): **90%** *mutation score* (`57/63`, Line Coverage `202/202 = 100%`).
+- **Pureza Hexagonal & Isolamento:** `0` imports proibidos (`org.springframework`, `org.kie`, `org.drools`, `tools.jackson`, `com.fasterxml.jackson`, `org.bson`, `jakarta.validation`) em `decision-core` e nos pacotes `{domain,application}` de `control-plane` (incluindo `kiedmn/`) e `engine-runtime`; `0` dependências MongoDB em `engine-runtime`.

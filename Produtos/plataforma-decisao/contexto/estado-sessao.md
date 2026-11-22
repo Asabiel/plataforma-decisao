@@ -19,18 +19,12 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003,
 - Cofre de Contexto modular em `vault/`, roteador raiz [AGENTS.md](../../../AGENTS.md), habilidades em `.agents/skills/`, infraestrutura Docker em [docker-compose.yml](../../../infra/local/docker-compose.yml) e isolamento de projetos em [Produtos/README.md](../../../Produtos/README.md).
 
 ### Projeto Ativo: `plataforma-decisao` (`Produtos/plataforma-decisao/`)
-- **Contexto de Negócio:** [visao-produto.md](./visao-produto.md), [personas.md](./personas.md), [glossario-dominio.md](./glossario-dominio.md), [regras-negocio.md](./regras-negocio.md) (`RN-001` a `RN-012`).
-- **Épicos:** [EP-001](./epicos/EP-001-portal-parametrizacao-regras.md) e [EP-002](./epicos/EP-002-runtime-isolado-sincrono-observabilidade.md).
-- **ADRs do Projeto:** [ADR-0001](./adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md) (Reactor Maven multi-módulo `decision-core`, `control-plane`, `engine-runtime`) e [ADR-0002](./adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md) (`aceita` — modelo polimórfico de regras, Embedded Outbox, fan-out Kafka e topologia reativa).
+- **Contexto de Negócio:** [visao-produto.md](./visao-produto.md), [personas.md](./personas.md), [glossario-dominio.md](./glossario-dominio.md), [regras-negocio.md](./regras-negocio.md) (`RN-001` a `RN-013` `ativa`; `RN-014`..`RN-016` `proposta` para `EP-003`).
+- **Épicos:** [EP-001](./epicos/EP-001-portal-parametrizacao-regras.md), [EP-002](./epicos/EP-002-runtime-isolado-sincrono-observabilidade.md) e [EP-003](./epicos/EP-003-motor-decisao-apache-kie-dmn.md).
+- **ADRs do Projeto:** [ADR-0001](./adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md) (Reactor Maven multi-módulo `decision-core`, `control-plane`, `engine-runtime`), [ADR-0002](./adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md) (`aceita` — modelo polimórfico de regras, Embedded Outbox, fan-out Kafka e topologia reativa) e [ADR-0003](./adrs/ADR-0003-motor-apache-kie-dmn.md) (`aceita` — Apache KIE DMN `kie-dmn-core:10.2.0` embarcado e segregação `RN-013`).
 - **Histórias:**
-  - `US-001` em [historias/concluidas/US-001-cadastrar-motor-decisao.md](../historias/concluidas/US-001-cadastrar-motor-decisao.md) (`status: concluida`, Fases 1 a 7 concluídas, Camadas 1 a 4 preenchidas, DoR e DoD 100% aprovados e validados localmente).
-  - `US-002` em [historias/concluidas/US-002-editar-tabela-decisao-rascunho.md](../historias/concluidas/US-002-editar-tabela-decisao-rascunho.md) (`status: concluida`, Fases 1 a 7 concluídas, Camadas 1 a 4 preenchidas, DoR e DoD 100% aprovados e validados localmente).
-  - `US-003` em [historias/concluidas/US-003-simular-regras-sandbox-portal.md](../historias/concluidas/US-003-simular-regras-sandbox-portal.md) (`status: concluida`, Fases 1 a 7 concluídas, Camadas 1 a 4 preenchidas, DoR e DoD 100% aprovados e validados localmente).
-  - `US-004` em [historias/concluidas/US-004-publicar-versao-regras-e-distribuir.md](../historias/concluidas/US-004-publicar-versao-regras-e-distribuir.md) (`status: concluida`, Fases 1 a 7 concluídas, Camadas 1 a 4 preenchidas e validado ponta a ponta com MongoDB 8 e Kafka 4.2.2).
-  - `US-005` em [historias/concluidas/US-005-executar-motor-isolado-avaliacao-rest.md](../historias/concluidas/US-005-executar-motor-isolado-avaliacao-rest.md) (`status: concluida`, Fases 1 a 7 concluídas, `engine-runtime` sem MongoDB validado com Kafka 4.2.2 real, PITest `96%` e hot-reload integrado ao `:8080`).
-  - `US-006` em [historias/concluidas/US-006-heartbeat-topologia-instancias-portal.md](../historias/concluidas/US-006-heartbeat-topologia-instancias-portal.md) (`status: concluida`, Fases 1 a 7 concluídas, heartbeat via `runtime.heartbeat.v1`, topologia `ONLINE`/`OFFLINE`/`DEFASADA` conforme `RN-010`, painel `/topology`, PITest `83%`/`86%`/`90%`, StrykerJS `77.78%` em `features/topology/`, Playwright `10/10` mock e live).
-  - `US-007` em [historias/concluidas/US-007-colecao-exemplos-motores-simulacao.md](../historias/concluidas/US-007-colecao-exemplos-motores-simulacao.md) (`status: concluida`, coleção em `exemplos/` com `12` perfis fictícios, `3` motores completos e `17/17` cenários validados contra `:8080` real sem alterações de código).
-  - `US-008` em [historias/concluidas/US-008-estrutura-testes-e2e-evidencias-desempenho-precisao.md](../historias/concluidas/US-008-estrutura-testes-e2e-evidencias-desempenho-precisao.md) (`status: concluida`, suíte `e2e-suite/` executada em `16.6s` contra Control Plane `:8080` + Portal `:4200` + Kafka + 3 runtimes `:8081..:8083`, `34/34` aprovações e geração de `quadro-desempenho.md`, `resultado-execucao.md` e `navegacao-portal.webm`).
+  - `US-001` a `US-009`: **100% concluídas** em [historias/concluidas/](../historias/concluidas/) (`US-001`..`US-009`).
+  - `US-010` a `US-015` (`EP-003` — Apache KIE DMN): em `status: backlog` em [historias/backlog/](../historias/backlog/).
 
 ### Backend da `US-001` Concluído e Validado (`Produtos/plataforma-decisao/apps/backend/`)
 - **Reactor & Wrapper:** `pom.xml` pai (`spring-boot-starter-parent:4.2.0`, Java 25, `springdoc:3.2.1`, `pitest-maven:1.30.2`, `pitest-junit5-plugin:1.2.3`), `mvnw`, `mvnw.cmd`.
@@ -126,14 +120,18 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003,
 
 ## 2. Onde Paramos e Próximo Passo do Backlog
 
-- **`US-001` a `US-008` 100% Concluídas!** (`historias/concluidas/`). Todos os épicos (`EP-001` e `EP-002`), coleção `US-007`, diagrama [arquitetura-componentes.drawio](../docs/arquitetura-componentes.drawio), suíte E2E `US-008` (`a20498f`) e compilado [boas-decisoes-e-padroes.md](../docs/boas-decisoes-e-padroes.md) entregues.
-- **Últimos commits em `master`:** `a20498f` (`US-008`), `7c657e0` (`US-007` + diagrama draw.io), `c3fe68f` (`US-006`).
-- **Pendências na *working tree* (não commitadas):**
-  - [docs/boas-decisoes-e-padroes.md](../docs/boas-decisoes-e-padroes.md) e link em [README.md](../README.md);
-  - [exemplos/insomnia/plataforma-decisao-insomnia-collection.json](../exemplos/insomnia/plataforma-decisao-insomnia-collection.json) e link em [exemplos/README.md](../exemplos/README.md);
-  - Atualização deste checkpoint `contexto/estado-sessao.md`.
-- **Estado do Ambiente Local:** parado com segurança (`docker compose down` e zero processos ativos). O volume persistido do MongoDB foi resetado para conter exclusivamente os **3 motores da `US-007` publicados em `v1`** (`elegibilidade-credito-pf`, `precificacao-desconto-comercial`, `analise-fraude-transacao`).
-- **Backlog atual:** vazio (`historias/backlog/` com apenas `.gitkeep`).
+- **`US-001` a `US-009` 100% Concluídas!** (`historias/concluidas/`). Todos os entregáveis dos épicos `EP-001` e `EP-002` estão finalizados (`a20498f` e `b03a85c` na branch `master`), e a **`US-009`** inaugurou o épico `EP-003` com **`ADR-0003`** validada em Spike + backend segregado `kiedmn/` (`org.kie:kie-dmn-core:10.2.0`) + área exclusiva **`Motores DMN (KIE)`** (`/kie-engines`) + **`RN-013` `ativa`** (`266/266` `mvnw verify`, PITest `control-plane` `86%` / `kiedmn` `87.5%`, Vitest `103/103`, Playwright `11/11`, Stryker `features/kie-engines/` `80.51%`).
+- **Épico em Andamento `EP-003` — Apache KIE DMN (`contexto/epicos/EP-003-motor-decisao-apache-kie-dmn.md`):**
+  - Regras `RN-013` (`ativa`), `RN-014`..`RN-016` (`proposta`) em [regras-negocio.md](./regras-negocio.md), ADR [ADR-0003](./adrs/ADR-0003-motor-apache-kie-dmn.md) e termos no [glossario-dominio.md](./glossario-dominio.md).
+  - **Concluída:** [US-009](../historias/concluidas/US-009-cadastro-motores-kie-dmn-area-portal.md) (Área exclusiva DMN no Portal e cadastro segregado `APACHE_KIE_DMN`).
+  - **Restante no Backlog (`US-010` a `US-015` em `historias/backlog/`):**
+    - `US-010`: Editor visual DMN (*lazy-loaded*) no Portal e rascunhos seguros (anti-XXE, limite `512 KB`)
+    - `US-011`: Sandbox DMN *read-only* no Portal (DRD e diagnósticos FEEL)
+    - `US-012`: Publicação imutável de snapshots `.dmn`, Embedded Outbox e tópico Kafka dedicado
+    - `US-013`: Novo microsserviço isolado `kie-engine-runtime` (`kie-dmn-core`, Zero MongoDB, pré-compilação em *hot-reload*, REST síncrono)
+    - `US-014`: Heartbeat `APACHE_KIE_DMN` e painel de topologia DMN no Portal + Compose multi-instância
+    - `US-015`: Coleção `.dmn` (`DRD` + `Scorecard COLLECT SUM`), Insomnia e suíte E2E comparativa com evidências
+- **Estado do Ambiente Local:** parado com segurança (`docker desktop stop` executado e zero tarefas em segundo plano). Volume MongoDB preservando os 3 motores `US-007` em `v1`.
 
 ---
 
@@ -148,5 +146,5 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003,
 
 ## 4. Próximo Passo Recomendado na Nova Sessão
 
-> **Commite as documentações/Insomnia pendentes ou inicie novas evoluções (ex.: Scorecard visual, *Rule Flow* / *DMN subset*, *maker-checker*, RBAC ou avaliação assíncrona Kafka):**
-> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e `Produtos/plataforma-decisao/docs/boas-decisoes-e-padroes.md` antes de continuar o desenvolvimento."*
+> **Refinar tecnicamente e implementar a `US-010` (Editor visual DMN *lazy-loaded* + rascunhos `.dmn` com proteção XXE e limite `512 KB`):**
+> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e `Produtos/plataforma-decisao/historias/backlog/US-010-editor-visual-dmn-rascunho-portal.md` para refinar tecnicamente e executar a US-010."*

@@ -6,6 +6,10 @@ import com.plataformadecisao.controlplane.engine.domain.exception.EngineConcurre
 import com.plataformadecisao.controlplane.engine.domain.exception.EngineNotFoundException;
 import com.plataformadecisao.controlplane.engine.domain.exception.IncompatibleContractChangeException;
 import com.plataformadecisao.controlplane.engine.domain.exception.InvalidEngineMetadataException;
+import com.plataformadecisao.controlplane.kiedmn.domain.exception.InvalidKieEngineMetadataException;
+import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieEngineAlreadyExistsException;
+import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieEngineConcurrencyException;
+import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieEngineNotFoundException;
 import com.plataformadecisao.controlplane.publication.domain.exception.EmptyRuleSetPublicationException;
 import com.plataformadecisao.controlplane.publication.domain.exception.IdempotencyConflictException;
 import com.plataformadecisao.controlplane.ruleset.domain.exception.RuleDraftConcurrencyException;
@@ -152,6 +156,38 @@ public class GlobalExceptionHandler {
     ResponseEntity<ProblemDetail> onInvalidContract(InvalidEngineContractException ex, HttpServletRequest request) {
         return build(HttpStatus.UNPROCESSABLE_CONTENT, BUSINESS_SLUG, BUSINESS_TITLE, ex.getMessage(), ex.getCode(),
             List.of(new FieldViolationResponse(ex.getField(), ex.getMessage())), request);
+    }
+
+    @ExceptionHandler(InvalidKieEngineMetadataException.class)
+    ResponseEntity<ProblemDetail> onInvalidKieMetadata(
+        InvalidKieEngineMetadataException ex,
+        HttpServletRequest request
+    ) {
+        return build(HttpStatus.BAD_REQUEST, VALIDATION_SLUG, VALIDATION_TITLE, ex.getMessage(), ex.getCode(),
+            List.of(new FieldViolationResponse(ex.getField(), ex.getMessage())), request);
+    }
+
+    @ExceptionHandler(KieEngineNotFoundException.class)
+    ResponseEntity<ProblemDetail> onKieNotFound(KieEngineNotFoundException ex, HttpServletRequest request) {
+        return build(HttpStatus.NOT_FOUND, "kie-engine-not-found", "Motor DMN (KIE) não encontrado",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(KieEngineAlreadyExistsException.class)
+    ResponseEntity<ProblemDetail> onKieAlreadyExists(
+        KieEngineAlreadyExistsException ex,
+        HttpServletRequest request
+    ) {
+        return build(HttpStatus.CONFLICT, "kie-engine-already-exists", "Conflito de cadastro de motor DMN (KIE)",
+            ex.getMessage(), ex.getCode(),
+            List.of(new FieldViolationResponse("engineKey", ex.getMessage())), request);
+    }
+
+    @ExceptionHandler(KieEngineConcurrencyException.class)
+    ResponseEntity<ProblemDetail> onKieConcurrency(KieEngineConcurrencyException ex, HttpServletRequest request) {
+        return build(HttpStatus.CONFLICT, "optimistic-lock-conflict", "Conflito de concorrência otimista",
+            ex.getMessage(), ex.getCode(),
+            List.of(new FieldViolationResponse("version", ex.getMessage())), request);
     }
 
     @ExceptionHandler(RuleDraftNotFoundException.class)

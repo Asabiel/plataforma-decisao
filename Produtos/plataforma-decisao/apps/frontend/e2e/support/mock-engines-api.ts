@@ -147,10 +147,25 @@ export interface MockTopologyInstance {
   readonly lastHeartbeatAt: string;
 }
 
+export interface MockKieEngineRecord {
+  id: string;
+  engineKey: string;
+  engineType: 'APACHE_KIE_DMN';
+  name: string;
+  description: string | null;
+  modelNamespace: string;
+  modelName: string;
+  latestPublishedVersion: number | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export async function installEnginesApiMock(
   page: Page,
   initialEngines: readonly MockEngineRecord[] = [],
-  initialTopologyInstances: readonly MockTopologyInstance[] = []
+  initialTopologyInstances: readonly MockTopologyInstance[] = [],
+  initialKieEngines: readonly MockKieEngineRecord[] = []
 ): Promise<void> {
   if (process.env['E2E_LIVE_BACKEND'] === 'true') {
     return;
@@ -158,6 +173,9 @@ export async function installEnginesApiMock(
 
   const store = new Map<string, MockEngineRecord>(
     initialEngines.map((engine) => [engine.engineKey, engine])
+  );
+  const kieStore = new Map<string, MockKieEngineRecord>(
+    initialKieEngines.map((engine) => [engine.engineKey, engine])
   );
   const draftStore = new Map<string, MockRuleDraftRecord>();
   const snapshotsStore = new Map<string, MockRuleSnapshotRecord[]>();
@@ -961,6 +979,182 @@ export async function installEnginesApiMock(
         };
         store.set(key, updated);
 
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(updated),
+        });
+        return;
+      }
+    }
+
+    await route.continue();
+  });
+
+  await page.route('**/api/v1/kie-engines**', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const pathname = url.pathname;
+    const method = request.method();
+
+    if (pathname === '/api/v1/kie-engines' && method === 'GET') {
+      const search = (url.searchParams.get('search') ?? '').trim().toLowerCase();
+      const sort = url.searchParams.get('sort') ?? 'createdAt,desc';
+      const pageIndex = Number(url.searchParams.get('page') ?? '0');
+      const size = Number(url.searchParams.get('size') ?? '20');
+
+      const all = Array.from(kieStore.values()).filter((item) => {
+        if (!search) return true;
+        return (
+          item.engineKey.toLowerCase().includes(search) ||
+          item.name.toLowerCase().includes(search) ||
+          (item.description ?? '').toLowerCase().includes(search) ||
+          item.modelName.toLowerCase().includes(search)
+        );
+      });
+
+      const [sortField, sortDir] = sort.split(',');
+      all.sort((a, b) => {
+        let cmp = 0;
+        if (sortField === 'name') {
+          cmp = a.name.localeCompare(b.name);
+        } else if (sortField === 'engineKey') {
+          cmp = a.engineKey.localeCompare(b.engineKey);
+        } else {
+          cmp = a.createdAt.localeCompare(b.createdAt);
+        }
+        return sortDir === 'asc' ? cmp : -cmp;
+      });
+
+      const start = pageIndex * size;
+      const sliced = all.slice(start, start + size);
+      const totalPages = size > 0 ? Math.ceil(all.length / size) : 0;
+
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          items: sliced,
+          page: pageIndex,
+          size,
+          totalElements: all.length,
+          totalPages,
+        }),
+      });
+      return;
+    }
+
+    if (pathname === '/api/v1/kie-engines' && method === 'POST') {
+      const body = request.postDataJSON() as {
+        engineKey: string;
+        name: string;
+        description: string | null;
+        modelNamespace: string;
+        modelName: string;
+      };
+      if (kieStore.has(body.engineKey)) {
+        await route.fulfill({
+          status: 409,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({
+            type: 'https://api.plataforma-decisao.local/errors/kie-engine-already-exists',
+            title: 'Conflito de cadastro de motor DMN (KIE)',
+            status: 409,
+            detail: `Já existe um motor DMN (KIE) cadastrado com o engineKey '${body.engineKey}'.`,
+            instance: pathname,
+            code: 'KIE_ENGINE_ALREADY_EXISTS',
+            errors: [{ field: 'engineKey', message: 'engineKey já cadastrado.' }],
+          }),
+        });
+        return;
+      }
+
+      const now = new Date().toISOString();
+      const created: MockKieEngineRecord = {
+        id: `kie-${Date.now()}`,
+        engineKey: body.engineKey,
+        engineType: 'APACHE_KIE_DMN',
+        name: body.name,
+        description: body.description ?? null,
+        modelNamespace: body.modelNamespace,
+        modelName: body.modelName,
+        latestPublishedVersion: null,
+        version: 0,
+        createdAt: now,
+        updatedAt: now,
+      };
+      kieStore.set(created.engineKey, created);
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify(created),
+      });
+      return;
+    }
+
+    const kiePrefix = '/api/v1/kie-engines/';
+    if (pathname.startsWith(kiePrefix)) {
+      const key = decodeURIComponent(pathname.slice(kiePrefix.length));
+      const existing = kieStore.get(key);
+      if (!existing) {
+        await route.fulfill({
+          status: 404,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({
+            type: 'https://api.plataforma-decisao.local/errors/kie-engine-not-found',
+            title: 'Motor DMN (KIE) não encontrado',
+            status: 404,
+            detail: `Motor DMN (KIE) '${key}' não encontrado.`,
+            instance: pathname,
+            code: 'KIE_ENGINE_NOT_FOUND',
+          }),
+        });
+        return;
+      }
+
+      if (method === 'GET') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(existing),
+        });
+        return;
+      }
+
+      if (method === 'PUT') {
+        const body = request.postDataJSON() as {
+          name: string;
+          description: string | null;
+          modelNamespace: string;
+          modelName: string;
+          version: number;
+        };
+        if (body.version !== existing.version) {
+          await route.fulfill({
+            status: 409,
+            contentType: 'application/problem+json',
+            body: JSON.stringify({
+              type: 'https://api.plataforma-decisao.local/errors/optimistic-lock-conflict',
+              title: 'Conflito de concorrência otimista',
+              status: 409,
+              detail: 'O motor DMN foi atualizado por outro usuário.',
+              instance: pathname,
+              code: 'KIE_ENGINE_CONCURRENCY_CONFLICT',
+            }),
+          });
+          return;
+        }
+
+        const updated: MockKieEngineRecord = {
+          ...existing,
+          name: body.name,
+          description: body.description ?? null,
+          modelNamespace: body.modelNamespace,
+          modelName: body.modelName,
+          version: existing.version + 1,
+          updatedAt: new Date().toISOString(),
+        };
+        kieStore.set(key, updated);
         await route.fulfill({
           status: 200,
           contentType: 'application/json',

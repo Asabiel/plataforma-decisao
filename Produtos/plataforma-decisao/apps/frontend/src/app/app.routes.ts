@@ -16,6 +16,11 @@ export const routes: Routes = [
         loadChildren: () => import('./features/engines/engines.routes').then((m) => m.ENGINES_ROUTES),
       },
       {
+        path: 'kie-engines',
+        loadChildren: () => import('./features/kie-engines/kie-engines.routes').then((m) => m.KIE_ENGINES_ROUTES),
+        title: 'Motores DMN (KIE) — Plataforma de Decisão',
+      },
+      {
         path: 'topology',
         loadChildren: () => import('./features/topology/topology.routes').then((m) => m.TOPOLOGY_ROUTES),
       },
