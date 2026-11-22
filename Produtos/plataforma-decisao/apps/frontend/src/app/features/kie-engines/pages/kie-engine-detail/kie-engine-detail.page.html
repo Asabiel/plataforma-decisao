@@ -20,6 +20,9 @@
       </div>
 
       <div class="row-actions">
+        <a class="btn btn--secondary" [routerLink]="['/kie-engines', engine.engineKey, 'editor']">
+          Editor DMN (Rascunho)
+        </a>
         <a class="btn btn--primary" [routerLink]="['/kie-engines', engine.engineKey, 'edit']">
           Editar metadados
         </a>
@@ -64,13 +67,52 @@
       </dl>
     </section>
 
+    <section class="card draft-summary-card" aria-labelledby="kie-draft-summary-heading">
+      <div class="page-header" style="margin-bottom: 0.75rem;">
+        <div>
+          <h2 id="kie-draft-summary-heading">Rascunho DMN Ativo (.dmn)</h2>
+          <p>Estrutura validada extraída diretamente do modelo DMN em rascunho.</p>
+        </div>
+        <a class="btn btn--secondary btn--sm" [routerLink]="['/kie-engines', engine.engineKey, 'editor']">
+          {{ draftStore.draft() ? 'Abrir no Editor DMN' : 'Criar modelo no Editor DMN' }}
+        </a>
+      </div>
+
+      @if (draftStore.draft(); as draft) {
+        <dl class="metadata-grid">
+          <div>
+            <dt>Versão do rascunho</dt>
+            <dd class="mono">v{{ draft.version }}</dd>
+          </div>
+          <div>
+            <dt>Tamanho do arquivo</dt>
+            <dd class="mono">{{ draft.xmlSizeBytes / 1024 | number: '1.1-1' }} KB ({{ draft.xmlSizeBytes }} bytes)</dd>
+          </div>
+          <div>
+            <dt>Decisões ({{ draft.modelSummary.decisionNames.length }})</dt>
+            <dd class="mono">{{ draft.modelSummary.decisionNames.join(', ') }}</dd>
+          </div>
+          <div>
+            <dt>Entradas ({{ draft.modelSummary.inputDataNames.length }})</dt>
+            <dd class="mono">
+              {{ draft.modelSummary.inputDataNames.length > 0 ? draft.modelSummary.inputDataNames.join(', ') : '—' }}
+            </dd>
+          </div>
+        </dl>
+      } @else {
+        <p class="empty-draft-note">
+          Nenhum rascunho DMN salvo ainda. Utilize o Editor DMN sob demanda para criar ou importar um arquivo
+          <code>.dmn</code>.
+        </p>
+      }
+    </section>
+
     <section class="card roadmap-card" aria-labelledby="kie-roadmap-heading">
       <h2 id="kie-roadmap-heading">Capacidades DMN do Épico EP-003</h2>
       <p>
-        Este motor pertence exclusivamente à área Apache KIE DMN (<code>RN-013</code>). Os fluxos avançados de
-        edição visual de diagramas DMN (<code>US-010</code>), Sandbox DRD/FEEL (<code>US-011</code>), publicação
-        imutável (<code>US-012</code>) e execução em <code>kie-engine-runtime</code> (<code>US-013</code>) serão
-        habilitados nas próximas entregas do épico.
+        Este motor pertence exclusivamente à área Apache KIE DMN (<code>RN-013</code>). Os fluxos de Sandbox
+        DRD/FEEL (<code>US-011</code>), publicação imutável (<code>US-012</code>) e execução em
+        <code>kie-engine-runtime</code> (<code>US-013</code>) serão habilitados nas próximas entregas do épico.
       </p>
     </section>
   }

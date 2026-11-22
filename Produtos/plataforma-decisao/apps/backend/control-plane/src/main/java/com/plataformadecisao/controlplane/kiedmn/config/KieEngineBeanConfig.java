@@ -1,7 +1,11 @@
 package com.plataformadecisao.controlplane.kiedmn.config;
 
+import com.plataformadecisao.controlplane.kiedmn.adapter.out.persistence.KieDmnDraftPersistenceMapper;
 import com.plataformadecisao.controlplane.kiedmn.adapter.out.persistence.KieEnginePersistenceMapper;
+import com.plataformadecisao.controlplane.kiedmn.application.service.KieDmnDraftManagementService;
 import com.plataformadecisao.controlplane.kiedmn.application.service.KieEngineManagementService;
+import com.plataformadecisao.controlplane.kiedmn.domain.port.out.DmnModelValidatorPort;
+import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieDmnDraftRepositoryPort;
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieEngineRepositoryPort;
 import java.time.Clock;
 import java.util.UUID;
@@ -20,12 +24,33 @@ public class KieEngineBeanConfig {
     }
 
     @Bean
+    KieDmnDraftPersistenceMapper kieDmnDraftPersistenceMapper() {
+        return new KieDmnDraftPersistenceMapper();
+    }
+
+    @Bean
     KieEngineManagementService kieEngineManagementService(
         KieEngineRepositoryPort repositoryPort,
         Clock systemClock
     ) {
         return new KieEngineManagementService(
             repositoryPort,
+            systemClock,
+            () -> UUID.randomUUID().toString()
+        );
+    }
+
+    @Bean
+    KieDmnDraftManagementService kieDmnDraftManagementService(
+        KieEngineRepositoryPort engineRepositoryPort,
+        KieDmnDraftRepositoryPort draftRepositoryPort,
+        DmnModelValidatorPort modelValidatorPort,
+        Clock systemClock
+    ) {
+        return new KieDmnDraftManagementService(
+            engineRepositoryPort,
+            draftRepositoryPort,
+            modelValidatorPort,
             systemClock,
             () -> UUID.randomUUID().toString()
         );

@@ -50,8 +50,8 @@ flowchart LR
   - [US-007 — Coleção completa de 3 exemplos de motores (crédito, precificação e antifraude), clientes fictícios e simulações](./historias/concluidas/US-007-colecao-exemplos-motores-simulacao.md)
   - [US-008 — Estrutura de testes E2E integrados com casos da `US-007` gerando evidências de desempenho, resultado e vídeo](./historias/concluidas/US-008-estrutura-testes-e2e-evidencias-desempenho-precisao.md)
   - [US-009 — Área exclusiva DMN (Apache KIE) no Portal e cadastro segregado de motores](./historias/concluidas/US-009-cadastro-motores-kie-dmn-area-portal.md)
+  - [US-010 — Editor visual DMN sob demanda e rascunhos seguros (anti-XXE / 512 KB)](./historias/concluidas/US-010-editor-visual-dmn-rascunho-portal.md)
 - **Histórias em Backlog (`EP-003` — Apache KIE / DMN):**
-  - [US-010 — Editor visual DMN sob demanda e rascunhos seguros (anti-XXE / 512 KB)](./historias/backlog/US-010-editor-visual-dmn-rascunho-portal.md)
   - [US-011 — Sandbox DMN read-only no Portal](./historias/backlog/US-011-sandbox-dmn-simulacao-portal.md)
   - [US-012 — Publicação imutável DMN, Embedded Outbox e Kafka](./historias/backlog/US-012-publicacao-imutavel-dmn-outbox-kafka.md)
   - [US-013 — Novo microsserviço isolado `kie-engine-runtime` (pré-compilação em hot-reload)](./historias/backlog/US-013-executar-motor-isolado-apache-kie-runtime.md)

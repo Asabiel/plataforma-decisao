@@ -24,7 +24,7 @@ apps/backend/
 │       ├── sandbox/               # US-003: Simulação stateless/read-only no Sandbox (/api/v1/engines/{engineKey}/simulate)
 │       ├── publication/           # US-004: Publicação imutável (/publish, /versions*), Embedded Outbox (rule_snapshots), Idempotency-Key e Kafka 4.x
 │       ├── topology/              # US-006: Ingestão de heartbeats (runtime_instances), cálculo ONLINE/OFFLINE/DEFASADA (RN-010), DLT e API /api/v1/topology
-│       └── kiedmn/                # US-009: Domínio segregado Apache KIE DMN (/api/v1/kie-engines, kie_engines, KieDmnRuntimeProbeAdapter kie-dmn-core:10.2.0 e HealthIndicator kieDmn)
+│       └── kiedmn/                # US-009/US-010: Domínio segregado Apache KIE DMN (/api/v1/kie-engines, kie_engines, /draft anti-XXE 512 KB em kie_drafts, KieDmnModelValidatorAdapter + KieDmnRuntimeProbeAdapter kie-dmn-core:10.2.0)
 └── engine-runtime/                # Execution Plane Isolado (:8081+) — Zero MongoDB, Arquitetura Hexagonal (US-005/US-006)
     ├── Dockerfile                 # Multi-stage JDK 25 -> JRE 25 + curl healthcheck
     └── src/main/java/com/plataformadecisao/runtime/
@@ -50,6 +50,7 @@ apps/backend/
 - `GET /api/v1/topology?engineKey=&status=&syncStatus=` — Consulta visão consolidada da topologia de motores e instâncias em execução (`ONLINE`/`OFFLINE`, `SYNCHRONIZED`/`OUT_OF_SYNC`/`NO_PUBLISHED_VERSION`) conforme `RN-010`
 - `GET /api/v1/engines/{engineKey}/instances` — Lista instâncias observadas para o motor cadastrado (`404 ENGINE_NOT_FOUND` se inexistente)
 - `POST /api/v1/kie-engines`, `GET /api/v1/kie-engines`, `GET /api/v1/kie-engines/{engineKey}`, `PUT /api/v1/kie-engines/{engineKey}` — API segregada para gerenciamento de motores `APACHE_KIE_DMN` (`US-009`, `ADR-0003`, `RN-013`) na coleção `kie_engines`
+- `GET /api/v1/kie-engines/{engineKey}/draft`, `PUT /api/v1/kie-engines/{engineKey}/draft` — Consulta e salva rascunhos `.dmn` em `kie_drafts` (`US-010`, `RN-014`) com teto de `524.288` bytes (`512 KB`), defesa anti-XXE (`DMN_SECURITY_VIOLATION`), compilação `kie-dmn-core` e extração de `modelSummary` (`decisionNames`, `inputDataNames`)
 - **OpenAPI / Swagger UI (perfil `local`):** `/v3/api-docs` e `/swagger-ui.html`
 - **Actuator Health & Métricas:** `/actuator/health` (incluindo indicador `kieDmn` validando `org.kie:kie-dmn-core:10.2.0`) e métricas Micrometer (`plataforma_decisao_publications_total`, `plataforma_decisao_outbox_pending`, `plataforma_decisao_instances_online`, `plataforma_decisao_instances_offline`, `plataforma_decisao_instances_out_of_sync`)
 - **Erros:** `ProblemDetail` (RFC 9457, `application/problem+json`) com `code`, `correlationId`, `timestamp` e `errors`.
@@ -86,11 +87,11 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 ---
 
-## Qualidade Validada (`US-001` a `US-009`)
+## Qualidade Validada (`US-001` a `US-010`)
 
-- **Reactor Completo (`.\mvnw.cmd verify` na `US-009`):** **`266/266`** testes passando (`47` em `decision-core` + `163` unitários/`@WebMvcTest` em `control-plane` + `15` Testcontainers ITs em `control-plane` + `40` unitários/`@WebMvcTest` em `engine-runtime` + `1` `EngineRuntimeIT`), `0` falhas, `0` skips — incluindo `KieEngineControlPlaneIT` (índices `kie_engines`, segregação com `engines`, `/actuator/health` `kieDmn` `UP`), `KieDmnCompatibilityTest` (DMN 1.5 + FEEL + Jackson 3 em Java 25) e zero regressão nos fluxos anteriores.
+- **Reactor Completo (`.\mvnw.cmd verify` na `US-010`):** **`281/281`** testes passando (`47` em `decision-core` + `176` unitários/`@WebMvcTest` em `control-plane` + `17` Testcontainers ITs em `control-plane` + `40` unitários/`@WebMvcTest` em `engine-runtime` + `1` `EngineRuntimeIT`), `0` falhas, `0` skips — incluindo `KieDmnDraftControlPlaneIT` (`kie_drafts`, persistência/versão otimista e segregação `RN-013`/`RN-014`), `KieDmnModelValidatorAdapterTest` (bloqueio XXE, limite `512 KB`, modelo sem decisão), `KieEngineControlPlaneIT` e zero regressão nos fluxos anteriores.
 - **Testes de Mutação PITest:**
-  - `control-plane` (`US-009` — após inclusão de `kiedmn.{domain,application}.*`): **86%** *mutation score* (`344/399` mutantes mortos, Line Coverage `885/894 = 99%`, `5` sem cobertura; recorte `kiedmn`: **`77/88 = 87.5%`**).
-  - `decision-core` (baseline `US-006`, módulo inalterado na `US-009`): **83%** *mutation score* (`228/276`, Line Coverage `648/681 = 95%`).
-  - `engine-runtime` (baseline `US-006`, módulo inalterado na `US-009`): **90%** *mutation score* (`57/63`, Line Coverage `202/202 = 100%`).
-- **Pureza Hexagonal & Isolamento:** `0` imports proibidos (`org.springframework`, `org.kie`, `org.drools`, `tools.jackson`, `com.fasterxml.jackson`, `org.bson`, `jakarta.validation`) em `decision-core` e nos pacotes `{domain,application}` de `control-plane` (incluindo `kiedmn/`) e `engine-runtime`; `0` dependências MongoDB em `engine-runtime`.
+  - `control-plane` (`US-010` — após inclusão de `kiedmn` rascunhos DMN): **87%** *mutation score* (`389/446` mutantes mortos, Line Coverage `998/1007 = 99%`).
+  - `decision-core` (baseline `US-006`, módulo inalterado nas `US-009` e `US-010`): **83%** *mutation score* (`228/276`, Line Coverage `648/681 = 95%`).
+  - `engine-runtime` (baseline `US-006`, módulo inalterado nas `US-009` e `US-010`): **90%** *mutation score* (`57/63`, Line Coverage `202/202 = 100%`).
+- **Pureza Hexagonal & Isolamento:** `0` imports proibidos (`org.springframework`, `org.kie`, `org.drools`, `tools.jackson`, `com.fasterxml.jackson`, `org.bson`, `jakarta.validation`, `javax.xml`, `org.xml`) em `decision-core` e nos pacotes `{domain,application}` de `control-plane` (incluindo `kiedmn/`) e `engine-runtime`; `0` dependências MongoDB em `engine-runtime`.

@@ -161,11 +161,30 @@ export interface MockKieEngineRecord {
   updatedAt: string;
 }
 
+export interface MockKieDmnDraftRecord {
+  id: string;
+  engineKey: string;
+  dmnXml: string;
+  modelSummary: {
+    modelNamespace: string;
+    modelName: string;
+    decisionNames: string[];
+    inputDataNames: string[];
+  };
+  xmlSizeBytes: number;
+  basedOnVersion: number | null;
+  version: number;
+  updatedBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export async function installEnginesApiMock(
   page: Page,
   initialEngines: readonly MockEngineRecord[] = [],
   initialTopologyInstances: readonly MockTopologyInstance[] = [],
-  initialKieEngines: readonly MockKieEngineRecord[] = []
+  initialKieEngines: readonly MockKieEngineRecord[] = [],
+  initialKieDrafts: readonly MockKieDmnDraftRecord[] = []
 ): Promise<void> {
   if (process.env['E2E_LIVE_BACKEND'] === 'true') {
     return;
@@ -176,6 +195,9 @@ export async function installEnginesApiMock(
   );
   const kieStore = new Map<string, MockKieEngineRecord>(
     initialKieEngines.map((engine) => [engine.engineKey, engine])
+  );
+  const kieDraftStore = new Map<string, MockKieDmnDraftRecord>(
+    initialKieDrafts.map((draft) => [draft.engineKey, draft])
   );
   const draftStore = new Map<string, MockRuleDraftRecord>();
   const snapshotsStore = new Map<string, MockRuleSnapshotRecord[]>();
@@ -1094,7 +1116,164 @@ export async function installEnginesApiMock(
 
     const kiePrefix = '/api/v1/kie-engines/';
     if (pathname.startsWith(kiePrefix)) {
-      const key = decodeURIComponent(pathname.slice(kiePrefix.length));
+      const remainder = pathname.slice(kiePrefix.length);
+      if (remainder.endsWith('/draft')) {
+        const key = decodeURIComponent(remainder.slice(0, -'/draft'.length));
+        const existingEngine = kieStore.get(key);
+        if (!existingEngine) {
+          await route.fulfill({
+            status: 404,
+            contentType: 'application/problem+json',
+            body: JSON.stringify({
+              type: 'https://api.plataforma-decisao.local/errors/kie-engine-not-found',
+              title: 'Motor DMN (KIE) não encontrado',
+              status: 404,
+              detail: `Motor DMN (KIE) '${key}' não encontrado.`,
+              instance: pathname,
+              code: 'KIE_ENGINE_NOT_FOUND',
+            }),
+          });
+          return;
+        }
+
+        const currentDraft = kieDraftStore.get(key);
+        if (method === 'GET') {
+          if (!currentDraft) {
+            await route.fulfill({
+              status: 404,
+              contentType: 'application/problem+json',
+              body: JSON.stringify({
+                type: 'https://api.plataforma-decisao.local/errors/kie-draft-not-found',
+                title: 'Rascunho DMN não encontrado',
+                status: 404,
+                detail: `Nenhum rascunho DMN encontrado para o motor '${key}'.`,
+                instance: pathname,
+                code: 'KIE_DRAFT_NOT_FOUND',
+              }),
+            });
+            return;
+          }
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify(currentDraft),
+          });
+          return;
+        }
+
+        if (method === 'PUT') {
+          const body = request.postDataJSON() as { dmnXml?: string; version?: number | null };
+          const dmnXml = body?.dmnXml ?? '';
+          const xmlSizeBytes = Buffer.byteLength(dmnXml, 'utf8');
+
+          if (xmlSizeBytes > 524_288) {
+            await route.fulfill({
+              status: 400,
+              contentType: 'application/problem+json',
+              body: JSON.stringify({
+                type: 'https://api.plataforma-decisao.local/errors/dmn-payload-too-large',
+                title: 'Payload DMN acima do limite permitido',
+                status: 400,
+                detail: `O payload XML DMN (${xmlSizeBytes} bytes) excede o limite de 524.288 bytes (512 KB).`,
+                instance: pathname,
+                code: 'DMN_PAYLOAD_TOO_LARGE',
+              }),
+            });
+            return;
+          }
+
+          if (/<!\s*(DOCTYPE|ENTITY)\b/i.test(dmnXml)) {
+            await route.fulfill({
+              status: 400,
+              contentType: 'application/problem+json',
+              body: JSON.stringify({
+                type: 'https://api.plataforma-decisao.local/errors/dmn-security-violation',
+                title: 'Violação de segurança XML no modelo DMN',
+                status: 400,
+                detail: 'Declarações DOCTYPE ou ENTITY não são permitidas no XML DMN (proteção XXE).',
+                instance: pathname,
+                code: 'DMN_SECURITY_VIOLATION',
+              }),
+            });
+            return;
+          }
+
+          const hasDefinitions = /<([a-z0-9_-]+:)?definitions\b/i.test(dmnXml);
+          const decisionMatches = Array.from(
+            dmnXml.matchAll(/<(?:[a-z0-9_-]+:)?decision\b[^>]*\bname=["']([^"']+)["']/gi),
+            (m) => m[1]
+          );
+          if (!hasDefinitions || decisionMatches.length === 0) {
+            await route.fulfill({
+              status: 422,
+              contentType: 'application/problem+json',
+              body: JSON.stringify({
+                type: 'https://api.plataforma-decisao.local/errors/invalid-dmn-model',
+                title: 'Modelo DMN inválido',
+                status: 422,
+                detail: 'O arquivo DMN precisa conter <definitions> e ao menos um elemento <decision> nomeado.',
+                instance: pathname,
+                code: 'INVALID_DMN_MODEL',
+              }),
+            });
+            return;
+          }
+
+          const expectedVersion = currentDraft ? currentDraft.version : null;
+          if ((body.version ?? null) !== expectedVersion) {
+            await route.fulfill({
+              status: 409,
+              contentType: 'application/problem+json',
+              body: JSON.stringify({
+                type: 'https://api.plataforma-decisao.local/errors/optimistic-lock-conflict',
+                title: 'Conflito de concorrência otimista',
+                status: 409,
+                detail: 'O rascunho DMN foi alterado por outro usuário.',
+                instance: pathname,
+                code: 'KIE_DRAFT_CONCURRENCY_CONFLICT',
+              }),
+            });
+            return;
+          }
+
+          const inputMatches = Array.from(
+            dmnXml.matchAll(/<(?:[a-z0-9_-]+:)?inputData\b[^>]*\bname=["']([^"']+)["']/gi),
+            (m) => m[1]
+          );
+          const nsMatch = dmnXml.match(/\bnamespace=["']([^"']+)["']/i);
+          const modelNameMatch = dmnXml.match(
+            /<(?:[a-z0-9_-]+:)?definitions\b[^>]*\bname=["']([^"']+)["']/i
+          );
+          const now = new Date().toISOString();
+          const savedDraft: MockKieDmnDraftRecord = {
+            id: currentDraft?.id ?? `kie-draft-${Date.now()}`,
+            engineKey: key,
+            dmnXml,
+            modelSummary: {
+              modelNamespace: nsMatch?.[1] ?? existingEngine.modelNamespace,
+              modelName: modelNameMatch?.[1] ?? existingEngine.modelName,
+              decisionNames: Array.from(new Set(decisionMatches)).sort(),
+              inputDataNames: Array.from(new Set(inputMatches)).sort(),
+            },
+            xmlSizeBytes,
+            basedOnVersion: currentDraft?.basedOnVersion ?? null,
+            version: currentDraft ? currentDraft.version + 1 : 0,
+            updatedBy: 'e2e-portal-user',
+            createdAt: currentDraft?.createdAt ?? now,
+            updatedAt: now,
+          };
+          kieDraftStore.set(key, savedDraft);
+
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify(savedDraft),
+          });
+          return;
+        }
+      }
+
+      const key = decodeURIComponent(remainder);
       const existing = kieStore.get(key);
       if (!existing) {
         await route.fulfill({

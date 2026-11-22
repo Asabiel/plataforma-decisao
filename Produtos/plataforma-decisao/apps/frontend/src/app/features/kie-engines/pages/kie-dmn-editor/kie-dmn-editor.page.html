@@ -1,0 +1,152 @@
+<section aria-labelledby="kie-dmn-editor-title">
+  <div class="breadcrumb">
+    <a [routerLink]="['/kie-engines', engineKey()]">← Voltar para detalhes do motor DMN</a>
+  </div>
+
+  @if (store.loading()) {
+    <div class="state-box" aria-busy="true" aria-live="polite">
+      <p>Carregando motor e rascunho DMN...</p>
+    </div>
+  } @else if (store.engine(); as engine) {
+    <header class="page-header">
+      <div>
+        <div class="domain-banner">Editor DMN Isolado &amp; Lazy-Loaded (RN-014)</div>
+        <h1 id="kie-dmn-editor-title">Editor DMN — {{ engine.name }}</h1>
+        <p class="mono">{{ engine.engineKey }} · {{ engine.modelName }} ({{ engine.modelNamespace }})</p>
+      </div>
+
+      <div class="row-actions">
+        <label class="btn btn--secondary file-upload-btn">
+          Importar .dmn
+          <input
+            type="file"
+            accept=".dmn,.xml,text/xml,application/xml"
+            class="sr-only"
+            aria-label="Importar arquivo .dmn"
+            (change)="onFileSelected($event)"
+          />
+        </label>
+
+        @if (editorInitialized()) {
+          <button type="button" class="btn btn--secondary" (click)="onExportDmn()">Exportar .dmn</button>
+          <button
+            type="button"
+            class="btn btn--primary"
+            [disabled]="store.saving() || xmlContent().trim().length === 0"
+            (click)="onSaveDraft()"
+          >
+            {{ store.saving() ? 'Validando e salvando...' : 'Salvar rascunho' }}
+          </button>
+        }
+      </div>
+    </header>
+
+    <app-problem-detail-alert
+      [problem]="store.error()"
+      [dismissible]="true"
+      (dismissed)="store.clearError()"
+    />
+
+    @if (saveFeedback(); as feedback) {
+      <div class="status-banner" role="status" aria-live="polite">
+        {{ feedback }}
+      </div>
+    }
+
+    @if (!editorInitialized() && store.isEmpty()) {
+      <section class="state-box">
+        <h2>Nenhum rascunho DMN salvo</h2>
+        <p>
+          Inicie um modelo DMN 1.5 padrão com tabela FEEL pré-configurada ou importe um arquivo
+          <code>.dmn</code> existente (até 512 KB, proteção XXE).
+        </p>
+        <div class="empty-actions">
+          <button type="button" class="btn btn--primary" (click)="onStartStarterModel()">
+            Iniciar modelo DMN base
+          </button>
+        </div>
+      </section>
+    } @else if (editorInitialized()) {
+      @if (store.draft(); as savedDraft) {
+        <section class="card summary-strip" aria-label="Resumo do rascunho DMN">
+          <div>
+            <span class="summary-strip__label">Versão do rascunho</span>
+            <strong class="mono">v{{ savedDraft.version }}</strong>
+          </div>
+          <div>
+            <span class="summary-strip__label">Decisões ({{ savedDraft.modelSummary.decisionNames.length }})</span>
+            <span class="mono">{{ savedDraft.modelSummary.decisionNames.join(', ') }}</span>
+          </div>
+          <div>
+            <span class="summary-strip__label">Entradas ({{ savedDraft.modelSummary.inputDataNames.length }})</span>
+            <span class="mono">
+              {{ savedDraft.modelSummary.inputDataNames.length > 0 ? savedDraft.modelSummary.inputDataNames.join(', ') : '—' }}
+            </span>
+          </div>
+          <div>
+            <span class="summary-strip__label">Atualizado em</span>
+            <span>{{ savedDraft.updatedAt | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC' }} UTC</span>
+          </div>
+        </section>
+      }
+
+      <div class="editor-toolbar">
+        <div class="tabs" role="tablist" aria-label="Modo de edição DMN">
+          <button
+            type="button"
+            role="tab"
+            class="tab-btn"
+            [class.tab-btn--active]="activeTab() === 'visual'"
+            [attr.aria-selected]="activeTab() === 'visual'"
+            (click)="onSelectTab('visual')"
+          >
+            Editor Visual DMN
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="tab-btn"
+            [class.tab-btn--active]="activeTab() === 'xml'"
+            [attr.aria-selected]="activeTab() === 'xml'"
+            (click)="onSelectTab('xml')"
+          >
+            Código XML (.dmn)
+          </button>
+        </div>
+
+        <span
+          class="size-counter mono"
+          [class.size-counter--over]="currentBytes() > maxBytes"
+          aria-live="polite"
+        >
+          Tamanho: {{ currentKb() | number: '1.1-1' }} KB / 512.0 KB ({{ currentBytes() }} bytes)
+        </span>
+      </div>
+
+      <div [hidden]="activeTab() !== 'visual'">
+        <app-dmn-visual-editor-host
+          [initialXml]="xmlContent()"
+          (contentChanged)="onVisualContentChanged($event)"
+          (loadError)="onVisualEditorError($event)"
+        />
+      </div>
+
+      @if (activeTab() === 'xml') {
+        <div class="card">
+          <div class="form-field">
+            <label class="form-label" for="dmn-xml-editor">Conteúdo XML DMN (.dmn)</label>
+            <textarea
+              id="dmn-xml-editor"
+              rows="22"
+              class="form-textarea mono xml-textarea"
+              [ngModel]="xmlContent()"
+              (ngModelChange)="onXmlTextareaChange($event)"
+            ></textarea>
+          </div>
+        </div>
+      }
+    }
+  } @else {
+    <app-problem-detail-alert [problem]="store.error()" />
+  }
+</section>

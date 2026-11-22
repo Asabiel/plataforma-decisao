@@ -1,0 +1,20 @@
+<div class="visual-host">
+  @if (initializing()) {
+    <div class="state-box visual-host__loading" aria-busy="true" aria-live="polite">
+      <p>Carregando editor visual DMN (Apache KIE Standalone) sob demanda...</p>
+    </div>
+  }
+
+  @if (failedMessage(); as message) {
+    <div class="visual-host__error" role="alert">
+      <p>{{ message }}</p>
+    </div>
+  }
+
+  <div
+    #editorContainer
+    class="visual-host__canvas"
+    [class.visual-host__canvas--hidden]="failedMessage() !== null"
+    aria-label="Editor visual DMN Apache KIE"
+  ></div>
+</div>

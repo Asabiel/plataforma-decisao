@@ -38,7 +38,7 @@ tags: [epico, apache-kie, dmn, drd, feel, execution-plane, portal]
 | Ordem | História | Foco de Valor (Vertical Slice) | Status |
 | :---: | :--- | :--- | :---: |
 | 1 | [US-009](../../historias/concluidas/US-009-cadastro-motores-kie-dmn-area-portal.md) | Cadastro de motores Apache KIE/DMN, validação de arquitetura (`ADR-0003`) e área exclusiva no Portal | `concluida` |
-| 2 | `US-010` | Editor visual DMN (*lazy-loaded*) no Portal e gestão segura de rascunhos `.dmn` (`<= 512 KB`, anti-XXE) | `backlog` |
+| 2 | [US-010](../../historias/concluidas/US-010-editor-visual-dmn-rascunho-portal.md) | Editor visual DMN (*lazy-loaded*) no Portal e gestão segura de rascunhos `.dmn` (`<= 512 KB`, anti-XXE) | `concluida` |
 | 3 | `US-011` | Sandbox DMN *read-only* no Portal com execução de DRD, saídas intermediárias e diagnóstico FEEL | `backlog` |
 | 4 | `US-012` | Publicação imutável de snapshots `.dmn`, Embedded Outbox e distribuição Kafka dedicada | `backlog` |
 | 5 | `US-013` | Novo microsserviço `kie-engine-runtime` (`kie-dmn-core`, zero MongoDB, pré-compilação em *hot-reload*, avaliação REST síncrona) | `backlog` |

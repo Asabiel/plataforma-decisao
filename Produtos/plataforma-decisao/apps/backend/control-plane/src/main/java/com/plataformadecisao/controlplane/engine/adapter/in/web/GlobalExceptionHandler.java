@@ -6,7 +6,12 @@ import com.plataformadecisao.controlplane.engine.domain.exception.EngineConcurre
 import com.plataformadecisao.controlplane.engine.domain.exception.EngineNotFoundException;
 import com.plataformadecisao.controlplane.engine.domain.exception.IncompatibleContractChangeException;
 import com.plataformadecisao.controlplane.engine.domain.exception.InvalidEngineMetadataException;
+import com.plataformadecisao.controlplane.kiedmn.domain.exception.InvalidDmnModelException;
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.InvalidKieEngineMetadataException;
+import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieDmnDraftConcurrencyException;
+import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieDmnDraftNotFoundException;
+import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieDmnPayloadTooLargeException;
+import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieDmnSecurityViolationException;
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieEngineAlreadyExistsException;
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieEngineConcurrencyException;
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieEngineNotFoundException;
@@ -188,6 +193,51 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, "optimistic-lock-conflict", "Conflito de concorrência otimista",
             ex.getMessage(), ex.getCode(),
             List.of(new FieldViolationResponse("version", ex.getMessage())), request);
+    }
+
+    @ExceptionHandler(KieDmnDraftNotFoundException.class)
+    ResponseEntity<ProblemDetail> onKieDraftNotFound(KieDmnDraftNotFoundException ex, HttpServletRequest request) {
+        return build(HttpStatus.NOT_FOUND, "kie-draft-not-found", "Rascunho DMN não encontrado",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(KieDmnDraftConcurrencyException.class)
+    ResponseEntity<ProblemDetail> onKieDraftConcurrency(
+        KieDmnDraftConcurrencyException ex,
+        HttpServletRequest request
+    ) {
+        return build(HttpStatus.CONFLICT, "optimistic-lock-conflict", "Conflito de concorrência otimista",
+            ex.getMessage(), ex.getCode(),
+            List.of(new FieldViolationResponse("version", ex.getMessage())), request);
+    }
+
+    @ExceptionHandler(KieDmnPayloadTooLargeException.class)
+    ResponseEntity<ProblemDetail> onKiePayloadTooLarge(
+        KieDmnPayloadTooLargeException ex,
+        HttpServletRequest request
+    ) {
+        return build(HttpStatus.BAD_REQUEST, "dmn-payload-too-large", "Payload DMN acima do limite permitido",
+            ex.getMessage(), ex.getCode(),
+            List.of(new FieldViolationResponse("dmnXml", ex.getMessage())), request);
+    }
+
+    @ExceptionHandler(KieDmnSecurityViolationException.class)
+    ResponseEntity<ProblemDetail> onKieSecurityViolation(
+        KieDmnSecurityViolationException ex,
+        HttpServletRequest request
+    ) {
+        return build(HttpStatus.BAD_REQUEST, "dmn-security-violation", "Violação de segurança XML (anti-XXE)",
+            ex.getMessage(), ex.getCode(),
+            List.of(new FieldViolationResponse("dmnXml", ex.getMessage())), request);
+    }
+
+    @ExceptionHandler(InvalidDmnModelException.class)
+    ResponseEntity<ProblemDetail> onInvalidDmnModel(InvalidDmnModelException ex, HttpServletRequest request) {
+        List<FieldViolationResponse> errors = ex.getDiagnostics().stream()
+            .map(diag -> new FieldViolationResponse("dmnXml", diag))
+            .toList();
+        return build(HttpStatus.UNPROCESSABLE_CONTENT, BUSINESS_SLUG, "Modelo DMN inválido",
+            ex.getMessage(), ex.getCode(), errors, request);
     }
 
     @ExceptionHandler(RuleDraftNotFoundException.class)

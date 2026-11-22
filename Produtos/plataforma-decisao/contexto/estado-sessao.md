@@ -19,12 +19,12 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003,
 - Cofre de Contexto modular em `vault/`, roteador raiz [AGENTS.md](../../../AGENTS.md), habilidades em `.agents/skills/`, infraestrutura Docker em [docker-compose.yml](../../../infra/local/docker-compose.yml) e isolamento de projetos em [Produtos/README.md](../../../Produtos/README.md).
 
 ### Projeto Ativo: `plataforma-decisao` (`Produtos/plataforma-decisao/`)
-- **Contexto de Negócio:** [visao-produto.md](./visao-produto.md), [personas.md](./personas.md), [glossario-dominio.md](./glossario-dominio.md), [regras-negocio.md](./regras-negocio.md) (`RN-001` a `RN-013` `ativa`; `RN-014`..`RN-016` `proposta` para `EP-003`).
+- **Contexto de Negócio:** [visao-produto.md](./visao-produto.md), [personas.md](./personas.md), [glossario-dominio.md](./glossario-dominio.md), [regras-negocio.md](./regras-negocio.md) (`RN-001` a `RN-014` `ativa`; `RN-015`..`RN-016` `proposta` para `EP-003`).
 - **Épicos:** [EP-001](./epicos/EP-001-portal-parametrizacao-regras.md), [EP-002](./epicos/EP-002-runtime-isolado-sincrono-observabilidade.md) e [EP-003](./epicos/EP-003-motor-decisao-apache-kie-dmn.md).
 - **ADRs do Projeto:** [ADR-0001](./adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md) (Reactor Maven multi-módulo `decision-core`, `control-plane`, `engine-runtime`), [ADR-0002](./adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md) (`aceita` — modelo polimórfico de regras, Embedded Outbox, fan-out Kafka e topologia reativa) e [ADR-0003](./adrs/ADR-0003-motor-apache-kie-dmn.md) (`aceita` — Apache KIE DMN `kie-dmn-core:10.2.0` embarcado e segregação `RN-013`).
 - **Histórias:**
-  - `US-001` a `US-009`: **100% concluídas** em [historias/concluidas/](../historias/concluidas/) (`US-001`..`US-009`).
-  - `US-010` a `US-015` (`EP-003` — Apache KIE DMN): em `status: backlog` em [historias/backlog/](../historias/backlog/).
+  - `US-001` a `US-010`: **100% concluídas** em [historias/concluidas/](../historias/concluidas/) (`US-001`..`US-010`).
+  - `US-011` a `US-015` (`EP-003` — Apache KIE DMN): em `status: backlog` em [historias/backlog/](../historias/backlog/).
 
 ### Backend da `US-001` Concluído e Validado (`Produtos/plataforma-decisao/apps/backend/`)
 - **Reactor & Wrapper:** `pom.xml` pai (`spring-boot-starter-parent:4.2.0`, Java 25, `springdoc:3.2.1`, `pitest-maven:1.30.2`, `pitest-junit5-plugin:1.2.3`), `mvnw`, `mvnw.cmd`.
@@ -120,18 +120,19 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003,
 
 ## 2. Onde Paramos e Próximo Passo do Backlog
 
-- **`US-001` a `US-009` 100% Concluídas!** (`historias/concluidas/`). Todos os entregáveis dos épicos `EP-001` e `EP-002` estão finalizados (`a20498f` e `b03a85c` na branch `master`), e a **`US-009`** inaugurou o épico `EP-003` com **`ADR-0003`** validada em Spike + backend segregado `kiedmn/` (`org.kie:kie-dmn-core:10.2.0`) + área exclusiva **`Motores DMN (KIE)`** (`/kie-engines`) + **`RN-013` `ativa`** (`266/266` `mvnw verify`, PITest `control-plane` `86%` / `kiedmn` `87.5%`, Vitest `103/103`, Playwright `11/11`, Stryker `features/kie-engines/` `80.51%`).
+- **`US-001` a `US-010` 100% Concluídas!** (`historias/concluidas/`). Todos os entregáveis de `EP-001` e `EP-002` estão finalizados, e no **`EP-003`** já entregamos **`US-009`** e **`US-010`** (Editor Visual DMN `@kie-tools/dmn-editor-standalone@10.2.0` *lazy-loaded* via `/assets/dmn-editor/index.js`, rascunhos `.dmn` em `kie_drafts` com proteção anti-XXE + limite `512 KB`, compilação `kie-dmn-core`, **`RN-014` `ativa`**, **`281/281`** `mvnw verify`, PITest `control-plane` **`87%`**, Vitest **`49/49` / `122/122`**, Stryker **`82,39%`** nos 7 arquivos `US-010` e **`79,53%`** nos 2 arquivos alterados pós-E2E, bundle inicial **`295.05 kB`** e Playwright E2E **`12/12`** com iframe visual real).
 - **Épico em Andamento `EP-003` — Apache KIE DMN (`contexto/epicos/EP-003-motor-decisao-apache-kie-dmn.md`):**
-  - Regras `RN-013` (`ativa`), `RN-014`..`RN-016` (`proposta`) em [regras-negocio.md](./regras-negocio.md), ADR [ADR-0003](./adrs/ADR-0003-motor-apache-kie-dmn.md) e termos no [glossario-dominio.md](./glossario-dominio.md).
-  - **Concluída:** [US-009](../historias/concluidas/US-009-cadastro-motores-kie-dmn-area-portal.md) (Área exclusiva DMN no Portal e cadastro segregado `APACHE_KIE_DMN`).
-  - **Restante no Backlog (`US-010` a `US-015` em `historias/backlog/`):**
-    - `US-010`: Editor visual DMN (*lazy-loaded*) no Portal e rascunhos seguros (anti-XXE, limite `512 KB`)
+  - Regras `RN-013` e `RN-014` (`ativa`), `RN-015`..`RN-016` (`proposta`) em [regras-negocio.md](./regras-negocio.md), ADR [ADR-0003](./adrs/ADR-0003-motor-apache-kie-dmn.md) e termos no [glossario-dominio.md](./glossario-dominio.md).
+  - **Concluídas:**
+    - [US-009](../historias/concluidas/US-009-cadastro-motores-kie-dmn-area-portal.md) (Área exclusiva DMN no Portal e cadastro segregado `APACHE_KIE_DMN`)
+    - [US-010](../historias/concluidas/US-010-editor-visual-dmn-rascunho-portal.md) (Editor visual DMN *lazy-loaded* no Portal e rascunhos seguros `.dmn`)
+  - **Restante no Backlog (`US-011` a `US-015` em `historias/backlog/`):**
     - `US-011`: Sandbox DMN *read-only* no Portal (DRD e diagnósticos FEEL)
     - `US-012`: Publicação imutável de snapshots `.dmn`, Embedded Outbox e tópico Kafka dedicado
     - `US-013`: Novo microsserviço isolado `kie-engine-runtime` (`kie-dmn-core`, Zero MongoDB, pré-compilação em *hot-reload*, REST síncrono)
     - `US-014`: Heartbeat `APACHE_KIE_DMN` e painel de topologia DMN no Portal + Compose multi-instância
     - `US-015`: Coleção `.dmn` (`DRD` + `Scorecard COLLECT SUM`), Insomnia e suíte E2E comparativa com evidências
-- **Estado do Ambiente Local:** parado com segurança (`docker desktop stop` executado e zero tarefas em segundo plano). Volume MongoDB preservando os 3 motores `US-007` em `v1`.
+- **Estado do Ambiente Local:** parado com segurança (`docker desktop stop` executado e zero tarefas em segundo plano).
 
 ---
 
@@ -146,5 +147,5 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, us-001, us-002, us-003,
 
 ## 4. Próximo Passo Recomendado na Nova Sessão
 
-> **Refinar tecnicamente e implementar a `US-010` (Editor visual DMN *lazy-loaded* + rascunhos `.dmn` com proteção XXE e limite `512 KB`):**
-> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e `Produtos/plataforma-decisao/historias/backlog/US-010-editor-visual-dmn-rascunho-portal.md` para refinar tecnicamente e executar a US-010."*
+> **Refinar tecnicamente e implementar a `US-011` (Sandbox DMN *read-only* no Portal com execução de DRD, saídas intermediárias e diagnóstico FEEL):**
+> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e `Produtos/plataforma-decisao/historias/backlog/US-011-sandbox-dmn-simulacao-portal.md` para refinar tecnicamente e executar a US-011."*

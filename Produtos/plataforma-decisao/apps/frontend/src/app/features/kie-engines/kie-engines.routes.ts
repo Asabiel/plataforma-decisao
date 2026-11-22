@@ -21,4 +21,9 @@ export const KIE_ENGINES_ROUTES: Routes = [
     loadComponent: () =>
       import('./pages/kie-engine-form/kie-engine-form.page').then((m) => m.KieEngineFormPageComponent),
   },
+  {
+    path: ':engineKey/editor',
+    loadComponent: () =>
+      import('./pages/kie-dmn-editor/kie-dmn-editor.page').then((m) => m.KieDmnEditorPageComponent),
+  },
 ];

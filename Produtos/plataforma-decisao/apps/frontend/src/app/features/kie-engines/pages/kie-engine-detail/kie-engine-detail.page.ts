@@ -1,13 +1,14 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, inject, input, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ProblemDetailAlertComponent } from '../../../../shared/ui/problem-detail-alert/problem-detail-alert.component';
+import { KieDmnDraftStore } from '../../data/kie-dmn-draft.store';
 import { KieEnginesStore } from '../../data/kie-engines.store';
 
 @Component({
   selector: 'app-kie-engine-detail-page',
   standalone: true,
-  imports: [DatePipe, RouterLink, ProblemDetailAlertComponent],
+  imports: [DatePipe, DecimalPipe, RouterLink, ProblemDetailAlertComponent],
   templateUrl: './kie-engine-detail.page.html',
   styleUrl: './kie-engine-detail.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -15,13 +16,24 @@ import { KieEnginesStore } from '../../data/kie-engines.store';
 export class KieEngineDetailPageComponent {
   readonly engineKey = input<string>();
   protected readonly store = inject(KieEnginesStore);
+  protected readonly draftStore = inject(KieDmnDraftStore);
 
   constructor() {
     effect(() => {
       const key = this.engineKey();
       if (key) {
         untracked(() => {
+          this.draftStore.reset();
           void this.store.loadEngineByKey(key);
+        });
+      }
+    });
+
+    effect(() => {
+      const engine = this.store.selectedEngine();
+      if (engine) {
+        untracked(() => {
+          void this.draftStore.loadOptionalDraft(engine.engineKey);
         });
       }
     });

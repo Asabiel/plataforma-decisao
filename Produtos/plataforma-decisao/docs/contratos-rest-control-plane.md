@@ -86,9 +86,9 @@ sequenceDiagram
 
 ---
 
-## 2.3 Endpoints Segregados DMN / Apache KIE (`/api/v1/kie-engines` — `US-009`, `ADR-0003`)
+## 2.3 Endpoints Segregados DMN / Apache KIE (`/api/v1/kie-engines` — `US-009`, `US-010`, `ADR-0003`)
 
-Domínio segregado dedicado exclusivamente a motores `APACHE_KIE_DMN` (`RN-013`), persistido na coleção `kie_engines` (`idx_kie_engines_engine_key_unique`) sem mistura com `engines`.
+Domínio segregado dedicado exclusivamente a motores `APACHE_KIE_DMN` (`RN-013`), persistido nas coleções `kie_engines` (`idx_kie_engines_engine_key_unique`) e `kie_drafts` (`idx_kie_drafts_engine_key_unique`) sem mistura com `engines` ou `rule_drafts`.
 
 | Método | Rota | Status Sucesso | Descrição | Regras Relacionadas |
 | :--- | :--- | :--- | :--- | :--- |
@@ -96,6 +96,8 @@ Domínio segregado dedicado exclusivamente a motores `APACHE_KIE_DMN` (`RN-013`)
 | `GET` | `/api/v1/kie-engines` | `200 OK` (`PagedResponse<KieEngineSummaryResponse>`) | Lista motores DMN paginados (`page >= 0`, `size 1..100`, `sort=createdAt,desc\|name,asc\|engineKey,asc`, `search` por `engineKey`, `name`, `description` ou `modelName`). | `RN-013` |
 | `GET` | `/api/v1/kie-engines/{engineKey}` | `200 OK` (`KieEngineResponse`) | Retorna metadados completos do motor DMN (`404 KIE_ENGINE_NOT_FOUND` se ausente). | `RN-013` |
 | `PUT` | `/api/v1/kie-engines/{engineKey}` | `200 OK` (`KieEngineResponse`) | Atualiza `name`, `description`, `modelNamespace` e `modelName` preservando `engineKey` imutável e controle otimista (`version`). | `RN-013` |
+| `GET` | `/api/v1/kie-engines/{engineKey}/draft` | `200 OK` (`KieDmnDraftResponse`) | Retorna o rascunho `.dmn` ativo e metadados extraídos (`modelSummary`: `modelNamespace`, `modelName`, `decisionNames`, `inputDataNames`), tamanho UTF-8 e `version` (`404 KIE_DRAFT_NOT_FOUND` se ainda não salvo). | `RN-006`, `RN-013`, `RN-014` |
+| `PUT` | `/api/v1/kie-engines/{engineKey}/draft` | `200 OK` (`KieDmnDraftResponse`) | Cria (`version: null`) ou atualiza (`version >= 0`) rascunho `.dmn` validando limite de `524.288` bytes (`512 KB`), proteção anti-XXE (`<!DOCTYPE`/`<!ENTITY` bloqueados), compilação `kie-dmn-core` e ao menos `1` `<decision>` (`X-Actor-Id` opcional, default `"portal-analyst"`). | `RN-006`, `RN-013`, `RN-014` |
 
 - **Actuator Health (`kieDmn`):** `/actuator/health` reporta componente `kieDmn` (`UP`, `engineType: APACHE_KIE_DMN`, `kieVersion: 10.2.0`) via `KieDmnRuntimeProbeAdapter` embarcado (sem starters Kogito Spring Boot 3.x).
 
@@ -107,23 +109,28 @@ Todas as respostas de erro utilizam `Content-Type: application/problem+json` com
 
 | Status HTTP | `code` | Gatilho |
 | :--- | :--- | :--- |
-| `400 Bad Request` | `VALIDATION_ERROR` | Falha de Bean Validation, JSON malformado, `FieldType` inválido, `expectedDraftVersion < 0`, `versionNumber <= 0` ou paginação fora de `page >= 0`, `1 <= size <= 100`. |
+| `400 Bad Request` | `VALIDATION_ERROR` | Falha de Bean Validation, JSON malformado, `FieldType` inválido, `expectedDraftVersion < 0`, `versionNumber <= 0`, `dmnXml` vazio ou paginação fora de `page >= 0`, `1 <= size <= 100`. |
 | `400 Bad Request` | `INVALID_KIE_ENGINE_METADATA` | Metadados de motor DMN inválidos (`modelNamespace` fora de URI `http`/`https`/`urn`, espaços, comprimentos fora do limite ou `sort` inválido em `/kie-engines`). |
+| `400 Bad Request` | `DMN_PAYLOAD_TOO_LARGE` | Payload XML DMN em `/kie-engines/{engineKey}/draft` excede `524.288` bytes (`512 KB`) em UTF-8 (`RN-014`). |
+| `400 Bad Request` | `DMN_SECURITY_VIOLATION` | XML DMN contém declarações `<!DOCTYPE`, `<!ENTITY` ou falha nas diretivas anti-XXE do parser XML endurecido (`RN-014`). |
 | `404 Not Found` | `ENGINE_NOT_FOUND` | `engineKey` informado em `/engines/{engineKey}`, `/draft`, `/simulate`, `/publish` ou `/versions*` não existe. |
-| `404 Not Found` | `KIE_ENGINE_NOT_FOUND` | `engineKey` informado em `/kie-engines/{engineKey}` não existe na coleção `kie_engines`. |
+| `404 Not Found` | `KIE_ENGINE_NOT_FOUND` | `engineKey` informado em `/kie-engines/{engineKey}` (ou `/draft`) não existe na coleção `kie_engines`. |
 | `404 Not Found` | `DRAFT_NOT_FOUND` | O motor existe, mas ainda não possui rascunho de Tabela de Decisão salvo (`GET /draft`, `POST /publish` ou simulação em `DRAFT`). |
+| `404 Not Found` | `KIE_DRAFT_NOT_FOUND` | O motor DMN existe, mas ainda não possui rascunho `.dmn` salvo na coleção `kie_drafts`. |
 | `404 Not Found` | `SNAPSHOT_NOT_FOUND` | Motor sem versão publicada (`/versions/latest`, `/simulate` em `PUBLISHED`) ou `versionNumber` inexistente. |
 | `405 Method Not Allowed` | `METHOD_NOT_ALLOWED` | Tentativa de enviar `PUT`, `PATCH` ou `DELETE` para `/api/v1/engines/{engineKey}/versions/{versionNumber}` (`RN-006`). |
 | `409 Conflict` | `RN-001` | Tentativa de cadastrar `engineKey` já existente na coleção `engines` (`idx_engines_engine_key_unique`). |
 | `409 Conflict` | `KIE_ENGINE_ALREADY_EXISTS` | Tentativa de cadastrar `engineKey` já existente na coleção `kie_engines` (`idx_kie_engines_engine_key_unique`). |
 | `409 Conflict` | `OPTIMISTIC_LOCK_CONFLICT` | `version` no `PUT` ou `expectedDraftVersion` no `POST /publish` diverge da `@Version` atual no MongoDB. |
 | `409 Conflict` | `KIE_ENGINE_CONCURRENCY_CONFLICT` | `version` enviada no `PUT /api/v1/kie-engines/{engineKey}` diverge da `@Version` atual em `kie_engines`. |
+| `409 Conflict` | `KIE_DRAFT_CONCURRENCY_CONFLICT` | `version` enviada no `PUT /api/v1/kie-engines/{engineKey}/draft` diverge da `@Version` atual em `kie_drafts`. |
 | `409 Conflict` | `IDEMPOTENCY_CONFLICT` | Mesma `Idempotency-Key` reutilizada no `POST /publish` com `expectedDraftVersion` ou `releaseNotes` diferente. |
 | `409 Conflict` | `RN-011` | Alteração de contrato remove ou muda o `FieldType` de campo referenciado por rascunho (`DRAFT`) ativo (`DraftEngineContractCompatibilityAdapter`). |
 | `422 Unprocessable Entity` | `RN-001` | `engineKey` fora do padrão `kebab-case` (`^[a-z0-9]+(?:-[a-z0-9]+)*$`) ou tamanho fora de `3..64`. |
 | `422 Unprocessable Entity` | `RN-002` | Lista `inputFields` ou `outputFields` vazia (`< 1`) ou acima do limite (`> 50`). |
 | `422 Unprocessable Entity` | `RN-003` | Condição ou saída da Tabela de Decisão referencia campo inexistente no `EngineContract` atual do motor. |
 | `422 Unprocessable Entity` | `RN-006` | Tentativa de publicar rascunho sem ao menos `1` regra válida e habilitada (`enabled = true`). |
+| `422 Unprocessable Entity` | `INVALID_DMN_MODEL` | XML DMN malformado, ausência de elementos `<decision>` ou erro de compilação DMN/FEEL no `kie-dmn-core` (`RN-014`). |
 | `422 Unprocessable Entity` | `DUPLICATE_CONTRACT_FIELD` | Nomes de campos duplicados (*case-insensitive*) na mesma lista de entrada ou de saída. |
 | `422 Unprocessable Entity` | `INVALID_CONTRACT_FIELD` | Nome de campo fora do padrão `^[a-zA-Z][a-zA-Z0-9_]{0,63}$` ou descrição acima de `255` caracteres. |
 | `422 Unprocessable Entity` | `INVALID_OPERATOR_FOR_TYPE` | Operador incompatível com o `FieldType` do campo na condição (`RN-012`). |

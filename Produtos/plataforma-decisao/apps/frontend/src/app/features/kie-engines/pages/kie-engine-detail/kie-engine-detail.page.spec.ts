@@ -48,13 +48,39 @@ describe('KieEngineDetailPageComponent', () => {
     await Promise.resolve();
     await fixture.whenStable();
 
+    controller.expectOne('/api/v1/kie-engines/credito-dmn/draft').flush({
+      id: 'draft-1',
+      engineKey: 'credito-dmn',
+      dmnXml: '<definitions name="CreditoPF"><decision name="Elegibilidade"/></definitions>',
+      modelSummary: {
+        modelNamespace: 'https://plataforma-decisao.local/dmn/credito-dmn',
+        modelName: 'CreditoPF',
+        decisionNames: ['Elegibilidade'],
+        inputDataNames: ['score'],
+      },
+      xmlSizeBytes: 1024,
+      basedOnVersion: null,
+      version: 2,
+      updatedBy: 'ana',
+      createdAt: '2026-11-21T19:30:00Z',
+      updatedAt: '2026-11-21T19:35:00Z',
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    await fixture.whenStable();
+
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Avaliação de Crédito DMN');
     expect(el.textContent).toContain('APACHE_KIE_DMN');
     expect(el.textContent).toContain('CreditoPF');
     expect(el.textContent).toContain('https://plataforma-decisao.local/dmn/credito-dmn');
     expect(el.textContent).toContain('v1');
+    expect(el.textContent).toContain('Elegibilidade');
+    expect(el.textContent).toContain('score');
+    expect(el.textContent).toContain('1.0 KB (1024 bytes)');
+    expect(el.textContent).toContain('Abrir no Editor DMN');
     expect(el.querySelector('a[href="/kie-engines/credito-dmn/edit"]')).not.toBeNull();
+    expect(el.querySelector('a[href="/kie-engines/credito-dmn/editor"]')).not.toBeNull();
   });
 
   it('deve exibir estado sem versão publicada e tratar 404 com ProblemDetail', async () => {
@@ -96,6 +122,24 @@ describe('KieEngineDetailPageComponent', () => {
     await Promise.resolve();
     await Promise.resolve();
     await fixture.whenStable();
+
+    controller
+      .expectOne('/api/v1/kie-engines/novo-dmn/draft')
+      .flush(
+        {
+          title: 'Rascunho DMN não encontrado',
+          status: 404,
+          detail: 'Sem rascunho.',
+          code: 'KIE_DRAFT_NOT_FOUND',
+        },
+        { status: 404, statusText: 'Not Found' }
+      );
+    await Promise.resolve();
+    await Promise.resolve();
+    await fixture.whenStable();
+
     expect(el.textContent).toContain('Nenhuma versão publicada');
+    expect(el.textContent).toContain('Nenhum rascunho DMN salvo ainda');
+    expect(el.textContent).toContain('Criar modelo no Editor DMN');
   });
 });

@@ -52,6 +52,11 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "index.js",
+                "input": "node_modules/@kie-tools/dmn-editor-standalone/dist",
+                "output": "assets/dmn-editor"
               }
             ],
             "styles": ["src/styles.scss"]
