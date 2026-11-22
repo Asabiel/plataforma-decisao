@@ -1,0 +1,101 @@
+.result-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.result-panel__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+
+  h2 {
+    margin: 0 0 0.25rem;
+  }
+}
+
+.result-panel__meta {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.result-panel__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.badge--danger {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+  border: 1px solid var(--color-danger-border);
+}
+
+.result-output h3,
+.result-decisions h3,
+.result-messages h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.json-preview {
+  margin: 0;
+  padding: 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  overflow-x: auto;
+  font-size: 0.875rem;
+}
+
+.decision-name {
+  font-weight: 600;
+}
+
+.decision-id {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.decision-value {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.status-pill {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 1px solid var(--color-border);
+
+  &[data-status='SUCCEEDED'] {
+    background: var(--color-success-bg);
+    color: var(--color-success);
+    border-color: var(--color-success-border);
+  }
+
+  &[data-status='FAILED'] {
+    background: var(--color-danger-bg);
+    color: var(--color-danger-text);
+    border-color: var(--color-danger-border);
+  }
+}
+
+.node-messages,
+.feel-messages-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+}
+
+.feel-message[data-severity='ERROR'] {
+  color: var(--color-danger-text);
+}

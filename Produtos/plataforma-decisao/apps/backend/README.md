@@ -24,7 +24,7 @@ apps/backend/
 │       ├── sandbox/               # US-003: Simulação stateless/read-only no Sandbox (/api/v1/engines/{engineKey}/simulate)
 │       ├── publication/           # US-004: Publicação imutável (/publish, /versions*), Embedded Outbox (rule_snapshots), Idempotency-Key e Kafka 4.x
 │       ├── topology/              # US-006: Ingestão de heartbeats (runtime_instances), cálculo ONLINE/OFFLINE/DEFASADA (RN-010), DLT e API /api/v1/topology
-│       └── kiedmn/                # US-009/US-010: Domínio segregado Apache KIE DMN (/api/v1/kie-engines, kie_engines, /draft anti-XXE 512 KB em kie_drafts, KieDmnModelValidatorAdapter + KieDmnRuntimeProbeAdapter kie-dmn-core:10.2.0)
+│       └── kiedmn/                # US-009/US-010/US-011: Domínio segregado Apache KIE DMN (/api/v1/kie-engines, kie_engines, /draft anti-XXE 512 KB em kie_drafts, /simulate Sandbox read-only DRD/FEEL, KieDmnModelValidatorAdapter + KieDmnEvaluatorAdapter + KieDmnRuntimeProbeAdapter kie-dmn-core:10.2.0)
 └── engine-runtime/                # Execution Plane Isolado (:8081+) — Zero MongoDB, Arquitetura Hexagonal (US-005/US-006)
     ├── Dockerfile                 # Multi-stage JDK 25 -> JRE 25 + curl healthcheck
     └── src/main/java/com/plataformadecisao/runtime/
@@ -51,6 +51,7 @@ apps/backend/
 - `GET /api/v1/engines/{engineKey}/instances` — Lista instâncias observadas para o motor cadastrado (`404 ENGINE_NOT_FOUND` se inexistente)
 - `POST /api/v1/kie-engines`, `GET /api/v1/kie-engines`, `GET /api/v1/kie-engines/{engineKey}`, `PUT /api/v1/kie-engines/{engineKey}` — API segregada para gerenciamento de motores `APACHE_KIE_DMN` (`US-009`, `ADR-0003`, `RN-013`) na coleção `kie_engines`
 - `GET /api/v1/kie-engines/{engineKey}/draft`, `PUT /api/v1/kie-engines/{engineKey}/draft` — Consulta e salva rascunhos `.dmn` em `kie_drafts` (`US-010`, `RN-014`) com teto de `524.288` bytes (`512 KB`), defesa anti-XXE (`DMN_SECURITY_VIOLATION`), compilação `kie-dmn-core` e extração de `modelSummary` (`decisionNames`, `inputDataNames`)
+- `POST /api/v1/kie-engines/{engineKey}/simulate` — Sandbox DMN *stateless* e *read-only* (`US-011`, `RN-006`, `RN-013`, `RN-014`): compila e executa o DRD via `KieDmnEvaluatorAdapter` (`kie-dmn-core`), suporta `target: DRAFT | PUBLISHED` (com `NoOpKiePublishedSnapshotReaderAdapter` -> `404 KIE_SNAPSHOT_NOT_FOUND` até a `US-012`), seleção opcional por `decisionNames`, diagnóstico de mensagens FEEL e normalização numérica/temporal para Jackson 3
 - **OpenAPI / Swagger UI (perfil `local`):** `/v3/api-docs` e `/swagger-ui.html`
 - **Actuator Health & Métricas:** `/actuator/health` (incluindo indicador `kieDmn` validando `org.kie:kie-dmn-core:10.2.0`) e métricas Micrometer (`plataforma_decisao_publications_total`, `plataforma_decisao_outbox_pending`, `plataforma_decisao_instances_online`, `plataforma_decisao_instances_offline`, `plataforma_decisao_instances_out_of_sync`)
 - **Erros:** `ProblemDetail` (RFC 9457, `application/problem+json`) com `code`, `correlationId`, `timestamp` e `errors`.
@@ -87,11 +88,11 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 ---
 
-## Qualidade Validada (`US-001` a `US-010`)
+## Qualidade Validada (`US-001` a `US-011`)
 
-- **Reactor Completo (`.\mvnw.cmd verify` na `US-010`):** **`281/281`** testes passando (`47` em `decision-core` + `176` unitários/`@WebMvcTest` em `control-plane` + `17` Testcontainers ITs em `control-plane` + `40` unitários/`@WebMvcTest` em `engine-runtime` + `1` `EngineRuntimeIT`), `0` falhas, `0` skips — incluindo `KieDmnDraftControlPlaneIT` (`kie_drafts`, persistência/versão otimista e segregação `RN-013`/`RN-014`), `KieDmnModelValidatorAdapterTest` (bloqueio XXE, limite `512 KB`, modelo sem decisão), `KieEngineControlPlaneIT` e zero regressão nos fluxos anteriores.
+- **Reactor Completo (`.\mvnw.cmd verify` na `US-011`):** **`290/290`** testes passando (`47` em `decision-core` + `184` unitários/`@WebMvcTest` em `control-plane` + `18` Testcontainers ITs em `control-plane` + `40` unitários/`@WebMvcTest` em `engine-runtime` + `1` `EngineRuntimeIT`), `0` falhas, `0` erros, `0` skips — incluindo `KieDmnSandboxControlPlaneIT` (simulação DRD + `COLLECT SUM`, seleção parcial por `decisionNames`, `404 KIE_SNAPSHOT_NOT_FOUND` e segregação `RN-013`), `KieDmnEvaluatorAdapterTest`, `KieDmnDraftControlPlaneIT`, `KieEngineControlPlaneIT` e zero regressão nos fluxos anteriores.
 - **Testes de Mutação PITest:**
-  - `control-plane` (`US-010` — após inclusão de `kiedmn` rascunhos DMN): **87%** *mutation score* (`389/446` mutantes mortos, Line Coverage `998/1007 = 99%`).
-  - `decision-core` (baseline `US-006`, módulo inalterado nas `US-009` e `US-010`): **83%** *mutation score* (`228/276`, Line Coverage `648/681 = 95%`).
-  - `engine-runtime` (baseline `US-006`, módulo inalterado nas `US-009` e `US-010`): **90%** *mutation score* (`57/63`, Line Coverage `202/202 = 100%`).
+  - `control-plane` (`US-011` — após inclusão do Sandbox DMN em `kiedmn/`): **86%** *mutation score* (`406/470` mutantes mortos, Line Coverage `1072/1082 = 99%`, *test strength* `87%`).
+  - `decision-core` (baseline `US-006`, módulo inalterado nas `US-009`..`US-011`): **83%** *mutation score* (`228/276`, Line Coverage `648/681 = 95%`).
+  - `engine-runtime` (baseline `US-006`, módulo inalterado nas `US-009`..`US-011`): **90%** *mutation score* (`57/63`, Line Coverage `202/202 = 100%`).
 - **Pureza Hexagonal & Isolamento:** `0` imports proibidos (`org.springframework`, `org.kie`, `org.drools`, `tools.jackson`, `com.fasterxml.jackson`, `org.bson`, `jakarta.validation`, `javax.xml`, `org.xml`) em `decision-core` e nos pacotes `{domain,application}` de `control-plane` (incluindo `kiedmn/`) e `engine-runtime`; `0` dependências MongoDB em `engine-runtime`.

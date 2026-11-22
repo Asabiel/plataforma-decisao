@@ -1,0 +1,98 @@
+@let res = result();
+<section class="card result-panel" aria-labelledby="kie-sandbox-result-heading">
+  <header class="result-panel__header">
+    <div>
+      <h2 id="kie-sandbox-result-heading">Resultado da Simulação DMN</h2>
+      <p class="result-panel__meta">
+        Alvo: <strong class="mono">{{ res.target }}</strong>
+        @if (res.ruleVersion !== null) {
+          — Versão: <span class="mono">v{{ res.ruleVersion }}</span>
+        }
+        — Modelo: <span class="mono">{{ res.modelName }}</span>
+        — Tempo: <span class="mono">{{ res.evaluationTimeMs }} ms</span>
+      </p>
+    </div>
+
+    <div class="result-panel__badges">
+      <span
+        class="badge"
+        [class.badge--danger]="res.hasErrors"
+        [class.badge--success]="!res.hasErrors"
+      >
+        {{ res.hasErrors ? 'Com alertas/erros FEEL' : 'Avaliação sem erros' }}
+      </span>
+    </div>
+  </header>
+
+  <div class="result-output">
+    <h3>Saídas consolidadas (outputs)</h3>
+    <pre class="json-preview mono">{{ formattedOutputs() }}</pre>
+  </div>
+
+  <div class="result-decisions">
+    <h3>Decisões do DRD ({{ res.decisions.length }})</h3>
+    @if (res.decisions.length === 0) {
+      <p class="form-hint">Nenhuma decisão retornada na avaliação.</p>
+    } @else {
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Decisão</th>
+              <th scope="col">Status</th>
+              <th scope="col">Resultado</th>
+              <th scope="col">Observações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (decision of res.decisions; track decision.decisionId || decision.decisionName) {
+              <tr>
+                <td>
+                  <div class="mono decision-name">{{ decision.decisionName }}</div>
+                  @if (decision.decisionId) {
+                    <div class="decision-id mono">{{ decision.decisionId }}</div>
+                  }
+                </td>
+                <td>
+                  <span class="mono status-pill" [attr.data-status]="decision.status">
+                    {{ decision.status }}
+                  </span>
+                </td>
+                <td class="mono decision-value">{{ formatDecisionValue(decision.result) }}</td>
+                <td>
+                  @if (decision.messages.length === 0) {
+                    <span class="form-hint">—</span>
+                  } @else {
+                    <ul class="node-messages">
+                      @for (msg of decision.messages; track $index) {
+                        <li>{{ msg }}</li>
+                      }
+                    </ul>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  @if (res.messages.length > 0) {
+    <div class="result-messages" role="region" aria-label="Mensagens e diagnósticos FEEL">
+      <h3>Mensagens e diagnósticos FEEL/KIE ({{ res.messages.length }})</h3>
+      <ul class="feel-messages-list">
+        @for (msg of res.messages; track $index) {
+          <li class="feel-message" [attr.data-severity]="msg.severity">
+            <strong class="mono">[{{ msg.severity }}]</strong>
+            <span class="mono">{{ msg.messageType }}</span>
+            @if (msg.sourceId) {
+              <span class="mono">({{ msg.sourceId }})</span>
+            }
+            — {{ msg.text }}
+          </li>
+        }
+      </ul>
+    </div>
+  }
+</section>

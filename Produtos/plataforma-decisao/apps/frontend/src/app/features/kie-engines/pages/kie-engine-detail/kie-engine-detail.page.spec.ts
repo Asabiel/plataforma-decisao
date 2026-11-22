@@ -81,6 +81,7 @@ describe('KieEngineDetailPageComponent', () => {
     expect(el.textContent).toContain('Abrir no Editor DMN');
     expect(el.querySelector('a[href="/kie-engines/credito-dmn/edit"]')).not.toBeNull();
     expect(el.querySelector('a[href="/kie-engines/credito-dmn/editor"]')).not.toBeNull();
+    expect(el.querySelector('a[href="/kie-engines/credito-dmn/sandbox"]')).not.toBeNull();
   });
 
   it('deve exibir estado sem versão publicada e tratar 404 com ProblemDetail', async () => {

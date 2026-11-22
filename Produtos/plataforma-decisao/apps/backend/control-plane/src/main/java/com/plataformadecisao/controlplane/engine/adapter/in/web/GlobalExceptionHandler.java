@@ -11,6 +11,7 @@ import com.plataformadecisao.controlplane.kiedmn.domain.exception.InvalidKieEngi
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieDmnDraftConcurrencyException;
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieDmnDraftNotFoundException;
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieDmnPayloadTooLargeException;
+import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieDmnPublishedSnapshotNotFoundException;
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieDmnSecurityViolationException;
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieEngineAlreadyExistsException;
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieEngineConcurrencyException;
@@ -198,6 +199,15 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(KieDmnDraftNotFoundException.class)
     ResponseEntity<ProblemDetail> onKieDraftNotFound(KieDmnDraftNotFoundException ex, HttpServletRequest request) {
         return build(HttpStatus.NOT_FOUND, "kie-draft-not-found", "Rascunho DMN não encontrado",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(KieDmnPublishedSnapshotNotFoundException.class)
+    ResponseEntity<ProblemDetail> onKieSnapshotNotFound(
+        KieDmnPublishedSnapshotNotFoundException ex,
+        HttpServletRequest request
+    ) {
+        return build(HttpStatus.NOT_FOUND, "kie-snapshot-not-found", "Snapshot DMN publicado não encontrado",
             ex.getMessage(), ex.getCode(), List.of(), request);
     }
 

@@ -23,6 +23,9 @@
         <a class="btn btn--secondary" [routerLink]="['/kie-engines', engine.engineKey, 'editor']">
           Editor DMN (Rascunho)
         </a>
+        <a class="btn btn--secondary" [routerLink]="['/kie-engines', engine.engineKey, 'sandbox']">
+          Sandbox DMN
+        </a>
         <a class="btn btn--primary" [routerLink]="['/kie-engines', engine.engineKey, 'edit']">
           Editar metadados
         </a>
@@ -110,9 +113,10 @@
     <section class="card roadmap-card" aria-labelledby="kie-roadmap-heading">
       <h2 id="kie-roadmap-heading">Capacidades DMN do Épico EP-003</h2>
       <p>
-        Este motor pertence exclusivamente à área Apache KIE DMN (<code>RN-013</code>). Os fluxos de Sandbox
-        DRD/FEEL (<code>US-011</code>), publicação imutável (<code>US-012</code>) e execução em
-        <code>kie-engine-runtime</code> (<code>US-013</code>) serão habilitados nas próximas entregas do épico.
+        Este motor pertence exclusivamente à área Apache KIE DMN (<code>RN-013</code>), com Editor
+        DMN (<code>US-010</code>) e Sandbox DRD/FEEL (<code>US-011</code>) ativos. Os fluxos de
+        publicação imutável (<code>US-012</code>) e execução em <code>kie-engine-runtime</code>
+        (<code>US-013</code>) serão habilitados nas próximas entregas do épico.
       </p>
     </section>
   }

@@ -3,10 +3,13 @@ package com.plataformadecisao.controlplane.kiedmn.config;
 import com.plataformadecisao.controlplane.kiedmn.adapter.out.persistence.KieDmnDraftPersistenceMapper;
 import com.plataformadecisao.controlplane.kiedmn.adapter.out.persistence.KieEnginePersistenceMapper;
 import com.plataformadecisao.controlplane.kiedmn.application.service.KieDmnDraftManagementService;
+import com.plataformadecisao.controlplane.kiedmn.application.service.KieDmnSandboxSimulationService;
 import com.plataformadecisao.controlplane.kiedmn.application.service.KieEngineManagementService;
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.DmnModelValidatorPort;
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieDmnDraftRepositoryPort;
+import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieDmnEvaluatorPort;
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieEngineRepositoryPort;
+import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KiePublishedSnapshotReaderPort;
 import java.time.Clock;
 import java.util.UUID;
 import org.springframework.context.annotation.Bean;
@@ -53,6 +56,21 @@ public class KieEngineBeanConfig {
             modelValidatorPort,
             systemClock,
             () -> UUID.randomUUID().toString()
+        );
+    }
+
+    @Bean
+    KieDmnSandboxSimulationService kieDmnSandboxSimulationService(
+        KieEngineRepositoryPort engineRepositoryPort,
+        KieDmnDraftRepositoryPort draftRepositoryPort,
+        KiePublishedSnapshotReaderPort snapshotReaderPort,
+        KieDmnEvaluatorPort evaluatorPort
+    ) {
+        return new KieDmnSandboxSimulationService(
+            engineRepositoryPort,
+            draftRepositoryPort,
+            snapshotReaderPort,
+            evaluatorPort
         );
     }
 }

@@ -1273,6 +1273,138 @@ export async function installEnginesApiMock(
         }
       }
 
+      if (remainder.endsWith('/simulate') && method === 'POST') {
+        const key = decodeURIComponent(remainder.slice(0, -'/simulate'.length));
+        const existingEngine = kieStore.get(key);
+        if (!existingEngine) {
+          await route.fulfill({
+            status: 404,
+            contentType: 'application/problem+json',
+            body: JSON.stringify({
+              type: 'https://api.plataforma-decisao.local/errors/kie-engine-not-found',
+              title: 'Motor DMN (KIE) não encontrado',
+              status: 404,
+              detail: `Motor DMN (KIE) '${key}' não encontrado.`,
+              instance: pathname,
+              code: 'KIE_ENGINE_NOT_FOUND',
+            }),
+          });
+          return;
+        }
+
+        const body = request.postDataJSON() as {
+          target?: 'DRAFT' | 'PUBLISHED';
+          versionNumber?: number | null;
+          input?: Record<string, unknown>;
+          decisionNames?: string[];
+        };
+        const target = body?.target ?? 'DRAFT';
+
+        if (target === 'PUBLISHED') {
+          if (body.versionNumber !== null && body.versionNumber !== undefined && body.versionNumber <= 0) {
+            await route.fulfill({
+              status: 400,
+              contentType: 'application/problem+json',
+              body: JSON.stringify({
+                type: 'https://api.plataforma-decisao.local/errors/validation-error',
+                title: 'Requisição inválida',
+                status: 400,
+                detail: 'versionNumber deve ser maior que zero quando informado.',
+                instance: pathname,
+                code: 'INVALID_KIE_ENGINE_METADATA',
+                errors: [{ field: 'versionNumber', message: 'versionNumber deve ser maior que zero.' }],
+              }),
+            });
+            return;
+          }
+
+          await route.fulfill({
+            status: 404,
+            contentType: 'application/problem+json',
+            body: JSON.stringify({
+              type: 'https://api.plataforma-decisao.local/errors/kie-snapshot-not-found',
+              title: 'Snapshot DMN publicado não encontrado',
+              status: 404,
+              detail:
+                body.versionNumber != null
+                  ? `A versão publicada ${body.versionNumber} não foi encontrada para o motor DMN '${key}'.`
+                  : `O motor DMN '${key}' ainda não possui versão publicada.`,
+              instance: pathname,
+              code: 'KIE_SNAPSHOT_NOT_FOUND',
+            }),
+          });
+          return;
+        }
+
+        const currentDraft = kieDraftStore.get(key);
+        if (!currentDraft) {
+          await route.fulfill({
+            status: 404,
+            contentType: 'application/problem+json',
+            body: JSON.stringify({
+              type: 'https://api.plataforma-decisao.local/errors/kie-draft-not-found',
+              title: 'Rascunho DMN não encontrado',
+              status: 404,
+              detail: `Nenhum rascunho DMN encontrado para o motor '${key}'.`,
+              instance: pathname,
+              code: 'KIE_DRAFT_NOT_FOUND',
+            }),
+          });
+          return;
+        }
+
+        const score = typeof body?.input?.['score'] === 'number' ? body.input['score'] : 0;
+        const modelDecisions = currentDraft.modelSummary.decisionNames;
+        const allDecisions = modelDecisions.map((name, idx) => {
+          const resultValue =
+            name === 'FaixaRisco' ? (score >= 700 ? 750 : 150) : score >= 700 ? 'APROVADO' : 'REPROVADO';
+          return {
+            decisionId: `_dec_${idx + 1}`,
+            decisionName: name,
+            status: 'SUCCEEDED',
+            result: resultValue,
+            messages: [] as string[],
+          };
+        });
+
+        const requested = Array.isArray(body?.decisionNames) ? body.decisionNames.filter(Boolean) : [];
+        const unknownRequested = requested.filter((name) => !modelDecisions.includes(name));
+        const selectedDecisions =
+          requested.length > 0
+            ? allDecisions.filter((d) => requested.includes(d.decisionName))
+            : allDecisions;
+
+        const outputs: Record<string, unknown> = {};
+        for (const dec of selectedDecisions) {
+          outputs[dec.decisionName] = dec.result;
+        }
+
+        const messages = unknownRequested.map((name) => ({
+          severity: 'ERROR',
+          messageType: 'DECISION_NOT_FOUND',
+          sourceId: null,
+          text: `Decisão '${name}' não encontrada no modelo DMN.`,
+        }));
+
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            engineKey: key,
+            target: 'DRAFT',
+            ruleVersion: null,
+            modelNamespace: currentDraft.modelSummary.modelNamespace,
+            modelName: currentDraft.modelSummary.modelName,
+            hasErrors: unknownRequested.length > 0,
+            evaluationTimeMs: 1.42,
+            outputs,
+            decisions: selectedDecisions,
+            messages,
+          }),
+        });
+        return;
+      }
+
       const key = decodeURIComponent(remainder);
       const existing = kieStore.get(key);
       if (!existing) {

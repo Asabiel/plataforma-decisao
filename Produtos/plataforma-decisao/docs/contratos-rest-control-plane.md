@@ -86,7 +86,7 @@ sequenceDiagram
 
 ---
 
-## 2.3 Endpoints Segregados DMN / Apache KIE (`/api/v1/kie-engines` — `US-009`, `US-010`, `ADR-0003`)
+## 2.3 Endpoints Segregados DMN / Apache KIE (`/api/v1/kie-engines` — `US-009`, `US-010`, `US-011`, `ADR-0003`)
 
 Domínio segregado dedicado exclusivamente a motores `APACHE_KIE_DMN` (`RN-013`), persistido nas coleções `kie_engines` (`idx_kie_engines_engine_key_unique`) e `kie_drafts` (`idx_kie_drafts_engine_key_unique`) sem mistura com `engines` ou `rule_drafts`.
 
@@ -98,6 +98,7 @@ Domínio segregado dedicado exclusivamente a motores `APACHE_KIE_DMN` (`RN-013`)
 | `PUT` | `/api/v1/kie-engines/{engineKey}` | `200 OK` (`KieEngineResponse`) | Atualiza `name`, `description`, `modelNamespace` e `modelName` preservando `engineKey` imutável e controle otimista (`version`). | `RN-013` |
 | `GET` | `/api/v1/kie-engines/{engineKey}/draft` | `200 OK` (`KieDmnDraftResponse`) | Retorna o rascunho `.dmn` ativo e metadados extraídos (`modelSummary`: `modelNamespace`, `modelName`, `decisionNames`, `inputDataNames`), tamanho UTF-8 e `version` (`404 KIE_DRAFT_NOT_FOUND` se ainda não salvo). | `RN-006`, `RN-013`, `RN-014` |
 | `PUT` | `/api/v1/kie-engines/{engineKey}/draft` | `200 OK` (`KieDmnDraftResponse`) | Cria (`version: null`) ou atualiza (`version >= 0`) rascunho `.dmn` validando limite de `524.288` bytes (`512 KB`), proteção anti-XXE (`<!DOCTYPE`/`<!ENTITY` bloqueados), compilação `kie-dmn-core` e ao menos `1` `<decision>` (`X-Actor-Id` opcional, default `"portal-analyst"`). | `RN-006`, `RN-013`, `RN-014` |
+| `POST` | `/api/v1/kie-engines/{engineKey}/simulate` | `200 OK` (`SimulateKieDmnResponse`) | Executa simulação *stateless* e *read-only* no Sandbox DMN via `kie-dmn-core:10.2.0` (`target: DRAFT \| PUBLISHED`, `versionNumber > 0` opcional, `input` obrigatório em mapa JSON, `decisionNames` opcional). Retorna `outputs`, decisões DRD `decisions[]`, diagnósticos FEEL `messages[]`, `hasErrors` e `evaluationTimeMs` (em `US-011`, `NoOpKiePublishedSnapshotReaderAdapter` responde `404 KIE_SNAPSHOT_NOT_FOUND` para `PUBLISHED` até a `US-012`). | `RN-006`, `RN-013`, `RN-014` |
 
 - **Actuator Health (`kieDmn`):** `/actuator/health` reporta componente `kieDmn` (`UP`, `engineType: APACHE_KIE_DMN`, `kieVersion: 10.2.0`) via `KieDmnRuntimeProbeAdapter` embarcado (sem starters Kogito Spring Boot 3.x).
 
@@ -114,9 +115,10 @@ Todas as respostas de erro utilizam `Content-Type: application/problem+json` com
 | `400 Bad Request` | `DMN_PAYLOAD_TOO_LARGE` | Payload XML DMN em `/kie-engines/{engineKey}/draft` excede `524.288` bytes (`512 KB`) em UTF-8 (`RN-014`). |
 | `400 Bad Request` | `DMN_SECURITY_VIOLATION` | XML DMN contém declarações `<!DOCTYPE`, `<!ENTITY` ou falha nas diretivas anti-XXE do parser XML endurecido (`RN-014`). |
 | `404 Not Found` | `ENGINE_NOT_FOUND` | `engineKey` informado em `/engines/{engineKey}`, `/draft`, `/simulate`, `/publish` ou `/versions*` não existe. |
-| `404 Not Found` | `KIE_ENGINE_NOT_FOUND` | `engineKey` informado em `/kie-engines/{engineKey}` (ou `/draft`) não existe na coleção `kie_engines`. |
+| `404 Not Found` | `KIE_ENGINE_NOT_FOUND` | `engineKey` informado em `/kie-engines/{engineKey}`, `/draft` ou `/simulate` não existe na coleção `kie_engines`. |
 | `404 Not Found` | `DRAFT_NOT_FOUND` | O motor existe, mas ainda não possui rascunho de Tabela de Decisão salvo (`GET /draft`, `POST /publish` ou simulação em `DRAFT`). |
-| `404 Not Found` | `KIE_DRAFT_NOT_FOUND` | O motor DMN existe, mas ainda não possui rascunho `.dmn` salvo na coleção `kie_drafts`. |
+| `404 Not Found` | `KIE_DRAFT_NOT_FOUND` | O motor DMN existe, mas ainda não possui rascunho `.dmn` salvo na coleção `kie_drafts` (`GET /draft` ou `POST /simulate` em `DRAFT`). |
+| `404 Not Found` | `KIE_SNAPSHOT_NOT_FOUND` | Motor DMN sem versão publicada ou `versionNumber` inexistente na simulação com `target = PUBLISHED` (`US-011` / `US-012`). |
 | `404 Not Found` | `SNAPSHOT_NOT_FOUND` | Motor sem versão publicada (`/versions/latest`, `/simulate` em `PUBLISHED`) ou `versionNumber` inexistente. |
 | `405 Method Not Allowed` | `METHOD_NOT_ALLOWED` | Tentativa de enviar `PUT`, `PATCH` ou `DELETE` para `/api/v1/engines/{engineKey}/versions/{versionNumber}` (`RN-006`). |
 | `409 Conflict` | `RN-001` | Tentativa de cadastrar `engineKey` já existente na coleção `engines` (`idx_engines_engine_key_unique`). |

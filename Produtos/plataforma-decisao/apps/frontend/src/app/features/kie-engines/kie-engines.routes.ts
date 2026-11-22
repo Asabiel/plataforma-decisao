@@ -26,4 +26,9 @@ export const KIE_ENGINES_ROUTES: Routes = [
     loadComponent: () =>
       import('./pages/kie-dmn-editor/kie-dmn-editor.page').then((m) => m.KieDmnEditorPageComponent),
   },
+  {
+    path: ':engineKey/sandbox',
+    loadComponent: () =>
+      import('./pages/kie-dmn-sandbox/kie-dmn-sandbox.page').then((m) => m.KieDmnSandboxPageComponent),
+  },
 ];

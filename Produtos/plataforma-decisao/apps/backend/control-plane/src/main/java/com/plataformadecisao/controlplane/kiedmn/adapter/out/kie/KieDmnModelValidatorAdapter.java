@@ -43,10 +43,17 @@ public class KieDmnModelValidatorAdapter implements DmnModelValidatorPort {
 
     @Override
     public KieDmnModelSummary validateAndExtractSummary(String dmnXml) {
+        DMNModel model = compileValidatedModel(dmnXml).model();
+        return extractSummary(model);
+    }
+
+    CompiledKieDmn compileValidatedModel(String dmnXml) {
         KieDmnDraft.calculateUtf8SizeBytes(dmnXml);
         enforceXmlSecurity(dmnXml);
-        DMNModel model = compileDmnModel(dmnXml);
-        return extractSummary(model);
+        return compileDmnModel(dmnXml);
+    }
+
+    record CompiledKieDmn(DMNRuntime runtime, DMNModel model) {
     }
 
     private void enforceXmlSecurity(String dmnXml) {
@@ -92,7 +99,7 @@ public class KieDmnModelValidatorAdapter implements DmnModelValidatorPort {
         }
     }
 
-    private DMNModel compileDmnModel(String dmnXml) {
+    private CompiledKieDmn compileDmnModel(String dmnXml) {
         try {
             Resource resource = ResourceFactory.newByteArrayResource(dmnXml.getBytes(StandardCharsets.UTF_8))
                 .setSourcePath("draft/model.dmn")
@@ -144,7 +151,7 @@ public class KieDmnModelValidatorAdapter implements DmnModelValidatorPort {
                     List.of("Atributos namespace e name em <definitions> são obrigatórios.")
                 );
             }
-            return model;
+            return new CompiledKieDmn(runtime, model);
         } catch (InvalidDmnModelException ex) {
             throw ex;
         } catch (RuntimeException ex) {

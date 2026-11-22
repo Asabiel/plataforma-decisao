@@ -1,0 +1,214 @@
+<section aria-labelledby="kie-sandbox-page-title">
+  <div class="breadcrumb">
+    <a [routerLink]="['/kie-engines', engineKey()]">← Voltar para detalhes do motor DMN</a>
+    <span aria-hidden="true">·</span>
+    <a [routerLink]="['/kie-engines', engineKey(), 'editor']">Editor DMN (Rascunho)</a>
+  </div>
+
+  <header class="page-header">
+    <div>
+      <div class="domain-banner">Sandbox DMN / Apache KIE (RN-013)</div>
+      <h1 id="kie-sandbox-page-title">Sandbox DMN</h1>
+      @if (store.engine(); as engine) {
+        <p>
+          Motor: <strong>{{ engine.name }}</strong>
+          (<span class="mono">{{ engine.engineKey }}</span>) — Modelo:
+          <span class="mono">{{ engine.modelName }}</span>
+        </p>
+      }
+    </div>
+  </header>
+
+  <aside class="sandbox-notice card" role="note">
+    <strong>Ambiente Sandbox DMN (somente leitura):</strong>
+    esta simulação executa em memória usando <code>kie-dmn-core</code> sem alterar rascunhos salvos,
+    sem publicar versões e sem emitir eventos Kafka.
+  </aside>
+
+  <app-problem-detail-alert
+    [problem]="store.error()"
+    [dismissible]="true"
+    (dismissed)="store.clearError()"
+  />
+
+  <div class="sr-only-status" role="status" aria-live="polite">
+    {{ liveAnnouncement() }}
+  </div>
+
+  @if (store.loading()) {
+    <div class="state-box" aria-busy="true" aria-live="polite">
+      <p>Carregando metadados e rascunho DMN para simulação...</p>
+    </div>
+  } @else if (store.engine()) {
+    @if (!store.hasDraft() && store.target() === 'DRAFT') {
+      <aside class="empty-draft-banner card">
+        <p>
+          Este motor ainda não possui rascunho <code>.dmn</code> salvo. Crie ou importe um modelo no
+          <a [routerLink]="['/kie-engines', engineKey(), 'editor']">Editor DMN</a> antes de simular em
+          <code>DRAFT</code>.
+        </p>
+      </aside>
+    }
+
+    <form class="sandbox-form" (submit)="$event.preventDefault(); onSimulate()" novalidate>
+      <section class="card target-card" aria-labelledby="kie-sandbox-target-heading">
+        <h2 id="kie-sandbox-target-heading">Alvo da Simulação</h2>
+        <div class="target-grid">
+          <div class="form-field">
+            <label class="form-label" for="kie-sandbox-target-select">Origem do modelo DMN *</label>
+            <select
+              id="kie-sandbox-target-select"
+              class="form-select mono"
+              [value]="store.target()"
+              (change)="onTargetChange($any($event.target).value)"
+            >
+              <option value="DRAFT" [selected]="store.target() === 'DRAFT'">
+                DRAFT (Rascunho atual)
+              </option>
+              <option value="PUBLISHED" [selected]="store.target() === 'PUBLISHED'">
+                PUBLISHED (Versão publicada)
+              </option>
+            </select>
+          </div>
+
+          @if (store.target() === 'PUBLISHED') {
+            <div class="form-field">
+              <label class="form-label" for="kie-sandbox-version-input">
+                Versão publicada (opcional)
+              </label>
+              <input
+                id="kie-sandbox-version-input"
+                type="number"
+                min="1"
+                class="form-input mono"
+                [value]="store.versionNumber() ?? ''"
+                placeholder="Vazio usa a mais recente"
+                (input)="onVersionNumberInput($any($event.target).value)"
+              />
+            </div>
+          }
+        </div>
+      </section>
+
+      @if (availableDecisions().length > 0) {
+        <section class="card decisions-filter-card" aria-labelledby="kie-sandbox-decisions-heading">
+          <h2 id="kie-sandbox-decisions-heading">Filtro de Decisões do DRD (opcional)</h2>
+          <p class="form-hint">
+            Deixe nenhuma selecionada para avaliar todas as decisões do DRD ou escolha nós específicos.
+          </p>
+          <div class="decisions-checkboxes">
+            @for (decisionName of availableDecisions(); track decisionName) {
+              <label class="decision-checkbox">
+                <input
+                  type="checkbox"
+                  [checked]="isDecisionSelected(decisionName)"
+                  (change)="toggleDecision(decisionName, $any($event.target).checked)"
+                />
+                <span class="mono">{{ decisionName }}</span>
+              </label>
+            }
+          </div>
+        </section>
+      }
+
+      <section class="card payload-card" aria-labelledby="kie-sandbox-payload-heading">
+        <div class="payload-card__header">
+          <h2 id="kie-sandbox-payload-heading">Payload de Entrada (InputData / FEEL)</h2>
+
+          <div role="tablist" aria-label="Modo de entrada de dados DMN" class="mode-tabs">
+            <button
+              type="button"
+              role="tab"
+              id="kie-tab-form"
+              class="mode-tab"
+              [class.mode-tab--active]="store.inputMode() === 'FORM'"
+              [attr.aria-selected]="store.inputMode() === 'FORM'"
+              aria-controls="kie-panel-input"
+              (click)="switchMode('FORM')"
+            >
+              Formulário (InputData)
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="kie-tab-json"
+              class="mode-tab"
+              [class.mode-tab--active]="store.inputMode() === 'JSON'"
+              [attr.aria-selected]="store.inputMode() === 'JSON'"
+              aria-controls="kie-panel-input"
+              (click)="switchMode('JSON')"
+            >
+              Editor JSON
+            </button>
+          </div>
+        </div>
+
+        <div
+          id="kie-panel-input"
+          role="tabpanel"
+          [attr.aria-labelledby]="store.inputMode() === 'FORM' ? 'kie-tab-form' : 'kie-tab-json'"
+        >
+          @if (store.inputMode() === 'FORM') {
+            @if (inputDataNames().length === 0) {
+              <p class="form-hint">
+                Nenhum elemento <code>&lt;inputData&gt;</code> detectado no resumo do rascunho. Utilize a aba
+                <strong>Editor JSON</strong> para enviar campos livres ou simule com objeto vazio.
+              </p>
+            } @else {
+              <div class="inputs-grid">
+                @for (inputName of inputDataNames(); track inputName) {
+                  <div class="form-field">
+                    <label class="form-label mono" [for]="'kie-sandbox-input-' + inputName">
+                      {{ inputName }}
+                    </label>
+                    <input
+                      [id]="'kie-sandbox-input-' + inputName"
+                      type="text"
+                      class="form-input mono"
+                      [value]="formValues()[inputName] ?? ''"
+                      placeholder="Ex.: 780, true, &quot;OURO&quot; ou [1,2]"
+                      (input)="updateFormField(inputName, $any($event.target).value)"
+                    />
+                  </div>
+                }
+              </div>
+            }
+          } @else {
+            <div class="form-field">
+              <label class="form-label" for="kie-sandbox-json-textarea">
+                Objeto JSON de entrada *
+              </label>
+              <textarea
+                id="kie-sandbox-json-textarea"
+                rows="10"
+                class="form-textarea mono"
+                [value]="jsonText()"
+                [attr.aria-invalid]="jsonSyntaxError() !== null"
+                (input)="onJsonTextInput($any($event.target).value)"
+              ></textarea>
+            </div>
+          }
+
+          @if (jsonSyntaxError(); as syntaxError) {
+            <p class="form-error" role="alert">{{ syntaxError }}</p>
+          }
+        </div>
+
+        <div class="form-actions">
+          <button
+            type="submit"
+            class="btn btn--primary"
+            [disabled]="!store.canSimulate() || jsonSyntaxError() !== null"
+            [attr.aria-busy]="store.simulating()"
+          >
+            {{ store.simulating() ? 'Simulando DMN...' : 'Simular DMN' }}
+          </button>
+        </div>
+      </section>
+    </form>
+
+    @if (store.result(); as simulationResult) {
+      <app-kie-dmn-simulation-result-panel [result]="simulationResult" />
+    }
+  }
+</section>
