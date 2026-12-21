@@ -1,0 +1,115 @@
+{
+  "engineKey": "credito-scorecard-dmn",
+  "cenarios": [
+    {
+      "id": "CRED-DMN-01",
+      "titulo": "Cliente VIP (alta renda + relacionamento longo + conta corrente e investimentos)",
+      "input": {
+        "idade": 34,
+        "rendaMensal": 12000,
+        "relacionamentoMeses": 48,
+        "produtosAtivos": ["CONTA_CORRENTE", "INVESTIMENTOS"]
+      },
+      "decisionNames": [],
+      "expectedHttpStatus": 200,
+      "expectedHasErrors": false,
+      "expectedOutputs": {
+        "PontuacaoPerfil": 650,
+        "BonusRelacionamento": 300,
+        "DecisaoCreditoFinal": "APROVADO_VIP"
+      }
+    },
+    {
+      "id": "CRED-DMN-02",
+      "titulo": "Cliente padrão aprovado (renda intermediária + relacionamento 24m + conta corrente)",
+      "input": {
+        "idade": 40,
+        "rendaMensal": 5500,
+        "relacionamentoMeses": 24,
+        "produtosAtivos": ["CONTA_CORRENTE"]
+      },
+      "decisionNames": [],
+      "expectedHttpStatus": 200,
+      "expectedHasErrors": false,
+      "expectedOutputs": {
+        "PontuacaoPerfil": 500,
+        "BonusRelacionamento": 125,
+        "DecisaoCreditoFinal": "APROVADO"
+      }
+    },
+    {
+      "id": "CRED-DMN-03",
+      "titulo": "Cliente sênior em revisão (62 anos + renda 4200 + sem bônus)",
+      "input": {
+        "idade": 62,
+        "rendaMensal": 4200,
+        "relacionamentoMeses": 6,
+        "produtosAtivos": []
+      },
+      "decisionNames": [],
+      "expectedHttpStatus": 200,
+      "expectedHasErrors": false,
+      "expectedOutputs": {
+        "PontuacaoPerfil": 450,
+        "BonusRelacionamento": 0,
+        "DecisaoCreditoFinal": "REVISAO"
+      }
+    },
+    {
+      "id": "CRED-DMN-04",
+      "titulo": "Jovem sem renda elegível nem relacionamento (negado)",
+      "input": {
+        "idade": 21,
+        "rendaMensal": 1800,
+        "relacionamentoMeses": 2,
+        "produtosAtivos": []
+      },
+      "decisionNames": [],
+      "expectedHttpStatus": 200,
+      "expectedHasErrors": false,
+      "expectedOutputs": {
+        "PontuacaoPerfil": 0,
+        "BonusRelacionamento": 0,
+        "DecisaoCreditoFinal": "NEGADO"
+      }
+    },
+    {
+      "id": "CRED-DMN-05",
+      "titulo": "Execução parcial filtrando apenas decisão intermediária PontuacaoPerfil",
+      "input": {
+        "idade": 30,
+        "rendaMensal": 9500,
+        "relacionamentoMeses": 18,
+        "produtosAtivos": ["CONTA_CORRENTE"]
+      },
+      "decisionNames": ["PontuacaoPerfil"],
+      "expectedHttpStatus": 200,
+      "expectedHasErrors": false,
+      "expectedOutputs": {
+        "PontuacaoPerfil": 650
+      }
+    },
+    {
+      "id": "CRED-DMN-06",
+      "titulo": "Diagnóstico FEEL ao solicitar decisionName inexistente",
+      "input": {
+        "idade": 30,
+        "rendaMensal": 5000,
+        "relacionamentoMeses": 12,
+        "produtosAtivos": []
+      },
+      "decisionNames": ["DecisaoInexistente"],
+      "expectedHttpStatus": 200,
+      "expectedHasErrors": true,
+      "expectedOutputs": {}
+    },
+    {
+      "id": "CRED-DMN-07",
+      "titulo": "Erro negativo 400 VALIDATION_ERROR quando input é nulo",
+      "input": null,
+      "decisionNames": [],
+      "expectedHttpStatus": 400,
+      "expectedErrorCode": "VALIDATION_ERROR"
+    }
+  ]
+}

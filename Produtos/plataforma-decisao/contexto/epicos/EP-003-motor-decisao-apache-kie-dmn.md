@@ -2,9 +2,9 @@
 id: EP-003
 tipo: epico
 camada: contexto-projeto
-status: em-andamento
+status: concluido
 prioridade: alta
-atualizado_em: 2026-11-21
+atualizado_em: 2026-12-21
 tags: [epico, apache-kie, dmn, drd, feel, execution-plane, portal]
 ---
 
@@ -40,10 +40,10 @@ tags: [epico, apache-kie, dmn, drd, feel, execution-plane, portal]
 | 1 | [US-009](../../historias/concluidas/US-009-cadastro-motores-kie-dmn-area-portal.md) | Cadastro de motores Apache KIE/DMN, validação de arquitetura (`ADR-0003`) e área exclusiva no Portal | `concluida` |
 | 2 | [US-010](../../historias/concluidas/US-010-editor-visual-dmn-rascunho-portal.md) | Editor visual DMN (*lazy-loaded*) no Portal e gestão segura de rascunhos `.dmn` (`<= 512 KB`, anti-XXE) | `concluida` |
 | 3 | [US-011](../../historias/concluidas/US-011-sandbox-dmn-simulacao-portal.md) | Sandbox DMN *read-only* no Portal com execução de DRD, saídas intermediárias e diagnóstico FEEL | `concluida` |
-| 4 | `US-012` | Publicação imutável de snapshots `.dmn`, Embedded Outbox e distribuição Kafka dedicada | `backlog` |
-| 5 | `US-013` | Novo microsserviço `kie-engine-runtime` (`kie-dmn-core`, zero MongoDB, pré-compilação em *hot-reload*, avaliação REST síncrona) | `backlog` |
-| 6 | `US-014` | Heartbeat `APACHE_KIE_DMN`, painel de topologia DMN e Compose multi-instância | `backlog` |
-| 7 | `US-015` | Coleção de exemplos `.dmn` (DRD + Scorecard `COLLECT SUM`) e suíte E2E integrada com quadro comparativo | `backlog` |
+| 4 | [US-012](../../historias/concluidas/US-012-publicacao-imutavel-dmn-outbox-kafka.md) | Publicação imutável de snapshots `.dmn`, Embedded Outbox e distribuição Kafka dedicada | `concluida` |
+| 5 | [US-013](../../historias/concluidas/US-013-executar-motor-isolado-apache-kie-runtime.md) | Novo microsserviço `kie-engine-runtime` (`kie-dmn-core`, zero MongoDB, pré-compilação em *hot-reload*, avaliação REST síncrona) | `concluida` |
+| 6 | [US-014](../../historias/concluidas/US-014-heartbeat-topologia-instancias-portal.md) | Heartbeat `APACHE_KIE_DMN`, painel de topologia DMN e Compose multi-instância | `concluida` |
+| 7 | [US-015](../../historias/concluidas/US-015-exemplos-dmn-benchmark-e2e-evidencias.md) | Coleção de exemplos `.dmn` (DRD + Scorecard `COLLECT SUM`) e suíte E2E integrada com quadro comparativo | `concluida` |
 
 ---
 

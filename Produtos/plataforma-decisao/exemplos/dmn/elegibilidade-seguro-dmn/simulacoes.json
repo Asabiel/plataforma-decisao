@@ -1,0 +1,77 @@
+{
+  "engineKey": "elegibilidade-seguro-dmn",
+  "cenarios": [
+    {
+      "id": "SEG-DMN-01",
+      "titulo": "Risco baixo elegível para cobertura premium",
+      "input": {
+        "idade": 38,
+        "sinistrosUltimos24m": 0,
+        "valorBem": 120000
+      },
+      "decisionNames": [],
+      "expectedHttpStatus": 200,
+      "expectedHasErrors": false,
+      "expectedOutputs": {
+        "PerfilRiscoSeguro": "BAIXO",
+        "ElegibilidadeCobertura": "ELEGIVEL_PREMIUM"
+      }
+    },
+    {
+      "id": "SEG-DMN-02",
+      "titulo": "Risco moderado elegível para cobertura básica",
+      "input": {
+        "idade": 30,
+        "sinistrosUltimos24m": 1,
+        "valorBem": 90000
+      },
+      "decisionNames": [],
+      "expectedHttpStatus": 200,
+      "expectedHasErrors": false,
+      "expectedOutputs": {
+        "PerfilRiscoSeguro": "MODERADO",
+        "ElegibilidadeCobertura": "ELEGIVEL_BASICA"
+      }
+    },
+    {
+      "id": "SEG-DMN-03",
+      "titulo": "Risco alto recusado por excesso de sinistros",
+      "input": {
+        "idade": 45,
+        "sinistrosUltimos24m": 3,
+        "valorBem": 80000
+      },
+      "decisionNames": [],
+      "expectedHttpStatus": 200,
+      "expectedHasErrors": false,
+      "expectedOutputs": {
+        "PerfilRiscoSeguro": "ALTO",
+        "ElegibilidadeCobertura": "RECUSADO"
+      }
+    },
+    {
+      "id": "SEG-DMN-04",
+      "titulo": "Bem de alto valor encaminhado para análise manual",
+      "input": {
+        "idade": 35,
+        "sinistrosUltimos24m": 0,
+        "valorBem": 400000
+      },
+      "decisionNames": [],
+      "expectedHttpStatus": 200,
+      "expectedHasErrors": false,
+      "expectedOutputs": {
+        "PerfilRiscoSeguro": "BAIXO",
+        "ElegibilidadeCobertura": "ANALISE_MANUAL"
+      }
+    },
+    {
+      "id": "SEG-DMN-05",
+      "titulo": "Erro negativo 400 VALIDATION_ERROR quando input é nulo",
+      "input": null,
+      "decisionNames": [],
+      "expectedHttpStatus": 400,
+      "expectedErrorCode": "VALIDATION_ERROR"
+    }
+  ]
+}

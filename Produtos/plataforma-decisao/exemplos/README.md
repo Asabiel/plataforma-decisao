@@ -83,3 +83,18 @@ Após rodar `validar-exemplos-local.ps1` (ou copiando manualmente os arquivos `e
 1. Suba o frontend (`npm.cmd start` em `Produtos/plataforma-decisao/apps/frontend`) e acesse `http://localhost:4200`.
 2. Abra qualquer um dos 3 motores na lista **Motores**, navegue para **Regras (`DRAFT`)** para visualizar/editar condições e **Sandbox** para preencher os formulários ou colar os payloads no **Editor JSON**.
 3. Opcionalmente, clique em **Versões / Publicar** para publicar snapshots imutáveis (`US-004`) e observá-los em instâncias `engine-runtime` (`US-005`/`US-006`).
+
+---
+
+## Coleção Apache KIE DMN (`US-015` — `exemplos/dmn/`)
+
+Além dos 3 motores nativos acima, o diretório `exemplos/dmn/` disponibiliza **2 exemplos DMN 1.5 completos** com dados 100% sintéticos (`<= 512 KB`, sem `<!DOCTYPE>`/`<!ENTITY>`, `RN-014`):
+
+| `engineKey` | Modelo DMN | Estrutura DRD / FEEL | Cenários |
+| :--- | :--- | :--- | :--- |
+| `credito-scorecard-dmn` | `CreditoScorecardDRD` | 3 decisões encadeadas: `PontuacaoPerfil` (`COLLECT SUM` + faixas `[25..59]`, `>= 60`), `BonusRelacionamento` (`list contains` + `COLLECT SUM`) e `DecisaoCreditoFinal` (`requiredDecision`) | `5` positivos + `1` diagnóstico FEEL (`hasErrors: true`) + `1` negativo (`400`) |
+| `elegibilidade-seguro-dmn` | `ElegibilidadeSeguroDRD` | 2 decisões encadeadas: `PerfilRiscoSeguro` -> `ElegibilidadeCobertura` (`hitPolicy="FIRST"` + FEEL) | `4` positivos + `1` negativo (`400`) |
+
+- **Script REST idempotente:** `.\Produtos\plataforma-decisao\exemplos\scripts\validar-exemplos-dmn-local.ps1`
+- **Collection Insomnia v4 DMN:** [plataforma-decisao-dmn-insomnia-collection.json](./insomnia/plataforma-decisao-dmn-insomnia-collection.json) (Control Plane `/api/v1/kie-engines/*` + runtimes `:8091`, `:8092`, `:8093`)
+- **Suíte E2E Integrada com Evidências:** `.\Produtos\plataforma-decisao\e2e-suite\executar-e2e-us015.ps1` (gera `quadro-desempenho-dmn.md`, `resultado-execucao-dmn.md` e `navegacao-portal-dmn.webm` em `evidencias-e2e-dmn/<timestamp>/`)

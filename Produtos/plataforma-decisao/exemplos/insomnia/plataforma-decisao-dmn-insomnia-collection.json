@@ -1,0 +1,139 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-12-21T18:00:00.000Z",
+  "__export_source": "plataforma-decisao:US-015",
+  "resources": [
+    {
+      "_id": "wrk_pd_dmn",
+      "_type": "workspace",
+      "name": "Plataforma Decisão — Apache KIE DMN (US-015)",
+      "description": "Collection Insomnia v4 para gerenciamento, Sandbox DMN, publicação e avaliação nos containers kie-engine-runtime (:8091..:8093).",
+      "scope": "collection"
+    },
+    {
+      "_id": "env_pd_dmn_base",
+      "parentId": "wrk_pd_dmn",
+      "_type": "environment",
+      "name": "Local DMN",
+      "data": {
+        "controlPlaneUrl": "http://localhost:8080",
+        "kieCredito1Url": "http://localhost:8091",
+        "kieCredito2Url": "http://localhost:8092",
+        "kieSeguro1Url": "http://localhost:8093"
+      }
+    },
+    {
+      "_id": "fld_cp_dmn",
+      "parentId": "wrk_pd_dmn",
+      "_type": "request_group",
+      "name": "Control Plane — Motores DMN (KIE)"
+    },
+    {
+      "_id": "fld_rt_dmn",
+      "parentId": "wrk_pd_dmn",
+      "_type": "request_group",
+      "name": "KIE Engine Runtime — Avaliação (:8091 / :8092 / :8093)"
+    },
+    {
+      "_id": "req_dmn_list",
+      "parentId": "fld_cp_dmn",
+      "_type": "request",
+      "name": "Listar Motores DMN",
+      "method": "GET",
+      "url": "{{ _.controlPlaneUrl }}/api/v1/kie-engines"
+    },
+    {
+      "_id": "req_dmn_sim_credito",
+      "parentId": "fld_cp_dmn",
+      "_type": "request",
+      "name": "Sandbox DMN — Crédito Scorecard (DRAFT)",
+      "method": "POST",
+      "url": "{{ _.controlPlaneUrl }}/api/v1/kie-engines/credito-scorecard-dmn/simulate",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"target\": \"DRAFT\",\n  \"input\": {\n    \"idade\": 34,\n    \"rendaMensal\": 12000,\n    \"relacionamentoMeses\": 48,\n    \"produtosAtivos\": [\"CONTA_CORRENTE\", \"INVESTIMENTOS\"]\n  },\n  \"decisionNames\": []\n}"
+      }
+    },
+    {
+      "_id": "req_dmn_versions",
+      "parentId": "fld_cp_dmn",
+      "_type": "request",
+      "name": "Listar Versões Publicadas — Crédito DMN",
+      "method": "GET",
+      "url": "{{ _.controlPlaneUrl }}/api/v1/kie-engines/credito-scorecard-dmn/versions"
+    },
+    {
+      "_id": "req_dmn_topology",
+      "parentId": "fld_cp_dmn",
+      "_type": "request",
+      "name": "Topologia Filtrada — APACHE_KIE_DMN",
+      "method": "GET",
+      "url": "{{ _.controlPlaneUrl }}/api/v1/topology?engineType=APACHE_KIE_DMN"
+    },
+    {
+      "_id": "req_dmn_instances",
+      "parentId": "fld_cp_dmn",
+      "_type": "request",
+      "name": "Instâncias — Crédito DMN",
+      "method": "GET",
+      "url": "{{ _.controlPlaneUrl }}/api/v1/kie-engines/credito-scorecard-dmn/instances"
+    },
+    {
+      "_id": "req_rt_cred1_health",
+      "parentId": "fld_rt_dmn",
+      "_type": "request",
+      "name": "Health — Crédito DMN Réplica 1 (:8091)",
+      "method": "GET",
+      "url": "{{ _.kieCredito1Url }}/actuator/health"
+    },
+    {
+      "_id": "req_rt_cred1_info",
+      "parentId": "fld_rt_dmn",
+      "_type": "request",
+      "name": "Runtime Info — Crédito DMN Réplica 1 (:8091)",
+      "method": "GET",
+      "url": "{{ _.kieCredito1Url }}/api/v1/runtime/info"
+    },
+    {
+      "_id": "req_rt_cred1_eval",
+      "parentId": "fld_rt_dmn",
+      "_type": "request",
+      "name": "Evaluate — Crédito Scorecard VIP (:8091)",
+      "method": "POST",
+      "url": "{{ _.kieCredito1Url }}/api/v1/evaluate",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"input\": {\n    \"idade\": 34,\n    \"rendaMensal\": 12000,\n    \"relacionamentoMeses\": 48,\n    \"produtosAtivos\": [\"CONTA_CORRENTE\", \"INVESTIMENTOS\"]\n  },\n  \"decisionNames\": []\n}"
+      }
+    },
+    {
+      "_id": "req_rt_cred2_eval",
+      "parentId": "fld_rt_dmn",
+      "_type": "request",
+      "name": "Evaluate — Crédito Scorecard Réplica 2 (:8092)",
+      "method": "POST",
+      "url": "{{ _.kieCredito2Url }}/api/v1/evaluate",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"input\": {\n    \"idade\": 40,\n    \"rendaMensal\": 5500,\n    \"relacionamentoMeses\": 24,\n    \"produtosAtivos\": [\"CONTA_CORRENTE\"]\n  },\n  \"decisionNames\": []\n}"
+      }
+    },
+    {
+      "_id": "req_rt_seg_eval",
+      "parentId": "fld_rt_dmn",
+      "_type": "request",
+      "name": "Evaluate — Elegibilidade Seguro (:8093)",
+      "method": "POST",
+      "url": "{{ _.kieSeguro1Url }}/api/v1/evaluate",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"input\": {\n    \"idade\": 38,\n    \"sinistrosUltimos24m\": 0,\n    \"valorBem\": 120000\n  },\n  \"decisionNames\": []\n}"
+      }
+    }
+  ]
+}

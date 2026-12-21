@@ -1,0 +1,7 @@
+{
+  "engineKey": "elegibilidade-seguro-dmn",
+  "name": "Motor de Elegibilidade de Seguro DRD",
+  "description": "Exemplo demonstrativo Apache KIE DMN 1.5 com DRD de 2 decisões encadeadas (FIRST hitPolicy + FEEL).",
+  "modelNamespace": "https://plataforma-decisao.local/dmn/elegibilidade-seguro-dmn",
+  "modelName": "ElegibilidadeSeguroDRD"
+}

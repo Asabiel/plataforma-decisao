@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dmn:definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/"
+                 xmlns:dmn="https://www.omg.org/spec/DMN/20230324/MODEL/"
+                 xmlns:feel="https://www.omg.org/spec/DMN/20230324/FEEL/"
+                 id="_def_elegibilidade_seguro"
+                 name="ElegibilidadeSeguroDRD"
+                 namespace="https://plataforma-decisao.local/dmn/elegibilidade-seguro-dmn"
+                 expressionLanguage="https://www.omg.org/spec/DMN/20230324/FEEL/"
+                 typeLanguage="https://www.omg.org/spec/DMN/20230324/FEEL/">
+
+  <dmn:inputData id="_in_idade_seg" name="idade">
+    <dmn:variable id="_var_idade_seg" name="idade" typeRef="number"/>
+  </dmn:inputData>
+  <dmn:inputData id="_in_sinistros" name="sinistrosUltimos24m">
+    <dmn:variable id="_var_sinistros" name="sinistrosUltimos24m" typeRef="number"/>
+  </dmn:inputData>
+  <dmn:inputData id="_in_veiculo" name="valorBem">
+    <dmn:variable id="_var_veiculo" name="valorBem" typeRef="number"/>
+  </dmn:inputData>
+
+  <dmn:decision id="_dec_risco" name="PerfilRiscoSeguro">
+    <dmn:variable id="_var_risco" name="PerfilRiscoSeguro" typeRef="string"/>
+    <dmn:informationRequirement id="_ir_r_idade">
+      <dmn:requiredInput href="#_in_idade_seg"/>
+    </dmn:informationRequirement>
+    <dmn:informationRequirement id="_ir_r_sin">
+      <dmn:requiredInput href="#_in_sinistros"/>
+    </dmn:informationRequirement>
+    <dmn:decisionTable id="_dt_risco" hitPolicy="FIRST" outputLabel="PerfilRiscoSeguro">
+      <dmn:input id="_c_r_sin">
+        <dmn:inputExpression id="_ie_r_sin" typeRef="number">
+          <dmn:text>sinistrosUltimos24m</dmn:text>
+        </dmn:inputExpression>
+      </dmn:input>
+      <dmn:input id="_c_r_idade">
+        <dmn:inputExpression id="_ie_r_idade" typeRef="number">
+          <dmn:text>idade</dmn:text>
+        </dmn:inputExpression>
+      </dmn:input>
+      <dmn:output id="_o_risco" typeRef="string"/>
+      <dmn:rule id="_rr_1">
+        <dmn:inputEntry id="_rr_1_i1"><dmn:text>&gt;= 3</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry id="_rr_1_i2"><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry id="_rr_1_o"><dmn:text>"ALTO"</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="_rr_2">
+        <dmn:inputEntry id="_rr_2_i1"><dmn:text>[1..2]</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry id="_rr_2_i2"><dmn:text>&lt; 25</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry id="_rr_2_o"><dmn:text>"ALTO"</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="_rr_3">
+        <dmn:inputEntry id="_rr_3_i1"><dmn:text>[1..2]</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry id="_rr_3_i2"><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry id="_rr_3_o"><dmn:text>"MODERADO"</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="_rr_4">
+        <dmn:inputEntry id="_rr_4_i1"><dmn:text>0</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry id="_rr_4_i2"><dmn:text>&gt;= 25</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry id="_rr_4_o"><dmn:text>"BAIXO"</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="_rr_5">
+        <dmn:inputEntry id="_rr_5_i1"><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry id="_rr_5_i2"><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry id="_rr_5_o"><dmn:text>"MODERADO"</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+    </dmn:decisionTable>
+  </dmn:decision>
+
+  <dmn:decision id="_dec_cobertura" name="ElegibilidadeCobertura">
+    <dmn:variable id="_var_cob" name="ElegibilidadeCobertura" typeRef="string"/>
+    <dmn:informationRequirement id="_ir_c_risco">
+      <dmn:requiredDecision href="#_dec_risco"/>
+    </dmn:informationRequirement>
+    <dmn:informationRequirement id="_ir_c_bem">
+      <dmn:requiredInput href="#_in_veiculo"/>
+    </dmn:informationRequirement>
+    <dmn:decisionTable id="_dt_cob" hitPolicy="FIRST" outputLabel="ElegibilidadeCobertura">
+      <dmn:input id="_c_c_risco">
+        <dmn:inputExpression id="_ie_c_risco" typeRef="string">
+          <dmn:text>PerfilRiscoSeguro</dmn:text>
+        </dmn:inputExpression>
+      </dmn:input>
+      <dmn:input id="_c_c_bem">
+        <dmn:inputExpression id="_ie_c_bem" typeRef="number">
+          <dmn:text>valorBem</dmn:text>
+        </dmn:inputExpression>
+      </dmn:input>
+      <dmn:output id="_o_cob" typeRef="string"/>
+      <dmn:rule id="_rc_1">
+        <dmn:inputEntry id="_rc_1_i1"><dmn:text>"BAIXO"</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry id="_rc_1_i2"><dmn:text>&lt;= 250000</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry id="_rc_1_o"><dmn:text>"ELEGIVEL_PREMIUM"</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="_rc_2">
+        <dmn:inputEntry id="_rc_2_i1"><dmn:text>"MODERADO"</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry id="_rc_2_i2"><dmn:text>&lt;= 150000</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry id="_rc_2_o"><dmn:text>"ELEGIVEL_BASICA"</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="_rc_3">
+        <dmn:inputEntry id="_rc_3_i1"><dmn:text>"ALTO"</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry id="_rc_3_i2"><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry id="_rc_3_o"><dmn:text>"RECUSADO"</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="_rc_4">
+        <dmn:inputEntry id="_rc_4_i1"><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry id="_rc_4_i2"><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry id="_rc_4_o"><dmn:text>"ANALISE_MANUAL"</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+    </dmn:decisionTable>
+  </dmn:decision>
+</dmn:definitions>

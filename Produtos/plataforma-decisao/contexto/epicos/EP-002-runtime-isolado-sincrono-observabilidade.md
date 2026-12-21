@@ -2,9 +2,9 @@
 id: EP-002
 tipo: epico
 camada: contexto-projeto
-status: ativo
+status: concluido
 prioridade: alta
-atualizado_em: 2026-11-21
+atualizado_em: 2026-11-22
 tags: [epico, execution-plane, runtime-isolado, rest, observabilidade]
 ---
 

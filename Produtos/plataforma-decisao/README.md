@@ -13,6 +13,7 @@ Plataforma distribuída de motores de regras isolados (Execution Plane em contai
   - Portal / Control Plane Backend: `8080`
   - Portal Frontend Angular: `4200`
   - Instâncias de Motor Isolado (`engine-runtime`): `8081`, `8082`, `8083`, ... (parametrizáveis por container)
+  - Instâncias de Motor Apache KIE DMN (`kie-engine-runtime`): `8091`, `8092`, `8093` via [docker-compose.kie-runtimes.yml](./infra/local/docker-compose.kie-runtimes.yml) (`8081` padrão local em processo)
 
 ---
 
@@ -39,7 +40,7 @@ flowchart LR
 - **Contexto de Negócio:** [visao-produto.md](./contexto/visao-produto.md), [personas.md](./contexto/personas.md), [regras-negocio.md](./contexto/regras-negocio.md), [glossario-dominio.md](./contexto/glossario-dominio.md)
 - **Épicos:** [EP-001](./contexto/epicos/EP-001-portal-parametrizacao-regras.md), [EP-002](./contexto/epicos/EP-002-runtime-isolado-sincrono-observabilidade.md) e [EP-003](./contexto/epicos/EP-003-motor-decisao-apache-kie-dmn.md)
 - **ADRs do Projeto:** [ADR-0001](./contexto/adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md), [ADR-0002](./contexto/adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md), [ADR-0003](./contexto/adrs/ADR-0003-motor-apache-kie-dmn.md)
-- **Documentação Técnica (`docs/`):** [contratos-rest-control-plane.md](./docs/contratos-rest-control-plane.md), [contratos-rest-engine-runtime.md](./docs/contratos-rest-engine-runtime.md), [boas-decisoes-e-padroes.md](./docs/boas-decisoes-e-padroes.md) e [arquitetura-componentes.drawio](./docs/arquitetura-componentes.drawio)
+- **Documentação Técnica (`docs/`):** [contratos-rest-control-plane.md](./docs/contratos-rest-control-plane.md), [contratos-rest-engine-runtime.md](./docs/contratos-rest-engine-runtime.md), [contratos-rest-kie-engine-runtime.md](./docs/contratos-rest-kie-engine-runtime.md), [boas-decisoes-e-padroes.md](./docs/boas-decisoes-e-padroes.md) e [arquitetura-componentes.drawio](./docs/arquitetura-componentes.drawio)
 - **Histórias Concluídas:**
   - [US-001 — Cadastrar motor de decisão e definir contrato de entrada e saída](./historias/concluidas/US-001-cadastrar-motor-decisao.md)
   - [US-002 — Criar e editar tabela de decisão em rascunho com condições JSON e Hit Policy](./historias/concluidas/US-002-editar-tabela-decisao-rascunho.md)
@@ -52,13 +53,12 @@ flowchart LR
   - [US-009 — Área exclusiva DMN (Apache KIE) no Portal e cadastro segregado de motores](./historias/concluidas/US-009-cadastro-motores-kie-dmn-area-portal.md)
   - [US-010 — Editor visual DMN sob demanda e rascunhos seguros (anti-XXE / 512 KB)](./historias/concluidas/US-010-editor-visual-dmn-rascunho-portal.md)
   - [US-011 — Sandbox DMN read-only no Portal (execução DRD e diagnóstico FEEL)](./historias/concluidas/US-011-sandbox-dmn-simulacao-portal.md)
-- **Histórias em Backlog (`EP-003` — Apache KIE / DMN):**
-  - [US-012 — Publicação imutável DMN, Embedded Outbox e Kafka](./historias/backlog/US-012-publicacao-imutavel-dmn-outbox-kafka.md)
-  - [US-013 — Novo microsserviço isolado `kie-engine-runtime` (pré-compilação em hot-reload)](./historias/backlog/US-013-executar-motor-isolado-apache-kie-runtime.md)
-  - [US-014 — Heartbeat `APACHE_KIE_DMN` e topologia dedicada no Portal](./historias/backlog/US-014-heartbeat-topologia-motores-kie-dmn.md)
-  - [US-015 — Exemplos DMN (DRD + Scorecard `COLLECT SUM`) e suíte E2E comparativa](./historias/backlog/US-015-exemplos-dmn-benchmark-e2e-evidencias.md)
-- **Coleção de Exemplos & Simulação (`US-007`):** [exemplos/](./exemplos/README.md) (`elegibilidade-credito-pf`, `precificacao-desconto-comercial`, `analise-fraude-transacao` + `12` perfis fictícios)
-- **Suíte E2E Integrada & Evidências (`US-008`):** [executar-e2e-us007.ps1](./e2e-suite/executar-e2e-us007.ps1) e [evidencias-e2e/README.md](./evidencias-e2e/README.md) (`quadro-desempenho.md`, `resultado-execucao.md`, `navegacao-portal.webm`)
+  - [US-012 — Publicação imutável DMN, Embedded Outbox e Kafka](./historias/concluidas/US-012-publicacao-imutavel-dmn-outbox-kafka.md)
+  - [US-013 — Novo microsserviço isolado `kie-engine-runtime` (pré-compilação em hot-reload)](./historias/concluidas/US-013-executar-motor-isolado-apache-kie-runtime.md)
+  - [US-014 — Heartbeat `APACHE_KIE_DMN` e topologia dedicada no Portal](./historias/concluidas/US-014-heartbeat-topologia-instancias-portal.md)
+  - [US-015 — Exemplos DMN (DRD + Scorecard `COLLECT SUM`) e suíte E2E comparativa](./historias/concluidas/US-015-exemplos-dmn-benchmark-e2e-evidencias.md)
+- **Coleção de Exemplos & Simulação (`US-007` & `US-015`):** [exemplos/](./exemplos/README.md) (nativos + `exemplos/dmn/` `credito-scorecard-dmn` e `elegibilidade-seguro-dmn` + collections Insomnia v4)
+- **Suíte E2E Integrada & Evidências (`US-008` & `US-015`):** [executar-e2e-us007.ps1](./e2e-suite/executar-e2e-us007.ps1), [evidencias-e2e/README.md](./evidencias-e2e/README.md), [executar-e2e-us015.ps1](./e2e-suite/executar-e2e-us015.ps1) e [evidencias-e2e-dmn/README.md](./evidencias-e2e-dmn/README.md) (`quadro-desempenho-dmn.md`, `resultado-execucao-dmn.md`, `navegacao-portal-dmn.webm`)
 - **Aplicações:** [apps/backend/](./apps/backend/README.md) e [apps/frontend/](./apps/frontend/README.md)
 - **Changelog do Produto:** [CHANGELOG.md](./CHANGELOG.md)
 

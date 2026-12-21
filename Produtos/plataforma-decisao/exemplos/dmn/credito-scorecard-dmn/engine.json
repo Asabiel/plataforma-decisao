@@ -1,0 +1,7 @@
+{
+  "engineKey": "credito-scorecard-dmn",
+  "name": "Motor de Crédito Scorecard DRD",
+  "description": "Exemplo demonstrativo Apache KIE DMN 1.5 com DRD de 3 decisões encadeadas, Scorecard COLLECT SUM e expressões FEEL.",
+  "modelNamespace": "https://plataforma-decisao.local/dmn/credito-scorecard-dmn",
+  "modelName": "CreditoScorecardDRD"
+}

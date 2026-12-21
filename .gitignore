@@ -29,6 +29,9 @@ blob-report/
 Produtos/plataforma-decisao/evidencias-e2e/*
 !Produtos/plataforma-decisao/evidencias-e2e/.gitkeep
 !Produtos/plataforma-decisao/evidencias-e2e/README.md
+Produtos/plataforma-decisao/evidencias-e2e-dmn/*
+!Produtos/plataforma-decisao/evidencias-e2e-dmn/.gitkeep
+!Produtos/plataforma-decisao/evidencias-e2e-dmn/README.md
 
 # Ambiente Local e Segredos
 .env

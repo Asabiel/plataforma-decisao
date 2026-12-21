@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dmn:definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/"
+                 xmlns:dmn="https://www.omg.org/spec/DMN/20230324/MODEL/"
+                 xmlns:feel="https://www.omg.org/spec/DMN/20230324/FEEL/"
+                 id="_def_credito_scorecard"
+                 name="CreditoScorecardDRD"
+                 namespace="https://plataforma-decisao.local/dmn/credito-scorecard-dmn"
+                 expressionLanguage="https://www.omg.org/spec/DMN/20230324/FEEL/"
+                 typeLanguage="https://www.omg.org/spec/DMN/20230324/FEEL/">
+
+  <dmn:itemDefinition id="_t_lista_produtos" name="tListaProdutos" isCollection="true">
+    <dmn:typeRef>string</dmn:typeRef>
+  </dmn:itemDefinition>
+
+  <dmn:inputData id="_in_idade" name="idade">
+    <dmn:variable id="_var_idade" name="idade" typeRef="number"/>
+  </dmn:inputData>
+  <dmn:inputData id="_in_renda" name="rendaMensal">
+    <dmn:variable id="_var_renda" name="rendaMensal" typeRef="number"/>
+  </dmn:inputData>
+  <dmn:inputData id="_in_rel" name="relacionamentoMeses">
+    <dmn:variable id="_var_rel" name="relacionamentoMeses" typeRef="number"/>
+  </dmn:inputData>
+  <dmn:inputData id="_in_produtos" name="produtosAtivos">
+    <dmn:variable id="_var_produtos" name="produtosAtivos" typeRef="tListaProdutos"/>
+  </dmn:inputData>
+
+  <dmn:decision id="_dec_perfil" name="PontuacaoPerfil">
+    <dmn:variable id="_var_perfil" name="PontuacaoPerfil" typeRef="number"/>
+    <dmn:informationRequirement id="_ir_p_idade">
+      <dmn:requiredInput href="#_in_idade"/>
+    </dmn:informationRequirement>
+    <dmn:informationRequirement id="_ir_p_renda">
+      <dmn:requiredInput href="#_in_renda"/>
+    </dmn:informationRequirement>
+    <dmn:decisionTable id="_dt_perfil" hitPolicy="COLLECT" aggregation="SUM" outputLabel="PontuacaoPerfil">
+      <dmn:input id="_col_idade">
+        <dmn:inputExpression id="_ie_idade" typeRef="number">
+          <dmn:text>idade</dmn:text>
+        </dmn:inputExpression>
+      </dmn:input>
+      <dmn:input id="_col_renda">
+        <dmn:inputExpression id="_ie_renda" typeRef="number">
+          <dmn:text>rendaMensal</dmn:text>
+        </dmn:inputExpression>
+      </dmn:input>
+      <dmn:output id="_out_perfil" typeRef="number"/>
+      <dmn:rule id="_rp_1">
+        <dmn:inputEntry id="_rp_1_i1"><dmn:text>[25..59]</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry id="_rp_1_i2"><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry id="_rp_1_o"><dmn:text>250</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="_rp_2">
+        <dmn:inputEntry id="_rp_2_i1"><dmn:text>&gt;= 60</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry id="_rp_2_i2"><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry id="_rp_2_o"><dmn:text>200</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="_rp_3">
+        <dmn:inputEntry id="_rp_3_i1"><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry id="_rp_3_i2"><dmn:text>[3000..7999]</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry id="_rp_3_o"><dmn:text>250</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="_rp_4">
+        <dmn:inputEntry id="_rp_4_i1"><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry id="_rp_4_i2"><dmn:text>&gt;= 8000</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry id="_rp_4_o"><dmn:text>400</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="_rp_base">
+        <dmn:inputEntry id="_rp_base_i1"><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry id="_rp_base_i2"><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry id="_rp_base_o"><dmn:text>0</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+    </dmn:decisionTable>
+  </dmn:decision>
+
+  <dmn:decision id="_dec_bonus" name="BonusRelacionamento">
+    <dmn:variable id="_var_bonus" name="BonusRelacionamento" typeRef="number"/>
+    <dmn:informationRequirement id="_ir_b_rel">
+      <dmn:requiredInput href="#_in_rel"/>
+    </dmn:informationRequirement>
+    <dmn:informationRequirement id="_ir_b_prod">
+      <dmn:requiredInput href="#_in_produtos"/>
+    </dmn:informationRequirement>
+    <dmn:decisionTable id="_dt_bonus" hitPolicy="COLLECT" aggregation="SUM" outputLabel="BonusRelacionamento">
+      <dmn:input id="_col_rel">
+        <dmn:inputExpression id="_ie_rel" typeRef="number">
+          <dmn:text>relacionamentoMeses</dmn:text>
+        </dmn:inputExpression>
+      </dmn:input>
+      <dmn:input id="_col_cc">
+        <dmn:inputExpression id="_ie_cc" typeRef="boolean">
+          <dmn:text>list contains(produtosAtivos, "CONTA_CORRENTE")</dmn:text>
+        </dmn:inputExpression>
+      </dmn:input>
+      <dmn:input id="_col_inv">
+        <dmn:inputExpression id="_ie_inv" typeRef="boolean">
+          <dmn:text>list contains(produtosAtivos, "INVESTIMENTOS")</dmn:text>
+        </dmn:inputExpression>
+      </dmn:input>
+      <dmn:output id="_out_bonus" typeRef="number"/>
+      <dmn:rule id="_rb_1">
+        <dmn:inputEntry id="_rb_1_i1"><dmn:text>[12..35]</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry id="_rb_1_i2"><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry id="_rb_1_i3"><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry id="_rb_1_o"><dmn:text>75</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="_rb_2">
+        <dmn:inputEntry id="_rb_2_i1"><dmn:text>&gt;= 36</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry id="_rb_2_i2"><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry id="_rb_2_i3"><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry id="_rb_2_o"><dmn:text>150</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="_rb_3">
+        <dmn:inputEntry id="_rb_3_i1"><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry id="_rb_3_i2"><dmn:text>true</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry id="_rb_3_i3"><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry id="_rb_3_o"><dmn:text>50</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="_rb_4">
+        <dmn:inputEntry id="_rb_4_i1"><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry id="_rb_4_i2"><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry id="_rb_4_i3"><dmn:text>true</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry id="_rb_4_o"><dmn:text>100</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="_rb_base">
+        <dmn:inputEntry id="_rb_base_i1"><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry id="_rb_base_i2"><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:inputEntry id="_rb_base_i3"><dmn:text>-</dmn:text></dmn:inputEntry>
+        <dmn:outputEntry id="_rb_base_o"><dmn:text>0</dmn:text></dmn:outputEntry>
+      </dmn:rule>
+    </dmn:decisionTable>
+  </dmn:decision>
+
+  <dmn:decision id="_dec_final" name="DecisaoCreditoFinal">
+    <dmn:variable id="_var_final" name="DecisaoCreditoFinal" typeRef="string"/>
+    <dmn:informationRequirement id="_ir_f_perfil">
+      <dmn:requiredDecision href="#_dec_perfil"/>
+    </dmn:informationRequirement>
+    <dmn:informationRequirement id="_ir_f_bonus">
+      <dmn:requiredDecision href="#_dec_bonus"/>
+    </dmn:informationRequirement>
+    <dmn:literalExpression id="_le_final" typeRef="string">
+      <dmn:text>if (PontuacaoPerfil + BonusRelacionamento) &gt;= 800 then "APROVADO_VIP" else if (PontuacaoPerfil + BonusRelacionamento) &gt;= 600 then "APROVADO" else if (PontuacaoPerfil + BonusRelacionamento) &gt;= 350 then "REVISAO" else "NEGADO"</dmn:text>
+    </dmn:literalExpression>
+  </dmn:decision>
+</dmn:definitions>

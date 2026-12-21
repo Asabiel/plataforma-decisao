@@ -3,8 +3,8 @@ tipo: checkpoint-sessao
 camada: contexto-projeto
 projeto: plataforma-decisao
 status: ativo
-atualizado_em: 2026-11-22
-tags: [sessao, checkpoint, retomada, plataforma-decisao, ep-003, us-009, us-010, us-011]
+atualizado_em: 2026-12-21
+tags: [sessao, checkpoint, retomada, plataforma-decisao, ep-001, ep-002, ep-003, us-001, us-015]
 ---
 
 # Estado da Sessão e Checkpoint — Plataforma Interna de Decisão
@@ -19,12 +19,12 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, ep-003, us-009, us-010,
 - Cofre de Contexto modular em `vault/`, roteador raiz [AGENTS.md](../../../AGENTS.md), habilidades em `.agents/skills/`, infraestrutura Docker em [docker-compose.yml](../../../infra/local/docker-compose.yml) e isolamento de projetos em [Produtos/README.md](../../../Produtos/README.md).
 
 ### Projeto Ativo: `plataforma-decisao` (`Produtos/plataforma-decisao/`)
-- **Contexto de Negócio:** [visao-produto.md](./visao-produto.md), [personas.md](./personas.md), [glossario-dominio.md](./glossario-dominio.md), [regras-negocio.md](./regras-negocio.md) (`RN-001` a `RN-014` `ativa`; `RN-015`..`RN-016` `proposta` para `EP-003`).
-- **Épicos:** [EP-001](./epicos/EP-001-portal-parametrizacao-regras.md), [EP-002](./epicos/EP-002-runtime-isolado-sincrono-observabilidade.md) e [EP-003](./epicos/EP-003-motor-decisao-apache-kie-dmn.md).
-- **ADRs do Projeto:** [ADR-0001](./adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md) (Reactor Maven multi-módulo `decision-core`, `control-plane`, `engine-runtime`), [ADR-0002](./adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md) (`aceita` — modelo polimórfico de regras, Embedded Outbox, fan-out Kafka e topologia reativa) e [ADR-0003](./adrs/ADR-0003-motor-apache-kie-dmn.md) (`aceita` — Apache KIE DMN `kie-dmn-core:10.2.0` embarcado e segregação `RN-013`).
+- **Contexto de Negócio:** [visao-produto.md](./visao-produto.md), [personas.md](./personas.md), [glossario-dominio.md](./glossario-dominio.md), [regras-negocio.md](./regras-negocio.md) (`RN-001` a `RN-016` **todas `ativa`**).
+- **Épicos:** [EP-001](./epicos/EP-001-portal-parametrizacao-regras.md) (`concluido`), [EP-002](./epicos/EP-002-runtime-isolado-sincrono-observabilidade.md) (`concluido`) e [EP-003](./epicos/EP-003-motor-decisao-apache-kie-dmn.md) (**`concluido`**).
+- **ADRs do Projeto:** [ADR-0001](./adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md) (Reactor Maven multi-módulo `decision-core`, `control-plane`, `engine-runtime` + `kie-engine-runtime`), [ADR-0002](./adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md) (`aceita` — modelo polimórfico de regras, Embedded Outbox, fan-out Kafka e topologia reativa) e [ADR-0003](./adrs/ADR-0003-motor-apache-kie-dmn.md) (`aceita` — Apache KIE DMN `kie-dmn-core:10.2.0` embarcado e segregação `RN-013`/`RN-016`).
 - **Histórias:**
-  - `US-001` a `US-011`: **100% concluídas** em [historias/concluidas/](../historias/concluidas/) (`US-001`..`US-011`).
-  - `US-012` a `US-015` (`EP-003` — Apache KIE DMN): em `status: backlog` em [historias/backlog/](../historias/backlog/).
+  - `US-001` a `US-015`: **100% concluídas** em [historias/concluidas/](../historias/concluidas/) (`EP-001`, `EP-002` e `EP-003` encerrados).
+  - `historias/backlog/` e `historias/em-desenvolvimento/`: vazios (apenas `.gitkeep`).
 
 ### Backend da `US-001` Concluído e Validado (`Produtos/plataforma-decisao/apps/backend/`)
 - **Reactor & Wrapper:** `pom.xml` pai (`spring-boot-starter-parent:4.2.0`, Java 25, `springdoc:3.2.1`, `pitest-maven:1.30.2`, `pitest-junit5-plugin:1.2.3`), `mvnw`, `mvnw.cmd`.
@@ -120,25 +120,13 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, ep-003, us-009, us-010,
 
 ## 2. Onde Paramos e Próximo Passo do Backlog
 
-- **`US-001` a `US-011` 100% Concluídas!** (`historias/concluidas/`). Todos os entregáveis de `EP-001` e `EP-002` estão finalizados, e no **`EP-003`** já entregamos **`US-009`** (`8b70496`), **`US-010`** (`2fd9f1b` na branch `master`) e **`US-011`** (pendente de commit na working tree — Sandbox DMN *read-only* `POST /api/v1/kie-engines/{engineKey}/simulate` com execução DRD via `KieDmnEvaluatorAdapter` sobre `kie-dmn-core:10.2.0`, normalização `BigDecimal`/temporais para Jackson 3, log meta-only LGPD, `NoOpKiePublishedSnapshotReaderAdapter` -> `404 KIE_SNAPSHOT_NOT_FOUND` até `US-012`, página lazy `/kie-engines/:engineKey/sandbox` com alternância Formulário/JSON, nós DRD expansíveis e painel de diagnósticos FEEL; **`290/290`** `.\mvnw.cmd verify`, PITest `control-plane` **`86%` (`406/470`, linha `1072/1082 = 99%`)**, Vitest **`54/54` arquivos / `134/134` testes**, StrykerJS **`78,26%`** nos 5 arquivos `US-011`, bundle inicial **`295.05 kB`**, chunk lazy `kie-dmn-sandbox-page` **`23.69 kB`**, **`8/8` `OnPush`** e Playwright E2E **`13/13`** em mock *stateful*).
-- **Auditoria das 15 Histórias (`US-001`..`US-015`) realizada após o commit `2fd9f1b` (pendências documentais/alinhamento identificadas para sanear antes ou durante as próximas entregas):**
-  1. **Risco de colisão de `engineKey` na Topologia (`US-014`):** `kie_engines` (`US-009`) não valida unicidade contra `engines`, mas `runtime_instances` (`US-006`) indexa por `_id = engineKey + ":" + instanceId`. Antes de refinar a `US-014`, decidir entre chave composta `(engineType, engineKey)` na topologia ou unicidade global de `engineKey` entre `NATIVE` e `APACHE_KIE_DMN`.
-  2. **Links quebrados:** [README.md](../README.md) aponta para `./historias/backlog/US-014-heartbeat-topologia-motores-kie-dmn.md`, mas o arquivo existente é [US-014-heartbeat-topologia-instancias-portal.md](../historias/backlog/US-014-heartbeat-topologia-instancias-portal.md); [ADR-0001](./adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md) e [ADR-0002](./adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md) referenciam caminhos antigos (`em-desenvolvimento/`, `refinadas/`, `backlog/`) de `US-001`, `US-006` e `US-007` já movidas para `historias/concluidas/`.
-  3. **`ADR-0003` ausente no frontmatter do backlog `EP-003`:** `US-011`..`US-015` listam `adrs: [ADR-0001, ADR-0002]`, omitindo `ADR-0003`.
-  4. **Rótulos `*(proposta)*` defasados em `US-011`..`US-015`:** `RN-013` (`US-009`) e `RN-014` (`US-010`) já são `ativa` em `regras-negocio.md`, mas ainda constam como `proposta`/`propostas` na seção `1.3` de `US-011`..`US-015`.
-  5. **Rastreabilidade & Épicos:** coluna `Histórias Vinculadas` em [regras-negocio.md](./regras-negocio.md) desatualizada frente ao frontmatter das histórias; omissões pontuais de `RN-006` no frontmatter de `US-011` e `RN-001` no de `US-013`; e [EP-001](./epicos/EP-001-portal-parametrizacao-regras.md)/[EP-002](./epicos/EP-002-runtime-isolado-sincrono-observabilidade.md) com `status: ativo` apesar de 100% concluídos.
-- **Épico em Andamento `EP-003` — Apache KIE DMN (`contexto/epicos/EP-003-motor-decisao-apache-kie-dmn.md`):**
-  - Regras `RN-013` e `RN-014` (`ativa`), `RN-015`..`RN-016` (`proposta`) em [regras-negocio.md](./regras-negocio.md), ADR [ADR-0003](./adrs/ADR-0003-motor-apache-kie-dmn.md) e termos no [glossario-dominio.md](./glossario-dominio.md).
-  - **Concluídas:**
-    - [US-009](../historias/concluidas/US-009-cadastro-motores-kie-dmn-area-portal.md) (Área exclusiva DMN no Portal e cadastro segregado `APACHE_KIE_DMN`)
-    - [US-010](../historias/concluidas/US-010-editor-visual-dmn-rascunho-portal.md) (Editor visual DMN *lazy-loaded* no Portal e rascunhos seguros `.dmn`)
-    - [US-011](../historias/concluidas/US-011-sandbox-dmn-simulacao-portal.md) (Sandbox DMN *read-only* no Portal com execução de DRD e diagnósticos FEEL)
-  - **Restante no Backlog (`US-012` a `US-015` em `historias/backlog/`):**
-    - `US-012`: Publicação imutável de snapshots `.dmn`, Embedded Outbox e tópico Kafka dedicado
-    - `US-013`: Novo microsserviço isolado `kie-engine-runtime` (`kie-dmn-core`, Zero MongoDB, pré-compilação em *hot-reload*, REST síncrono)
-    - `US-014`: Heartbeat `APACHE_KIE_DMN` e painel de topologia DMN no Portal + Compose multi-instância
-    - `US-015`: Coleção `.dmn` (`DRD` + `Scorecard COLLECT SUM`), Insomnia e suíte E2E comparativa com evidências
-- **Estado do Ambiente Local:** parado com segurança (`docker desktop stop` executado após o `.\mvnw.cmd verify` e zero tarefas em segundo plano); a working tree contém os entregáveis da `US-011` + docs de DoD atualizados (sem `git commit`/`git push`).
+- **`US-001` a `US-015` — 100% Concluídas!** Todos os entregáveis de **`EP-001`**, **`EP-002`** e **`EP-003`** estão finalizados e movidos para [historias/concluidas/](../historias/concluidas/).
+- **Resumo das Últimas Entregas (`EP-003` encerrado em 2026-12-21):**
+  - [US-012](../historias/concluidas/US-012-publicacao-imutavel-dmn-outbox-kafka.md) *(working tree sem commit/push)*: Publicação imutável de snapshots `.dmn`, Embedded Outbox, Kafka dedicado (`plataforma-decisao.kie.rules.published.v1`) e gaveta *read-only* no Portal.
+  - [US-013](../historias/concluidas/US-013-executar-motor-isolado-apache-kie-runtime.md) *(working tree sem commit/push)*: Novo microsserviço isolado `kie-engine-runtime` (Zero MongoDB, pré-compilação em *hot-reload*, `347/347` `verify`, PITest `91%` / `100%` line).
+  - [US-014](../historias/concluidas/US-014-heartbeat-topologia-instancias-portal.md) *(working tree sem commit/push)*: Heartbeat `APACHE_KIE_DMN`, chave composta `(engineType, engineKey)` na topologia, rota lazy `/kie-engines/topology`, seção **Instâncias DMN em Execução** em `KieEngineDetailPageComponent`, `docker-compose.kie-runtimes.yml` (`:8091/:8092/:8093`), `351/351` Maven `verify`, PITest `control-plane` `86%` / `kie-engine-runtime` `88%` (`100%` line), Vitest `62/62` (`151/151`), StrykerJS focado `86,98%` (`0` sem cobertura), Playwright mock `15/15` e `RN-016` -> `ativa`.
+  - [US-015](../historias/concluidas/US-015-exemplos-dmn-benchmark-e2e-evidencias.md) *(working tree sem commit/push)*: Exemplos DMN 1.5 (`credito-scorecard-dmn` + `elegibilidade-seguro-dmn`), Insomnia Export v4, `validar-exemplos-dmn-local.ps1` (`2x` `12/12`), `executar-e2e-us015.ps1` ao vivo (`11.5 s`, **`24/24` asserções**, compilação `902.38`/`858.13`/`729.43 ms`, convergência `996`/`902 ms`, latência aquecida Client `avg` `9.60`/`9.73 ms`, `p95` `11.31`/`10.34 ms`, Server `avg` `1.42`/`0.70 ms`), evidências geradas em `evidencias-e2e-dmn/20261221-152219/` (`quadro-desempenho-dmn.md` `1.890` bytes, `resultado-execucao-dmn.md` `5.253` bytes, `navegacao-portal-dmn.webm` `2.713.647` bytes), `ng build` OK (`295.05 kB`) e Playwright mock `15/15`.
+- **Estado do Ambiente Local:** Docker Desktop encerrado (`docker desktop stop`), zero tarefas em segundo plano, `historias/backlog/` e `historias/em-desenvolvimento/` apenas com `.gitkeep`, e alterações de `US-012`..`US-015` preservadas no working tree (sem `git commit` / `git push`).
 
 ---
 
@@ -147,14 +135,14 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, ep-003, us-009, us-010,
 - **JDK 25:** instalado em `C:\Program Files\Java\jdk-25`, porém `JAVA_HOME` global aponta para JDK 21. Sempre exportar `$env:JAVA_HOME = 'C:\Program Files\Java\jdk-25'; $env:Path = "$env:JAVA_HOME\bin;$env:Path"` antes de rodar `./mvnw.cmd`.
 - **Node/npm:** atualizado para **Node `v22.23.5`** / `npm 10.9.9` (`C:\Program Files\nodejs\`). No PowerShell, execute `npm.cmd` / `npx.cmd` pois `npm.ps1` é bloqueado pela ExecutionPolicy local.
 - **Playwright Chromium:** browser instalado localmente (`playwright install chromium`).
-- **Docker:** **Docker Desktop (`29.9.3`, `OSType=linux`)** com containers compartilhados `local-mongodb` (`:27017`), `local-kafka` (`:9092`), `local-kafka-ui` (`:8085`) e `local-mongo-express` (`:8086`) em `infra/local/docker-compose.yml`, e compose multi-instância dos runtimes em `Produtos/plataforma-decisao/infra/local/docker-compose.runtimes.yml`. Em execução pelo terminal automatizado, inicie e encerre o Docker Desktop na mesma sessão (`docker desktop start` ... `docker desktop stop`).
+- **Docker:** **Docker Desktop (`29.9.3`, `OSType=linux`)** com containers compartilhados `local-mongodb` (`:27017`), `local-kafka` (`:9092`), `local-kafka-ui` (`:8085`) e `local-mongo-express` (`:8086`) em `infra/local/docker-compose.yml`, e compose multi-instância dos runtimes em `Produtos/plataforma-decisao/infra/local/docker-compose.runtimes.yml` (mais futuro `docker-compose.kie-runtimes.yml` na `US-014` em `:8091..:8093`). Em execução pelo terminal automatizado, inicie e encerre o Docker Desktop na mesma sessão (`docker desktop start` ... `docker desktop stop`).
 
 ---
 
 ## 4. Próximo Passo Recomendado na Nova Sessão
 
-> **Opção A — Corrigir primeiro as pendências documentais/topologia listadas na seção 2 e depois seguir para a `US-012`:**
-> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md`, aplique as correções pendentes da seção 2 e em seguida refine e execute a `US-012` (`Produtos/plataforma-decisao/historias/backlog/US-012-publicacao-imutavel-dmn-outbox-kafka.md`)."*
->
-> **Opção B — Seguir direto para a `US-012` (Publicação imutável DMN, Embedded Outbox e Kafka):**
-> *"Leia `Produtos/plataforma-decisao/contexto/estado-sessao.md` e `Produtos/plataforma-decisao/historias/backlog/US-012-publicacao-imutavel-dmn-outbox-kafka.md` para refinar tecnicamente e executar a US-012."*
+> **Sem histórias pendentes no backlog (`EP-001`, `EP-002` e `EP-003` 100% concluídos).**
+> Sugestões opcionais para a próxima sessão:
+> 1. Revisar e commitar as entregas de `US-012`, `US-013`, `US-014` e `US-015` no repositório Git.
+> 2. Acompanhar a publicação GA do Apache KIE `10.3.0` (suporte nativo a Spring Boot 4).
+> 3. Iniciar um novo épico (ex.: RBAC / aprovação *maker-checker*, alertas externos de topologia ou suporte a DRL/PMML).
