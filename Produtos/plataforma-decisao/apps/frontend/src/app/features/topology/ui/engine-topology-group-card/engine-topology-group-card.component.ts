@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { EngineTopologyResponse } from '../../models/topology.model';
 import { InstanceStatusBadgeComponent } from '../instance-status-badge/instance-status-badge.component';
@@ -14,6 +14,13 @@ import { InstanceStatusBadgeComponent } from '../instance-status-badge/instance-
         <div>
           <div class="group-card__title">
             <h2>{{ group().engineName }}</h2>
+            <span
+              class="type-pill"
+              [class.type-pill--kie]="isKie()"
+              [attr.aria-label]="isKie() ? 'Motor Apache KIE DMN' : 'Motor Nativo'"
+            >
+              {{ isKie() ? 'KIE DMN' : 'Nativo' }}
+            </span>
             @if (!group().registered) {
               <span class="orphan-pill" aria-label="Motor não cadastrado no Portal">Não cadastrado</span>
             }
@@ -32,7 +39,7 @@ import { InstanceStatusBadgeComponent } from '../instance-status-badge/instance-
             <span class="meta-chip meta-chip--warn">Defasadas: <strong>{{ group().outOfSyncCount }}</strong></span>
           }
           @if (group().registered) {
-            <a class="btn btn--secondary" [routerLink]="['/engines', group().engineKey]">Detalhes</a>
+            <a class="btn btn--secondary" [routerLink]="detailRoute()">Detalhes</a>
           }
         </div>
       </header>
@@ -53,7 +60,7 @@ import { InstanceStatusBadgeComponent } from '../instance-status-badge/instance-
               </tr>
             </thead>
             <tbody>
-              @for (inst of group().instances; track inst.instanceId) {
+              @for (inst of group().instances; track inst.engineType + ':' + inst.instanceId) {
                 <tr>
                   <td class="mono">{{ inst.instanceId }}</td>
                   <td>
@@ -92,6 +99,7 @@ import { InstanceStatusBadgeComponent } from '../instance-status-badge/instance-
 
     .group-card__title {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 0.6rem;
 
@@ -127,6 +135,20 @@ import { InstanceStatusBadgeComponent } from '../instance-status-badge/instance-
       border: 1px solid var(--color-warning-border);
     }
 
+    .type-pill {
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #1e293b;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .type-pill--kie {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
     .orphan-pill {
       padding: 0.15rem 0.5rem;
       border-radius: 999px;
@@ -147,4 +169,10 @@ import { InstanceStatusBadgeComponent } from '../instance-status-badge/instance-
 })
 export class EngineTopologyGroupCardComponent {
   readonly group = input.required<EngineTopologyResponse>();
+
+  protected readonly isKie = computed(() => this.group().engineType === 'APACHE_KIE_DMN');
+
+  protected readonly detailRoute = computed(() =>
+    this.isKie() ? ['/kie-engines', this.group().engineKey] : ['/engines', this.group().engineKey]
+  );
 }

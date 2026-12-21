@@ -7,6 +7,7 @@ import java.time.Instant;
  */
 public record InstanceTopologyResponse(
     String instanceId,
+    String engineType,
     String engineKey,
     Integer activeVersion,
     String connectivityStatus,

@@ -6,7 +6,10 @@
       <p>Gerencie motores baseados no padrão aberto DMN/FEEL de forma isolada dos motores nativos.</p>
     </div>
 
-    <a class="btn btn--primary" routerLink="/kie-engines/new">Novo motor DMN</a>
+    <div class="row-actions">
+      <a class="btn btn--secondary" routerLink="/kie-engines/topology">Topologia DMN</a>
+      <a class="btn btn--primary" routerLink="/kie-engines/new">Novo motor DMN</a>
+    </div>
   </header>
 
   <form class="filters card" (ngSubmit)="onSearchSubmit()" role="search" aria-label="Filtrar motores DMN">

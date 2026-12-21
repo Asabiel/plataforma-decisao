@@ -42,7 +42,12 @@ public class MongoKieEngineRepositoryAdapter implements KieEngineRepositoryPort 
     @Override
     public KieEngine save(KieEngine engine) {
         try {
-            KieEngineDocument saved = repository.save(mapper.toDocument(engine));
+            KieEngineDocument document = mapper.toDocument(engine);
+            if (engine.version() != null && engine.id() != null) {
+                repository.findById(engine.id())
+                    .ifPresent(existing -> document.setPublishedVersionSequence(existing.getPublishedVersionSequence()));
+            }
+            KieEngineDocument saved = repository.save(document);
             return mapper.toDomain(saved);
         } catch (DuplicateKeyException ex) {
             throw new KieEngineAlreadyExistsException(engine.engineKey().value());

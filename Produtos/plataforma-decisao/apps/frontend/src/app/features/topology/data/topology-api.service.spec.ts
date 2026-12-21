@@ -20,7 +20,7 @@ describe('TopologyApiService', () => {
     controller.verify();
   });
 
-  it('deve consultar topologia sem filtros e com filtros combinados', () => {
+  it('deve consultar topologia sem filtros e com filtros combinados incluindo engineType', () => {
     service.getTopology().subscribe();
     const unfiltered = controller.expectOne('/api/v1/topology');
     expect(unfiltered.request.method).toBe('GET');
@@ -37,7 +37,8 @@ describe('TopologyApiService', () => {
 
     service
       .getTopology({
-        engineKey: ' elegibilidade-credito ',
+        engineKey: ' credito-scorecard-dmn ',
+        engineType: 'APACHE_KIE_DMN',
         status: 'ONLINE',
         syncStatus: 'OUT_OF_SYNC',
       })
@@ -45,7 +46,8 @@ describe('TopologyApiService', () => {
     const filtered = controller.expectOne(
       (req) =>
         req.url === '/api/v1/topology' &&
-        req.params.get('engineKey') === 'elegibilidade-credito' &&
+        req.params.get('engineKey') === 'credito-scorecard-dmn' &&
+        req.params.get('engineType') === 'APACHE_KIE_DMN' &&
         req.params.get('status') === 'ONLINE' &&
         req.params.get('syncStatus') === 'OUT_OF_SYNC'
     );
@@ -60,15 +62,31 @@ describe('TopologyApiService', () => {
     });
   });
 
-  it('deve consultar instâncias de um motor específico com encodeURIComponent', () => {
+  it('deve consultar instâncias nativas e KIE DMN com encodeURIComponent', () => {
     service.getEngineInstances('elegibilidade credito').subscribe();
-    const req = controller.expectOne('/api/v1/engines/elegibilidade%20credito/instances');
-    expect(req.request.method).toBe('GET');
-    req.flush({
+    const nativeReq = controller.expectOne('/api/v1/engines/elegibilidade%20credito/instances');
+    expect(nativeReq.request.method).toBe('GET');
+    nativeReq.flush({
+      engineType: 'NATIVE',
       engineKey: 'elegibilidade credito',
       engineName: 'Crédito',
       registered: true,
       latestPublishedVersion: 1,
+      onlineCount: 0,
+      offlineCount: 0,
+      outOfSyncCount: 0,
+      instances: [],
+    });
+
+    service.getKieEngineInstances('credito scorecard').subscribe();
+    const kieReq = controller.expectOne('/api/v1/kie-engines/credito%20scorecard/instances');
+    expect(kieReq.request.method).toBe('GET');
+    kieReq.flush({
+      engineType: 'APACHE_KIE_DMN',
+      engineKey: 'credito scorecard',
+      engineName: 'Scorecard',
+      registered: true,
+      latestPublishedVersion: 2,
       onlineCount: 0,
       offlineCount: 0,
       outOfSyncCount: 0,

@@ -6,6 +6,7 @@ COPY mvnw pom.xml ./
 COPY control-plane/pom.xml control-plane/pom.xml
 COPY decision-core/pom.xml decision-core/pom.xml
 COPY engine-runtime/pom.xml engine-runtime/pom.xml
+COPY kie-engine-runtime/pom.xml kie-engine-runtime/pom.xml
 
 RUN chmod +x mvnw && ./mvnw -pl engine-runtime -am dependency:go-offline -B
 

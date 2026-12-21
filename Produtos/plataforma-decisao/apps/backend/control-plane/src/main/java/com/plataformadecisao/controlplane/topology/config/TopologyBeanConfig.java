@@ -2,6 +2,7 @@ package com.plataformadecisao.controlplane.topology.config;
 
 import com.plataformadecisao.controlplane.topology.application.service.HeartbeatIngestionService;
 import com.plataformadecisao.controlplane.topology.application.service.TopologyQueryService;
+import com.plataformadecisao.controlplane.topology.domain.model.TopologyEngineType;
 import com.plataformadecisao.controlplane.topology.domain.model.TopologyFilter;
 import com.plataformadecisao.controlplane.topology.domain.port.in.GetTopologyUseCase;
 import com.plataformadecisao.controlplane.topology.domain.port.out.EngineCatalogPort;
@@ -70,6 +71,39 @@ public class TopologyBeanConfig {
                 )
                 .description("Quantidade de instâncias isoladas defasadas (OUT_OF_SYNC)")
                 .register(registry);
+
+            for (TopologyEngineType type : TopologyEngineType.values()) {
+                TopologyFilter typeFilter = new TopologyFilter(null, type, null, null);
+                Gauge.builder(
+                        "plataforma_decisao_instances_by_type",
+                        getTopologyUseCase,
+                        uc -> uc.getTopology(typeFilter).totalOnlineInstances()
+                    )
+                    .description("Quantidade de instâncias isoladas segmentadas por engineType e status")
+                    .tag("engineType", type.name())
+                    .tag("status", "ONLINE")
+                    .register(registry);
+
+                Gauge.builder(
+                        "plataforma_decisao_instances_by_type",
+                        getTopologyUseCase,
+                        uc -> uc.getTopology(typeFilter).totalOfflineInstances()
+                    )
+                    .description("Quantidade de instâncias isoladas segmentadas por engineType e status")
+                    .tag("engineType", type.name())
+                    .tag("status", "OFFLINE")
+                    .register(registry);
+
+                Gauge.builder(
+                        "plataforma_decisao_instances_by_type",
+                        getTopologyUseCase,
+                        uc -> uc.getTopology(typeFilter).totalOutOfSyncInstances()
+                    )
+                    .description("Quantidade de instâncias isoladas segmentadas por engineType e status")
+                    .tag("engineType", type.name())
+                    .tag("status", "OUT_OF_SYNC")
+                    .register(registry);
+            }
         };
     }
 }

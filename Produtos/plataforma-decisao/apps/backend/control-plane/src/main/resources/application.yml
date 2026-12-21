@@ -53,6 +53,7 @@ app:
   kafka:
     topics:
       rules-published: ${APP_KAFKA_TOPICS_RULES_PUBLISHED:plataforma-decisao.rules.published.v1}
+      kie-rules-published: ${APP_KAFKA_TOPICS_KIE_RULES_PUBLISHED:plataforma-decisao.kie.rules.published.v1}
       runtime-heartbeat: ${APP_KAFKA_TOPICS_RUNTIME_HEARTBEAT:plataforma-decisao.runtime.heartbeat.v1}
       runtime-heartbeat-dlt: ${APP_KAFKA_TOPICS_RUNTIME_HEARTBEAT_DLT:plataforma-decisao.runtime.heartbeat.v1-dlt}
   topology:

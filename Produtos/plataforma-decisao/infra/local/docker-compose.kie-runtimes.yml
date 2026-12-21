@@ -1,0 +1,78 @@
+services:
+  kie-runtime-credito-1:
+    build:
+      context: ../../apps/backend
+      dockerfile: kie-engine-runtime/Dockerfile
+    image: plataforma-decisao/kie-engine-runtime:local
+    container_name: pd-kie-runtime-credito-1
+    ports:
+      - "8091:8081"
+    environment:
+      SERVER_PORT: 8081
+      ENGINE_KEY: credito-scorecard-dmn
+      INSTANCE_ID: kie-credito-1
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      CONTROL_PLANE_URL: http://host.docker.internal:8080
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 25s
+    networks:
+      - dev-local-net
+
+  kie-runtime-credito-2:
+    image: plataforma-decisao/kie-engine-runtime:local
+    container_name: pd-kie-runtime-credito-2
+    depends_on:
+      - kie-runtime-credito-1
+    ports:
+      - "8092:8081"
+    environment:
+      SERVER_PORT: 8081
+      ENGINE_KEY: credito-scorecard-dmn
+      INSTANCE_ID: kie-credito-2
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      CONTROL_PLANE_URL: http://host.docker.internal:8080
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 25s
+    networks:
+      - dev-local-net
+
+  kie-runtime-seguro-1:
+    image: plataforma-decisao/kie-engine-runtime:local
+    container_name: pd-kie-runtime-seguro-1
+    depends_on:
+      - kie-runtime-credito-1
+    ports:
+      - "8093:8081"
+    environment:
+      SERVER_PORT: 8081
+      ENGINE_KEY: elegibilidade-seguro-dmn
+      INSTANCE_ID: kie-seguro-1
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      CONTROL_PLANE_URL: http://host.docker.internal:8080
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 25s
+    networks:
+      - dev-local-net
+
+networks:
+  dev-local-net:
+    external: true
+    name: local_dev-local-net

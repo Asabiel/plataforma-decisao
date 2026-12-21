@@ -17,6 +17,9 @@ export class TopologyApiService {
     if (engineKey) {
       params = params.set('engineKey', engineKey);
     }
+    if (filters.engineType) {
+      params = params.set('engineType', filters.engineType);
+    }
     if (filters.status) {
       params = params.set('status', filters.status);
     }
@@ -29,6 +32,12 @@ export class TopologyApiService {
   getEngineInstances(engineKey: string): Observable<EngineTopologyResponse> {
     return this.http.get<EngineTopologyResponse>(
       `/api/v1/engines/${encodeURIComponent(engineKey)}/instances`
+    );
+  }
+
+  getKieEngineInstances(engineKey: string): Observable<EngineTopologyResponse> {
+    return this.http.get<EngineTopologyResponse>(
+      `/api/v1/kie-engines/${encodeURIComponent(engineKey)}/instances`
     );
   }
 }

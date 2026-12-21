@@ -1,6 +1,7 @@
 package com.plataformadecisao.controlplane.topology.domain.port.out;
 
 import com.plataformadecisao.controlplane.topology.domain.model.RuntimeInstanceRecord;
+import com.plataformadecisao.controlplane.topology.domain.model.TopologyEngineType;
 import com.plataformadecisao.core.engine.EngineKey;
 import java.util.List;
 
@@ -13,5 +14,5 @@ public interface RuntimeInstanceRepositoryPort {
 
     List<RuntimeInstanceRecord> findAll();
 
-    List<RuntimeInstanceRecord> findByEngineKey(EngineKey engineKey);
+    List<RuntimeInstanceRecord> findByEngineTypeAndKey(TopologyEngineType engineType, EngineKey engineKey);
 }

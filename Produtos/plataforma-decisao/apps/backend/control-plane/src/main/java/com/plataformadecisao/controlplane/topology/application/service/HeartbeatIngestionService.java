@@ -1,6 +1,7 @@
 package com.plataformadecisao.controlplane.topology.application.service;
 
 import com.plataformadecisao.controlplane.topology.domain.model.RuntimeInstanceRecord;
+import com.plataformadecisao.controlplane.topology.domain.model.TopologyEngineType;
 import com.plataformadecisao.controlplane.topology.domain.port.in.RecordHeartbeatUseCase;
 import com.plataformadecisao.controlplane.topology.domain.port.out.RuntimeInstanceRepositoryPort;
 import com.plataformadecisao.core.engine.EngineKey;
@@ -9,7 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Orquestra a validação e persistência monotônica idempotente dos heartbeats recebidos (CA-02).
+ * Orquestra a validação e persistência monotônica idempotente dos heartbeats recebidos (RN-016).
  */
 public class HeartbeatIngestionService implements RecordHeartbeatUseCase {
 
@@ -24,8 +25,12 @@ public class HeartbeatIngestionService implements RecordHeartbeatUseCase {
     @Override
     public boolean record(RecordHeartbeatCommand command) {
         Objects.requireNonNull(command, "RecordHeartbeatCommand não pode ser nulo.");
+        TopologyEngineType engineType = command.engineType() == null
+            ? TopologyEngineType.NATIVE
+            : command.engineType();
         EngineKey engineKey = new EngineKey(command.engineKey());
         RuntimeInstanceRecord record = RuntimeInstanceRecord.fromHeartbeat(
+            engineType,
             engineKey,
             command.instanceId(),
             command.activeVersion(),
@@ -36,7 +41,8 @@ public class HeartbeatIngestionService implements RecordHeartbeatUseCase {
         boolean applied = repositoryPort.upsertMonotonic(record);
         if (applied) {
             log.debug(
-                "Heartbeat registrado: engineKey={}, instanceId={}, activeVersion={}, timestamp={}",
+                "Heartbeat registrado: engineType={}, engineKey={}, instanceId={}, activeVersion={}, timestamp={}",
+                record.engineType(),
                 record.engineKey().value(),
                 record.instanceId(),
                 record.activeVersion(),
@@ -44,7 +50,8 @@ public class HeartbeatIngestionService implements RecordHeartbeatUseCase {
             );
         } else {
             log.debug(
-                "Heartbeat atrasado/duplicado descartado monotonicamente: engineKey={}, instanceId={}, timestamp={}",
+                "Heartbeat atrasado/duplicado descartado monotonicamente: engineType={}, engineKey={}, instanceId={}, timestamp={}",
+                record.engineType(),
                 record.engineKey().value(),
                 record.instanceId(),
                 record.lastHeartbeatAt()

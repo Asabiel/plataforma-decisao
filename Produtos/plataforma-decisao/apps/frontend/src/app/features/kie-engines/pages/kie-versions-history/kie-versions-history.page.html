@@ -1,0 +1,120 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <a class="back-link" [routerLink]="['/kie-engines', engineKey()]">← Voltar aos detalhes do motor DMN</a>
+      <h1>
+        @if (store.engine(); as engine) {
+          Versões DMN publicadas — {{ engine.name }}
+        } @else {
+          Versões DMN publicadas — {{ engineKey() }}
+        }
+      </h1>
+      <p class="page-subtitle">
+        Snapshots imutáveis de modelos <code>.dmn</code> com checksum SHA-256 (<code>RN-006</code> / <code>RN-014</code>)
+        distribuídos via Kafka (<code>RN-007</code>).
+        @if (store.activeVersionNumber(); as activeVer) {
+          <span class="active-indicator">Versão ativa: <strong class="mono">v{{ activeVer }}</strong></span>
+        }
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <a class="btn btn--secondary" [routerLink]="['/kie-engines', engineKey(), 'editor']">
+        Editor DMN
+      </a>
+      <a class="btn btn--secondary" [routerLink]="['/kie-engines', engineKey(), 'sandbox']">
+        Sandbox DMN
+      </a>
+      <button
+        type="button"
+        class="btn btn--primary"
+        [disabled]="!canOpenPublishDialog()"
+        (click)="openPublishDialog()"
+      >
+        Publicar nova versão
+      </button>
+    </div>
+  </header>
+
+  @if (store.lastPublishedVersion(); as publishedVer) {
+    <div class="success-banner" role="status" aria-live="polite">
+      Snapshot DMN <strong class="mono">v{{ publishedVer }}</strong> publicado com sucesso e registrado no histórico imutável.
+    </div>
+  }
+
+  <app-problem-detail-alert [problem]="store.error()" />
+
+  @if (store.loading()) {
+    <div class="state-box" aria-busy="true">
+      <h2>Carregando histórico de versões DMN...</h2>
+      <p>Consultando snapshots publicados no Control Plane.</p>
+    </div>
+  } @else if (store.isEmpty()) {
+    <div class="state-box">
+      <h2>Nenhuma versão DMN publicada ainda</h2>
+      <p>
+        Edite o diagrama DRD no Editor DMN e clique em <strong>Publicar nova versão</strong> para gerar o snapshot imutável v1.
+      </p>
+      <div class="empty-actions">
+        <a class="btn btn--secondary" [routerLink]="['/kie-engines', engineKey(), 'editor']">
+          Abrir Editor DMN
+        </a>
+        <button
+          type="button"
+          class="btn btn--primary"
+          [disabled]="!canOpenPublishDialog()"
+          (click)="openPublishDialog()"
+        >
+          Publicar v1
+        </button>
+      </div>
+    </div>
+  } @else if (store.versions().length > 0) {
+    <div class="card">
+      <app-kie-version-history-table
+        [engineKey]="engineKey()"
+        [versions]="store.versions()"
+        [activeVersionNumber]="store.activeVersionNumber()"
+        [loading]="store.loadingSnapshot()"
+        (inspectRequested)="onInspectVersion($event)"
+      />
+
+      @if (store.totalPages() > 1) {
+        <nav class="pagination" aria-label="Paginação de versões DMN publicadas">
+          <button
+            type="button"
+            class="btn btn--secondary btn--sm"
+            [disabled]="!store.hasPreviousPage()"
+            (click)="onChangePage(store.page() - 1)"
+          >
+            Anterior
+          </button>
+          <span>Página {{ store.page() + 1 }} de {{ store.totalPages() }}</span>
+          <button
+            type="button"
+            class="btn btn--secondary btn--sm"
+            [disabled]="!store.hasNextPage()"
+            (click)="onChangePage(store.page() + 1)"
+          >
+            Próxima
+          </button>
+        </nav>
+      }
+    </div>
+  }
+
+  <app-kie-publish-version-dialog
+    [open]="publishDialogOpen()"
+    [engineKey]="engineKey()"
+    [draftSummary]="store.draftSummary()"
+    [publishing]="store.publishing()"
+    [problem]="store.publishError()"
+    (confirmed)="onConfirmPublish($event)"
+    (cancelled)="closePublishDialog()"
+  />
+
+  <app-kie-version-snapshot-drawer
+    [snapshot]="store.selectedSnapshot()"
+    (closed)="store.closeSnapshot()"
+  />
+</section>

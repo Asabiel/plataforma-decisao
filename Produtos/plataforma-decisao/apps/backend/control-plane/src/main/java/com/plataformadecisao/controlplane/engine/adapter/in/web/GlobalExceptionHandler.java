@@ -16,6 +16,7 @@ import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieDmnSecurity
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieEngineAlreadyExistsException;
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieEngineConcurrencyException;
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieEngineNotFoundException;
+import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieIdempotencyConflictException;
 import com.plataformadecisao.controlplane.publication.domain.exception.EmptyRuleSetPublicationException;
 import com.plataformadecisao.controlplane.publication.domain.exception.IdempotencyConflictException;
 import com.plataformadecisao.controlplane.ruleset.domain.exception.RuleDraftConcurrencyException;
@@ -209,6 +210,16 @@ public class GlobalExceptionHandler {
     ) {
         return build(HttpStatus.NOT_FOUND, "kie-snapshot-not-found", "Snapshot DMN publicado não encontrado",
             ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(KieIdempotencyConflictException.class)
+    ResponseEntity<ProblemDetail> onKieIdempotencyConflict(
+        KieIdempotencyConflictException ex,
+        HttpServletRequest request
+    ) {
+        return build(HttpStatus.CONFLICT, "idempotency-conflict", "Conflito de idempotência",
+            ex.getMessage(), ex.getCode(),
+            List.of(new FieldViolationResponse("Idempotency-Key", ex.getMessage())), request);
     }
 
     @ExceptionHandler(KieDmnDraftConcurrencyException.class)

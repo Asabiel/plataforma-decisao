@@ -1,12 +1,14 @@
 package com.plataformadecisao.controlplane.topology.adapter.out.persistence;
 
 import com.plataformadecisao.controlplane.topology.domain.model.RuntimeInstanceRecord;
+import com.plataformadecisao.controlplane.topology.domain.model.TopologyEngineType;
 import com.plataformadecisao.controlplane.topology.domain.port.out.RuntimeInstanceRepositoryPort;
 import com.plataformadecisao.core.engine.EngineKey;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -14,7 +16,8 @@ import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Component;
 
 /**
- * Adaptador MongoDB que persiste heartbeats com upsert atômico condicional monotônico ({@code lastHeartbeatAt <= incoming}).
+ * Adaptador MongoDB que persiste heartbeats com upsert atômico condicional monotônico
+ * ({@code lastHeartbeatAt <= incoming}) e chave composta {@code (engineType, engineKey, instanceId)} (RN-016).
  */
 @Component
 public class MongoRuntimeInstanceRepositoryAdapter implements RuntimeInstanceRepositoryPort {
@@ -41,6 +44,7 @@ public class MongoRuntimeInstanceRepositoryAdapter implements RuntimeInstanceRep
         );
         Update update = new Update()
             .setOnInsert("_id", record.id())
+            .set("engineType", record.engineType().name())
             .set("engineKey", record.engineKey().value())
             .set("instanceId", record.instanceId())
             .set("activeVersion", record.activeVersion())
@@ -65,8 +69,23 @@ public class MongoRuntimeInstanceRepositoryAdapter implements RuntimeInstanceRep
     }
 
     @Override
-    public List<RuntimeInstanceRecord> findByEngineKey(EngineKey engineKey) {
-        return repository.findByEngineKeyOrderByInstanceIdAsc(engineKey.value()).stream()
+    public List<RuntimeInstanceRecord> findByEngineTypeAndKey(TopologyEngineType engineType, EngineKey engineKey) {
+        Criteria typeCriteria = engineType == TopologyEngineType.NATIVE
+            ? new Criteria().orOperator(
+                Criteria.where("engineType").is(TopologyEngineType.NATIVE.name()),
+                Criteria.where("engineType").exists(false),
+                Criteria.where("engineType").is(null)
+            )
+            : Criteria.where("engineType").is(engineType.name());
+
+        Query query = Query.query(
+            new Criteria().andOperator(
+                Criteria.where("engineKey").is(engineKey.value()),
+                typeCriteria
+            )
+        ).with(Sort.by(Sort.Direction.ASC, "instanceId"));
+
+        return mongoTemplate.find(query, RuntimeInstanceDocument.class).stream()
             .map(MongoRuntimeInstanceRepositoryAdapter::toDomain)
             .toList();
     }
@@ -74,6 +93,7 @@ public class MongoRuntimeInstanceRepositoryAdapter implements RuntimeInstanceRep
     private static RuntimeInstanceRecord toDomain(RuntimeInstanceDocument doc) {
         return new RuntimeInstanceRecord(
             doc.getId(),
+            TopologyEngineType.fromRawOrDefault(doc.getEngineType()),
             new EngineKey(doc.getEngineKey()),
             doc.getInstanceId(),
             doc.getActiveVersion(),

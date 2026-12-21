@@ -5,6 +5,7 @@ import {
   AutoRefreshIntervalMs,
   ConnectivityStatus,
   EngineTopologyResponse,
+  TopologyEngineType,
   TopologyResponse,
   VersionSyncStatus,
 } from '../models/topology.model';
@@ -17,6 +18,7 @@ export class TopologyStore {
   private readonly _topology = signal<TopologyResponse | null>(null);
   private readonly _engineTopology = signal<EngineTopologyResponse | null>(null);
   private readonly _filterEngineKey = signal('');
+  private readonly _filterEngineType = signal<TopologyEngineType | ''>('');
   private readonly _filterStatus = signal<ConnectivityStatus | ''>('');
   private readonly _filterSyncStatus = signal<VersionSyncStatus | ''>('');
   private readonly _autoRefreshIntervalMs = signal<AutoRefreshIntervalMs>(10000);
@@ -29,6 +31,7 @@ export class TopologyStore {
   readonly topology = this._topology.asReadonly();
   readonly engineTopology = this._engineTopology.asReadonly();
   readonly filterEngineKey = this._filterEngineKey.asReadonly();
+  readonly filterEngineType = this._filterEngineType.asReadonly();
   readonly filterStatus = this._filterStatus.asReadonly();
   readonly filterSyncStatus = this._filterSyncStatus.asReadonly();
   readonly autoRefreshIntervalMs = this._autoRefreshIntervalMs.asReadonly();
@@ -59,13 +62,15 @@ export class TopologyStore {
     () => !this._loading() && !this._error() && this.totalDetectedInstances() === 0
   );
 
-  async loadTopology(): Promise<void> {
+  async loadTopology(overrideEngineType?: TopologyEngineType | ''): Promise<void> {
     this._loading.set(true);
     this._error.set(null);
+    const engineType = overrideEngineType !== undefined ? overrideEngineType : this._filterEngineType();
     try {
       const response = await firstValueFrom(
         this.api.getTopology({
           engineKey: this._filterEngineKey(),
+          engineType,
           status: this._filterStatus(),
           syncStatus: this._filterSyncStatus(),
         })
@@ -93,8 +98,26 @@ export class TopologyStore {
     }
   }
 
+  async loadKieEngineInstances(engineKey: string): Promise<void> {
+    this._loadingEngineInstances.set(true);
+    this._engineInstancesError.set(null);
+    try {
+      const response = await firstValueFrom(this.api.getKieEngineInstances(engineKey));
+      this._engineTopology.set(response);
+    } catch (err) {
+      this._engineTopology.set(null);
+      this._engineInstancesError.set(normalizeHttpError(err));
+    } finally {
+      this._loadingEngineInstances.set(false);
+    }
+  }
+
   setFilterEngineKey(value: string): void {
     this._filterEngineKey.set(value);
+  }
+
+  setFilterEngineType(value: TopologyEngineType | ''): void {
+    this._filterEngineType.set(value);
   }
 
   setFilterStatus(value: ConnectivityStatus | ''): void {
@@ -111,6 +134,7 @@ export class TopologyStore {
 
   clearFilters(): void {
     this._filterEngineKey.set('');
+    this._filterEngineType.set('');
     this._filterStatus.set('');
     this._filterSyncStatus.set('');
   }

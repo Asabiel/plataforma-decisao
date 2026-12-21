@@ -217,4 +217,26 @@ describe('DmnVisualEditorHostComponent', () => {
     handleMock.setContent.mockRejectedValueOnce(new Error('setContent indisponível'));
     await expect(fixture.componentInstance.syncExternalXml('<definitions id="safe"/>')).resolves.toBeUndefined();
   });
+
+  it('deve repassar readOnly=true sem assinar alterações de conteúdo no modo somente leitura', async () => {
+    fixture = TestBed.createComponent(DmnVisualEditorHostComponent);
+    fixture.componentRef.setInput('initialXml', '<definitions id="ro"/>');
+    fixture.componentRef.setInput('readOnly', true);
+
+    fixture.detectChanges();
+    await flushMicrotasks();
+    fixture.detectChanges();
+
+    const callArgs = loaderMock.openEditor.mock.calls[0][0] as {
+      initialXml: string;
+      readOnly?: boolean;
+    };
+    expect(callArgs.initialXml).toBe('<definitions id="ro"/>');
+    expect(callArgs.readOnly).toBe(true);
+    expect(handleMock.subscribeToContentChanges).not.toHaveBeenCalled();
+
+    fixture.destroy();
+    expect(handleMock.unsubscribeToContentChanges).not.toHaveBeenCalled();
+    expect(handleMock.close).toHaveBeenCalledTimes(1);
+  });
 });

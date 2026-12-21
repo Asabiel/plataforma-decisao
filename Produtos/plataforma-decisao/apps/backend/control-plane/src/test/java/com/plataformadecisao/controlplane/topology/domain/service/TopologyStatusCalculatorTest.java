@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.plataformadecisao.controlplane.topology.domain.model.ConnectivityStatus;
+import com.plataformadecisao.controlplane.topology.domain.model.EngineTopologyKey;
 import com.plataformadecisao.controlplane.topology.domain.model.InstanceTopologyView;
 import com.plataformadecisao.controlplane.topology.domain.model.RuntimeInstanceRecord;
+import com.plataformadecisao.controlplane.topology.domain.model.TopologyEngineType;
 import com.plataformadecisao.controlplane.topology.domain.model.VersionSyncStatus;
 import com.plataformadecisao.core.engine.EngineKey;
 import java.time.Duration;
@@ -21,7 +23,7 @@ class TopologyStatusCalculatorTest {
     private final TopologyStatusCalculator calculator = new TopologyStatusCalculator(Duration.ofSeconds(30));
 
     @Test
-    void shouldValidateConstructorTimeout() {
+    void shouldValidateConstructorTimeoutAndTopologyEngineTypeHelpers() {
         assertThatThrownBy(() -> new TopologyStatusCalculator(null))
             .isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> new TopologyStatusCalculator(Duration.ZERO))
@@ -29,6 +31,21 @@ class TopologyStatusCalculatorTest {
         assertThatThrownBy(() -> new TopologyStatusCalculator(Duration.ofSeconds(-5)))
             .isInstanceOf(IllegalArgumentException.class);
         assertThat(calculator.heartbeatTimeout()).isEqualTo(Duration.ofSeconds(30));
+
+        assertThat(TopologyEngineType.fromRawOrDefault(null)).isEqualTo(TopologyEngineType.NATIVE);
+        assertThat(TopologyEngineType.fromRawOrDefault("  ")).isEqualTo(TopologyEngineType.NATIVE);
+        assertThat(TopologyEngineType.fromRawOrDefault("native")).isEqualTo(TopologyEngineType.NATIVE);
+        assertThat(TopologyEngineType.fromRawOrDefault("apache_kie_dmn")).isEqualTo(TopologyEngineType.APACHE_KIE_DMN);
+        assertThatThrownBy(() -> TopologyEngineType.fromRawOrDefault("DROOLS"))
+            .isInstanceOf(IllegalArgumentException.class);
+
+        EngineTopologyKey k1 = new EngineTopologyKey(TopologyEngineType.APACHE_KIE_DMN, "motor-a");
+        EngineTopologyKey k2 = new EngineTopologyKey(TopologyEngineType.NATIVE, "motor-a");
+        EngineTopologyKey k3 = new EngineTopologyKey(TopologyEngineType.NATIVE, "motor-b");
+        assertThat(k1.compareTo(k2)).isNegative();
+        assertThat(k2.compareTo(k3)).isNegative();
+        assertThatThrownBy(() -> new EngineTopologyKey(TopologyEngineType.NATIVE, " "))
+            .isInstanceOf(IllegalArgumentException.class);
     }
 
     @ParameterizedTest
@@ -51,8 +68,9 @@ class TopologyStatusCalculatorTest {
         boolean expectedOutdated
     ) {
         RuntimeInstanceRecord record = RuntimeInstanceRecord.fromHeartbeat(
-            new EngineKey("elegibilidade-credito"),
-            "credito-01",
+            TopologyEngineType.APACHE_KIE_DMN,
+            new EngineKey("credito-scorecard-dmn"),
+            "kie-01",
             activeVersion,
             STARTED,
             NOW.minusSeconds(secondsAgo),
@@ -61,11 +79,12 @@ class TopologyStatusCalculatorTest {
 
         InstanceTopologyView view = calculator.toView(record, latestPublishedVersion, NOW);
 
+        assertThat(view.engineType()).isEqualTo(TopologyEngineType.APACHE_KIE_DMN);
         assertThat(view.connectivityStatus()).isEqualTo(expectedConnectivity);
         assertThat(view.syncStatus()).isEqualTo(expectedSync);
         assertThat(view.outdated()).isEqualTo(expectedOutdated);
         assertThat(view.hostAddress()).isEqualTo("172.18.0.10");
-        assertThat(record.id()).isEqualTo("elegibilidade-credito:credito-01");
+        assertThat(record.id()).isEqualTo("APACHE_KIE_DMN:credito-scorecard-dmn:kie-01");
     }
 
     @Test
@@ -79,9 +98,10 @@ class TopologyStatusCalculatorTest {
             .isInstanceOf(IllegalArgumentException.class);
 
         RuntimeInstanceRecord custom = new RuntimeInstanceRecord(
-            "  custom-id ", key, "pod-1", null, STARTED, NOW, "  "
+            "  custom-id ", null, key, "pod-1", null, STARTED, NOW, "  "
         );
         assertThat(custom.id()).isEqualTo("custom-id");
+        assertThat(custom.engineType()).isEqualTo(TopologyEngineType.NATIVE);
         assertThat(custom.hostAddress()).isNull();
     }
 }

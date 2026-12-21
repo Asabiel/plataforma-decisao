@@ -11,9 +11,10 @@ describe('EngineTopologyGroupCardComponent', () => {
     }).compileComponents();
   });
 
-  it('deve renderizar motor não cadastrado, defasagem e lista de instâncias', () => {
+  it('deve renderizar motor não cadastrado, badge Nativo, defasagem e lista de instâncias', () => {
     const fixture = TestBed.createComponent(EngineTopologyGroupCardComponent);
     fixture.componentRef.setInput('group', {
+      engineType: 'NATIVE',
       engineKey: 'motor-nao-cadastrado',
       engineName: 'motor-nao-cadastrado',
       registered: false,
@@ -24,6 +25,7 @@ describe('EngineTopologyGroupCardComponent', () => {
       instances: [
         {
           instanceId: 'orfao-01',
+          engineType: 'NATIVE',
           engineKey: 'motor-nao-cadastrado',
           activeVersion: null,
           connectivityStatus: 'OFFLINE',
@@ -38,6 +40,7 @@ describe('EngineTopologyGroupCardComponent', () => {
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Nativo');
     expect(el.textContent).toContain('Não cadastrado');
     expect(el.textContent).toContain('Nenhuma');
     expect(el.textContent).toContain('orfao-01');
@@ -47,9 +50,10 @@ describe('EngineTopologyGroupCardComponent', () => {
     expect(el.querySelector('a')).toBeNull();
   });
 
-  it('deve exibir link de detalhes e estado vazio para motor cadastrado sem instâncias', () => {
+  it('deve exibir link de detalhes nativo e estado vazio', () => {
     const fixture = TestBed.createComponent(EngineTopologyGroupCardComponent);
     fixture.componentRef.setInput('group', {
+      engineType: 'NATIVE',
       engineKey: 'elegibilidade-credito',
       engineName: 'Elegibilidade Crédito',
       registered: true,
@@ -62,8 +66,43 @@ describe('EngineTopologyGroupCardComponent', () => {
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Nativo');
     expect(el.textContent).toContain('v3');
     expect(el.textContent).toContain('Nenhuma instância em execução detectada');
     expect(el.querySelector('a[href="/engines/elegibilidade-credito"]')).not.toBeNull();
+  });
+
+  it('deve exibir badge KIE DMN e link para /kie-engines/:engineKey', () => {
+    const fixture = TestBed.createComponent(EngineTopologyGroupCardComponent);
+    fixture.componentRef.setInput('group', {
+      engineType: 'APACHE_KIE_DMN',
+      engineKey: 'credito-scorecard-dmn',
+      engineName: 'Crédito Scorecard',
+      registered: true,
+      latestPublishedVersion: 2,
+      onlineCount: 1,
+      offlineCount: 0,
+      outOfSyncCount: 0,
+      instances: [
+        {
+          instanceId: 'kie-credito-1',
+          engineType: 'APACHE_KIE_DMN',
+          engineKey: 'credito-scorecard-dmn',
+          activeVersion: 2,
+          connectivityStatus: 'ONLINE',
+          syncStatus: 'SYNCHRONIZED',
+          outdated: false,
+          hostAddress: 'pd-kie-credito-1',
+          startedAt: '2026-12-21T14:00:00Z',
+          lastHeartbeatAt: '2026-12-21T15:00:00Z',
+        },
+      ],
+    });
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('KIE DMN');
+    expect(el.textContent).toContain('kie-credito-1');
+    expect(el.querySelector('a[href="/kie-engines/credito-scorecard-dmn"]')).not.toBeNull();
   });
 });

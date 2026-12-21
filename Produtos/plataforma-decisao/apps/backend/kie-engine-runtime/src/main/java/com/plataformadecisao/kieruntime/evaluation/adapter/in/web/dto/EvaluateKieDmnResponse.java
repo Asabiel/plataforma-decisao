@@ -1,0 +1,22 @@
+package com.plataformadecisao.kieruntime.evaluation.adapter.in.web.dto;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Resposta REST completa da avaliação síncrona DMN pré-compilada.
+ */
+public record EvaluateKieDmnResponse(
+    String engineKey,
+    String engineType,
+    int ruleVersion,
+    String instanceId,
+    String modelNamespace,
+    String modelName,
+    boolean hasErrors,
+    double evaluationTimeMs,
+    Map<String, Object> outputs,
+    List<KieDecisionOutcomeResponse> decisions,
+    List<KieMessageOutcomeResponse> messages
+) {
+}

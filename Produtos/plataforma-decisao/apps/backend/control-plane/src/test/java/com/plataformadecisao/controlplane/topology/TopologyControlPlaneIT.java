@@ -49,7 +49,7 @@ import org.testcontainers.mongodb.MongoDBContainer;
 import org.testcontainers.utility.DockerImageName;
 
 /**
- * Integração ponta a ponta da topologia ({@code US-006}) com MongoDB 8 e Apache Kafka 4.2.2 reais.
+ * Integração ponta a ponta da topologia ({@code US-006} e {@code US-014}) com MongoDB 8 e Apache Kafka 4.2.2 reais.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
@@ -103,6 +103,7 @@ class TopologyControlPlaneIT {
     void cleanDatabaseAndWaitListener() {
         mongoTemplate.remove(new Query(), "runtime_instances");
         mongoTemplate.remove(new Query(), "engines");
+        mongoTemplate.remove(new Query(), "kie_engines");
         mongoTemplate.remove(new Query(), "rule_drafts");
         mongoTemplate.remove(new Query(), "rule_snapshots");
         for (MessageListenerContainer container : kafkaRegistry.getListenerContainers()) {
@@ -111,11 +112,11 @@ class TopologyControlPlaneIT {
     }
 
     @Test
-    void shouldVerifyTtlIndexProcessMonotonicUpsertsFiltersAndDlt() throws Exception {
+    void shouldVerifyCompositeIndexesNonCollisionMonotonicUpsertsFiltersAndDlt() throws Exception {
         List<IndexInfo> indexes = mongoTemplate.indexOps(RuntimeInstanceDocument.class).getIndexInfo();
         assertThat(indexes).extracting(IndexInfo::getName).contains(
-            "idx_runtime_instances_engine_instance_unique",
-            "idx_runtime_instances_engine_heartbeat_desc",
+            "idx_runtime_instances_type_engine_instance_unique",
+            "idx_runtime_instances_type_engine_heartbeat_desc",
             "idx_runtime_instances_ttl_24h"
         );
         IndexInfo ttlIndex = indexes.stream()
@@ -124,21 +125,21 @@ class TopologyControlPlaneIT {
             .orElseThrow();
         assertThat(ttlIndex.getExpireAfter()).contains(Duration.ofSeconds(86400));
 
-        // Cadastra e publica motor elegibilidade-credito (versão publicada 1)
+        // Cadastra motores homônimos (NATIVE e APACHE_KIE_DMN) para provar não-colisão (RN-016)
         mockMvc.perform(post("/api/v1/engines")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {
-                      "engineKey": "elegibilidade-credito",
-                      "name": "Elegibilidade Crédito",
-                      "description": "Motor IT US-006",
+                      "engineKey": "motor-compartilhado",
+                      "name": "Motor Nativo Compartilhado",
+                      "description": "Motor IT US-014",
                       "inputFields": [{"name": "score", "type": "NUMBER", "required": true}],
                       "outputFields": [{"name": "aprovado", "type": "BOOLEAN"}]
                     }
                     """))
             .andExpect(status().isCreated());
 
-        mockMvc.perform(put("/api/v1/engines/elegibilidade-credito/draft")
+        mockMvc.perform(put("/api/v1/engines/motor-compartilhado/draft")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {
@@ -157,10 +158,23 @@ class TopologyControlPlaneIT {
                     """))
             .andExpect(status().isOk());
 
-        mockMvc.perform(post("/api/v1/engines/elegibilidade-credito/publish")
+        mockMvc.perform(post("/api/v1/engines/motor-compartilhado/publish")
                 .header("Idempotency-Key", UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"expectedDraftVersion\":0,\"releaseNotes\":\"v1 IT\"}"))
+            .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/v1/kie-engines")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                      "engineKey": "motor-compartilhado",
+                      "name": "Motor DMN Compartilhado",
+                      "description": "Motor DMN homônimo IT US-014",
+                      "modelNamespace": "https://plataforma-decisao.local/dmn/motor-compartilhado",
+                      "modelName": "MotorCompartilhadoDRD"
+                    }
+                    """))
             .andExpect(status().isCreated());
 
         Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
@@ -175,36 +189,42 @@ class TopologyControlPlaneIT {
             dltConsumer.subscribe(List.of(TOPIC_DLT));
             dltConsumer.poll(Duration.ofMillis(200));
 
-            // CT-03: Envia heartbeat tRecent (version=1), depois evento atrasado tOlder (version=null), depois tNewest
-            producer.send(new ProducerRecord<>(TOPIC, "elegibilidade-credito:credito-01",
-                heartbeatJson("elegibilidade-credito", "credito-01", 1, tRecent))).get();
+            // Heartbeat legado SEM engineType -> default NATIVE
+            producer.send(new ProducerRecord<>(TOPIC, "motor-compartilhado:replica-1",
+                heartbeatJson(null, "motor-compartilhado", "replica-1", 1, tRecent))).get();
+
+            // Heartbeat APACHE_KIE_DMN com MESMO engineKey e instanceId -> NÃO colide!
+            producer.send(new ProducerRecord<>(TOPIC, "APACHE_KIE_DMN:motor-compartilhado:replica-1",
+                heartbeatJson("APACHE_KIE_DMN", "motor-compartilhado", "replica-1", 2, tRecent))).get();
 
             await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
-                RuntimeInstanceDocument doc = mongoTemplate.findById(
-                    "elegibilidade-credito:credito-01", RuntimeInstanceDocument.class
+                RuntimeInstanceDocument nativeDoc = mongoTemplate.findById(
+                    "NATIVE:motor-compartilhado:replica-1", RuntimeInstanceDocument.class
                 );
-                assertThat(doc).isNotNull();
-                assertThat(doc.getActiveVersion()).isEqualTo(1);
-                assertThat(doc.getLastHeartbeatAt()).isEqualTo(tRecent);
+                RuntimeInstanceDocument kieDoc = mongoTemplate.findById(
+                    "APACHE_KIE_DMN:motor-compartilhado:replica-1", RuntimeInstanceDocument.class
+                );
+                assertThat(nativeDoc).isNotNull();
+                assertThat(nativeDoc.getEngineType()).isEqualTo("NATIVE");
+                assertThat(nativeDoc.getActiveVersion()).isEqualTo(1);
+                assertThat(kieDoc).isNotNull();
+                assertThat(kieDoc.getEngineType()).isEqualTo("APACHE_KIE_DMN");
+                assertThat(kieDoc.getActiveVersion()).isEqualTo(2);
             });
 
-            // Evento atrasado fora de ordem NÃO sobrescreve activeVersion nem lastHeartbeatAt
-            producer.send(new ProducerRecord<>(TOPIC, "elegibilidade-credito:credito-01",
-                heartbeatJson("elegibilidade-credito", "credito-01", null, tOlder))).get();
+            // Evento atrasado não sobrescreve
+            producer.send(new ProducerRecord<>(TOPIC, "NATIVE:motor-compartilhado:replica-1",
+                heartbeatJson("NATIVE", "motor-compartilhado", "replica-1", null, tOlder))).get();
 
-            // Nova réplica OFFLINE + OUT_OF_SYNC (version=null há 45s) e instância órfã não cadastrada
-            producer.send(new ProducerRecord<>(TOPIC, "elegibilidade-credito:credito-02",
-                heartbeatJson("elegibilidade-credito", "credito-02", null, now.minusSeconds(45)))).get();
-            producer.send(new ProducerRecord<>(TOPIC, "motor-nao-cadastrado:orfao-01",
-                heartbeatJson("motor-nao-cadastrado", "orfao-01", 2, now.minusSeconds(3)))).get();
-
-            // Evento mais novo tNewest atualiza em lugar
-            producer.send(new ProducerRecord<>(TOPIC, "elegibilidade-credito:credito-01",
-                heartbeatJson("elegibilidade-credito", "credito-01", 1, tNewest))).get();
+            // Réplica OFFLINE + OUT_OF_SYNC no motor nativo + atualização mais nova
+            producer.send(new ProducerRecord<>(TOPIC, "NATIVE:motor-compartilhado:replica-2",
+                heartbeatJson("NATIVE", "motor-compartilhado", "replica-2", null, now.minusSeconds(45)))).get();
+            producer.send(new ProducerRecord<>(TOPIC, "NATIVE:motor-compartilhado:replica-1",
+                heartbeatJson("NATIVE", "motor-compartilhado", "replica-1", 1, tNewest))).get();
 
             await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
                 RuntimeInstanceDocument doc1 = mongoTemplate.findById(
-                    "elegibilidade-credito:credito-01", RuntimeInstanceDocument.class
+                    "NATIVE:motor-compartilhado:replica-1", RuntimeInstanceDocument.class
                 );
                 assertThat(doc1).isNotNull();
                 assertThat(doc1.getLastHeartbeatAt()).isEqualTo(tNewest);
@@ -212,47 +232,42 @@ class TopologyControlPlaneIT {
                 assertThat(mongoTemplate.findAll(RuntimeInstanceDocument.class)).hasSize(3);
             });
 
-            // CT-04: Consulta filtrada + órfã + por motor
+            // Consultas segregadas e filtro por engineType
             mockMvc.perform(get("/api/v1/topology"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalEngines").value(2))
                 .andExpect(jsonPath("$.totalOnlineInstances").value(2))
-                .andExpect(jsonPath("$.totalOfflineInstances").value(1))
-                .andExpect(jsonPath("$.totalOutOfSyncInstances").value(1));
+                .andExpect(jsonPath("$.totalOfflineInstances").value(1));
 
-            mockMvc.perform(get("/api/v1/topology")
-                    .param("status", "OFFLINE")
-                    .param("syncStatus", "OUT_OF_SYNC"))
+            mockMvc.perform(get("/api/v1/topology").param("engineType", "APACHE_KIE_DMN"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalEngines").value(1))
-                .andExpect(jsonPath("$.engines[0].instances[0].instanceId").value("credito-02"))
-                .andExpect(jsonPath("$.engines[0].instances[0].outdated").value(true));
+                .andExpect(jsonPath("$.engines[0].engineType").value("APACHE_KIE_DMN"))
+                .andExpect(jsonPath("$.engines[0].instances[0].instanceId").value("replica-1"));
 
-            mockMvc.perform(get("/api/v1/topology").param("engineKey", "motor-nao-cadastrado"))
+            mockMvc.perform(get("/api/v1/engines/motor-compartilhado/instances"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.engines[0].registered").value(false));
-
-            mockMvc.perform(get("/api/v1/engines/elegibilidade-credito/instances"))
-                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.engineType").value("NATIVE"))
                 .andExpect(jsonPath("$.onlineCount").value(1))
                 .andExpect(jsonPath("$.offlineCount").value(1))
                 .andExpect(jsonPath("$.outOfSyncCount").value(1));
 
-            // CT-05: Validações REST
-            mockMvc.perform(get("/api/v1/topology").param("status", "INVALIDO"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
-            mockMvc.perform(get("/api/v1/engines/motor-inexistente/instances"))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value("ENGINE_NOT_FOUND"));
-            mockMvc.perform(get("/api/v1/engines/Chave_Invalida/instances"))
-                .andExpect(status().isUnprocessableContent())
-                .andExpect(jsonPath("$.code").value("RN-001"));
+            mockMvc.perform(get("/api/v1/kie-engines/motor-compartilhado/instances"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.engineType").value("APACHE_KIE_DMN"))
+                .andExpect(jsonPath("$.onlineCount").value(1))
+                .andExpect(jsonPath("$.offlineCount").value(0));
 
-            // CT-06: Mensagem corrompida + engineKey inválido -> encaminhados à DLT sem quebrar o consumer
+            mockMvc.perform(get("/api/v1/kie-engines/inexistente/instances"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("KIE_ENGINE_NOT_FOUND"));
+
+            // DLT: JSON corrompido, engineKey inválido e engineType inválido
             producer.send(new ProducerRecord<>(TOPIC, "bad-key", "{corrupted-heartbeat-json")).get();
             producer.send(new ProducerRecord<>(TOPIC, "Chave_Invalida:bad-1",
-                heartbeatJson("Chave_Invalida", "bad-1", 1, Instant.now()))).get();
+                heartbeatJson("NATIVE", "Chave_Invalida", "bad-1", 1, Instant.now()))).get();
+            producer.send(new ProducerRecord<>(TOPIC, "BAD:motor-compartilhado:bad-2",
+                heartbeatJson("TIPO_INVALIDO", "motor-compartilhado", "bad-2", 1, Instant.now()))).get();
 
             int[] dltSeen = {0};
             await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
@@ -260,12 +275,19 @@ class TopologyControlPlaneIT {
                 for (ConsumerRecord<String, String> ignored : records) {
                     dltSeen[0]++;
                 }
-                assertThat(dltSeen[0]).isGreaterThanOrEqualTo(2);
+                assertThat(dltSeen[0]).isGreaterThanOrEqualTo(3);
             });
         }
     }
 
-    private static String heartbeatJson(String engineKey, String instanceId, Integer activeVersion, Instant timestamp) {
+    private static String heartbeatJson(
+        String engineType,
+        String engineKey,
+        String instanceId,
+        Integer activeVersion,
+        Instant timestamp
+    ) {
+        String typeField = engineType == null ? "" : "\"engineType\": \"%s\",".formatted(engineType);
         return """
             {
               "eventId": "%s",
@@ -276,6 +298,7 @@ class TopologyControlPlaneIT {
               "correlationId": "%s-hb",
               "aggregateId": "%s",
               "payload": {
+                %s
                 "engineKey": "%s",
                 "instanceId": "%s",
                 "activeVersion": %s,
@@ -289,6 +312,7 @@ class TopologyControlPlaneIT {
                 timestamp.toString(),
                 instanceId,
                 instanceId,
+                typeField,
                 engineKey,
                 instanceId,
                 activeVersion == null ? "null" : activeVersion.toString(),

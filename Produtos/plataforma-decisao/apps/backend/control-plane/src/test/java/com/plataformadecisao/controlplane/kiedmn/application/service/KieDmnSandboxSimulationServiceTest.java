@@ -6,11 +6,12 @@ import static com.plataformadecisao.controlplane.kiedmn.KieEngineFixtures.NOW;
 import static com.plataformadecisao.controlplane.kiedmn.KieEngineFixtures.persistedKieEngine;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.plataformadecisao.controlplane.kiedmn.adapter.out.persistence.NoOpKiePublishedSnapshotReaderAdapter;
+import com.plataformadecisao.controlplane.kiedmn.adapter.out.persistence.MongoKiePublishedSnapshotReaderAdapter;
 
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.InvalidKieEngineMetadataException;
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieDmnDraftNotFoundException;
@@ -26,6 +27,7 @@ import com.plataformadecisao.controlplane.kiedmn.domain.model.KieSimulationTarge
 import com.plataformadecisao.controlplane.kiedmn.domain.model.PublishedKieDmnSnapshot;
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieDmnDraftRepositoryPort;
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieDmnEvaluatorPort;
+import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieDmnSnapshotRepositoryPort;
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieEngineRepositoryPort;
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KiePublishedSnapshotReaderPort;
 import java.util.List;
@@ -141,9 +143,12 @@ class KieDmnSandboxSimulationServiceTest {
         )).isInstanceOf(InvalidKieEngineMetadataException.class);
         verifyNoInteractions(snapshotReader);
 
-        NoOpKiePublishedSnapshotReaderAdapter noOpReader = new NoOpKiePublishedSnapshotReaderAdapter();
-        assertThat(noOpReader.findLatestByEngineKey(KIE_ENGINE_KEY)).isEmpty();
-        assertThat(noOpReader.findByEngineKeyAndVersion(KIE_ENGINE_KEY, 1)).isEmpty();
+        KieDmnSnapshotRepositoryPort emptySnapshotRepo = mock(KieDmnSnapshotRepositoryPort.class);
+        when(emptySnapshotRepo.findLatestByEngineKey(KIE_ENGINE_KEY)).thenReturn(Optional.empty());
+        when(emptySnapshotRepo.findByEngineKeyAndVersion(KIE_ENGINE_KEY, 1)).thenReturn(Optional.empty());
+        MongoKiePublishedSnapshotReaderAdapter mongoSnapshotReader = new MongoKiePublishedSnapshotReaderAdapter(emptySnapshotRepo);
+        assertThat(mongoSnapshotReader.findLatestByEngineKey(KIE_ENGINE_KEY)).isEmpty();
+        assertThat(mongoSnapshotReader.findByEngineKeyAndVersion(KIE_ENGINE_KEY, 1)).isEmpty();
 
         // Sem versão publicada (latest e específica) -> KieDmnPublishedSnapshotNotFoundException
         when(snapshotReader.findLatestByEngineKey(KIE_ENGINE_KEY)).thenReturn(Optional.empty());

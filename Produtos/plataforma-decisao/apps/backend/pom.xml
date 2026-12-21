@@ -23,6 +23,7 @@
         <module>decision-core</module>
         <module>control-plane</module>
         <module>engine-runtime</module>
+        <module>kie-engine-runtime</module>
     </modules>
 
     <properties>

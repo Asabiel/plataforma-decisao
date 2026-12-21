@@ -2,10 +2,13 @@ export type ConnectivityStatus = 'ONLINE' | 'OFFLINE';
 
 export type VersionSyncStatus = 'SYNCHRONIZED' | 'OUT_OF_SYNC' | 'NO_PUBLISHED_VERSION';
 
+export type TopologyEngineType = 'NATIVE' | 'APACHE_KIE_DMN';
+
 export type AutoRefreshIntervalMs = 0 | 5000 | 10000;
 
 export interface InstanceTopologyResponse {
   readonly instanceId: string;
+  readonly engineType: TopologyEngineType;
   readonly engineKey: string;
   readonly activeVersion: number | null;
   readonly connectivityStatus: ConnectivityStatus;
@@ -17,6 +20,7 @@ export interface InstanceTopologyResponse {
 }
 
 export interface EngineTopologyResponse {
+  readonly engineType: TopologyEngineType;
   readonly engineKey: string;
   readonly engineName: string;
   readonly registered: boolean;
@@ -39,6 +43,7 @@ export interface TopologyResponse {
 
 export interface TopologyFilterParams {
   readonly engineKey?: string;
+  readonly engineType?: TopologyEngineType | '';
   readonly status?: ConnectivityStatus | '';
   readonly syncStatus?: VersionSyncStatus | '';
 }

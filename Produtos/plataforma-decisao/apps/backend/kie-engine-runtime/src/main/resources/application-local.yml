@@ -1,0 +1,7 @@
+app:
+  runtime:
+    engine-key: ${ENGINE_KEY:credito-scorecard-dmn}
+
+logging:
+  level:
+    com.plataformadecisao.kieruntime: INFO

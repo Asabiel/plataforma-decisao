@@ -22,6 +22,7 @@ import { DmnEditorLoaderService, StandaloneDmnEditorHandle } from '../../data/dm
 })
 export class DmnVisualEditorHostComponent implements AfterViewInit {
   readonly initialXml = input.required<string>();
+  readonly readOnly = input(false);
   readonly contentChanged = output<string>();
   readonly loadError = output<string>();
 
@@ -96,9 +97,11 @@ export class DmnVisualEditorHostComponent implements AfterViewInit {
     this.failedMessage.set(null);
 
     try {
+      const isReadOnly = this.readOnly();
       const api = await this.loader.openEditor({
         container: containerEl,
         initialXml: this.initialXml(),
+        readOnly: isReadOnly,
         onError: () => {
           const msg = 'Não foi possível renderizar este XML no editor visual DMN. Utilize a aba Código XML (.dmn).';
           this.failedMessage.set(msg);
@@ -112,15 +115,17 @@ export class DmnVisualEditorHostComponent implements AfterViewInit {
       }
 
       this.handle = api;
-      this.changeCallback = api.subscribeToContentChanges(async (isDirty: boolean) => {
-        if (!isDirty) {
-          return;
-        }
-        if (!this.destroyed && this.handle) {
-          const latest = await this.handle.getContent();
-          this.contentChanged.emit(latest);
-        }
-      });
+      if (!isReadOnly) {
+        this.changeCallback = api.subscribeToContentChanges(async (isDirty: boolean) => {
+          if (!isDirty) {
+            return;
+          }
+          if (!this.destroyed && this.handle) {
+            const latest = await this.handle.getContent();
+            this.contentChanged.emit(latest);
+          }
+        });
+      }
     } catch (error: unknown) {
       const msg =
         error instanceof Error

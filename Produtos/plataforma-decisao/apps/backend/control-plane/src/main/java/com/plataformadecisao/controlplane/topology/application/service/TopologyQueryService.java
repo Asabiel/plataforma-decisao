@@ -1,10 +1,13 @@
 package com.plataformadecisao.controlplane.topology.application.service;
 
 import com.plataformadecisao.controlplane.engine.domain.exception.EngineNotFoundException;
+import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieEngineNotFoundException;
 import com.plataformadecisao.controlplane.topology.domain.model.ConnectivityStatus;
+import com.plataformadecisao.controlplane.topology.domain.model.EngineTopologyKey;
 import com.plataformadecisao.controlplane.topology.domain.model.EngineTopologySummary;
 import com.plataformadecisao.controlplane.topology.domain.model.InstanceTopologyView;
 import com.plataformadecisao.controlplane.topology.domain.model.RuntimeInstanceRecord;
+import com.plataformadecisao.controlplane.topology.domain.model.TopologyEngineType;
 import com.plataformadecisao.controlplane.topology.domain.model.TopologyFilter;
 import com.plataformadecisao.controlplane.topology.domain.model.TopologySnapshot;
 import com.plataformadecisao.controlplane.topology.domain.port.in.GetTopologyUseCase;
@@ -25,7 +28,8 @@ import java.util.Objects;
 import java.util.TreeMap;
 
 /**
- * Orquestra consultas reativas da topologia consolidada e das instâncias de cada motor (RN-010).
+ * Orquestra consultas reativas da topologia consolidada agrupadas por chave composta
+ * {@code (engineType, engineKey)} (RN-010, RN-016).
  */
 public class TopologyQueryService implements GetTopologyUseCase, ListEngineInstancesUseCase {
 
@@ -51,19 +55,20 @@ public class TopologyQueryService implements GetTopologyUseCase, ListEngineInsta
         TopologyFilter effectiveFilter = filter == null ? TopologyFilter.empty() : filter;
         Instant now = Instant.now(clock);
 
-        Map<String, EngineSummaryInfo> catalogByKey = new LinkedHashMap<>();
+        Map<EngineTopologyKey, EngineSummaryInfo> catalogByKey = new LinkedHashMap<>();
         for (EngineSummaryInfo info : engineCatalogPort.findAllEngines()) {
-            catalogByKey.put(info.engineKey().value(), info);
+            catalogByKey.put(new EngineTopologyKey(info.engineType(), info.engineKey().value()), info);
         }
 
-        Map<String, List<RuntimeInstanceRecord>> instancesByKey = new TreeMap<>();
+        Map<EngineTopologyKey, List<RuntimeInstanceRecord>> instancesByKey = new TreeMap<>();
         if (!effectiveFilter.hasInstanceFilters()) {
-            for (String key : catalogByKey.keySet()) {
+            for (EngineTopologyKey key : catalogByKey.keySet()) {
                 instancesByKey.put(key, new ArrayList<>());
             }
         }
         for (RuntimeInstanceRecord record : instanceRepositoryPort.findAll()) {
-            instancesByKey.computeIfAbsent(record.engineKey().value(), ignored -> new ArrayList<>()).add(record);
+            EngineTopologyKey key = new EngineTopologyKey(record.engineType(), record.engineKey().value());
+            instancesByKey.computeIfAbsent(key, ignored -> new ArrayList<>()).add(record);
         }
 
         List<EngineTopologySummary> engineSummaries = new ArrayList<>();
@@ -71,9 +76,12 @@ public class TopologyQueryService implements GetTopologyUseCase, ListEngineInsta
         int totalOffline = 0;
         int totalOutOfSync = 0;
 
-        for (Map.Entry<String, List<RuntimeInstanceRecord>> entry : instancesByKey.entrySet()) {
-            String key = entry.getKey();
-            if (effectiveFilter.engineKey() != null && !effectiveFilter.engineKey().value().equals(key)) {
+        for (Map.Entry<EngineTopologyKey, List<RuntimeInstanceRecord>> entry : instancesByKey.entrySet()) {
+            EngineTopologyKey key = entry.getKey();
+            if (effectiveFilter.engineType() != null && key.engineType() != effectiveFilter.engineType()) {
+                continue;
+            }
+            if (effectiveFilter.engineKey() != null && !effectiveFilter.engineKey().value().equals(key.engineKey())) {
                 continue;
             }
             EngineSummaryInfo catalogEntry = catalogByKey.get(key);
@@ -101,22 +109,38 @@ public class TopologyQueryService implements GetTopologyUseCase, ListEngineInsta
     @Override
     public EngineTopologySummary listByEngine(EngineKey engineKey) {
         Objects.requireNonNull(engineKey, "O engineKey é obrigatório.");
-        EngineSummaryInfo catalogEntry = engineCatalogPort.findByEngineKey(engineKey)
+        EngineSummaryInfo catalogEntry = engineCatalogPort
+            .findByEngineTypeAndKey(TopologyEngineType.NATIVE, engineKey)
             .orElseThrow(() -> new EngineNotFoundException(engineKey.value()));
         Instant now = Instant.now(clock);
-        List<RuntimeInstanceRecord> records = instanceRepositoryPort.findByEngineKey(engineKey);
-        return buildSummary(engineKey.value(), catalogEntry, records, now, TopologyFilter.empty());
+        List<RuntimeInstanceRecord> records = instanceRepositoryPort
+            .findByEngineTypeAndKey(TopologyEngineType.NATIVE, engineKey);
+        EngineTopologyKey key = new EngineTopologyKey(TopologyEngineType.NATIVE, engineKey.value());
+        return buildSummary(key, catalogEntry, records, now, TopologyFilter.empty());
+    }
+
+    @Override
+    public EngineTopologySummary listByKieEngine(EngineKey engineKey) {
+        Objects.requireNonNull(engineKey, "O engineKey é obrigatório.");
+        EngineSummaryInfo catalogEntry = engineCatalogPort
+            .findByEngineTypeAndKey(TopologyEngineType.APACHE_KIE_DMN, engineKey)
+            .orElseThrow(() -> new KieEngineNotFoundException(engineKey.value()));
+        Instant now = Instant.now(clock);
+        List<RuntimeInstanceRecord> records = instanceRepositoryPort
+            .findByEngineTypeAndKey(TopologyEngineType.APACHE_KIE_DMN, engineKey);
+        EngineTopologyKey key = new EngineTopologyKey(TopologyEngineType.APACHE_KIE_DMN, engineKey.value());
+        return buildSummary(key, catalogEntry, records, now, TopologyFilter.empty());
     }
 
     private EngineTopologySummary buildSummary(
-        String engineKey,
+        EngineTopologyKey key,
         EngineSummaryInfo catalogEntry,
         List<RuntimeInstanceRecord> records,
         Instant now,
         TopologyFilter filter
     ) {
         boolean registered = catalogEntry != null;
-        String engineName = registered ? catalogEntry.name() : engineKey;
+        String engineName = registered ? catalogEntry.name() : key.engineKey();
         Integer latestVersion = registered ? catalogEntry.latestPublishedVersion() : null;
 
         List<InstanceTopologyView> views = records.stream()
@@ -132,7 +156,8 @@ public class TopologyQueryService implements GetTopologyUseCase, ListEngineInsta
         int outOfSyncCount = (int) views.stream().filter(InstanceTopologyView::outdated).count();
 
         return new EngineTopologySummary(
-            engineKey,
+            key.engineType(),
+            key.engineKey(),
             engineName,
             registered,
             latestVersion,

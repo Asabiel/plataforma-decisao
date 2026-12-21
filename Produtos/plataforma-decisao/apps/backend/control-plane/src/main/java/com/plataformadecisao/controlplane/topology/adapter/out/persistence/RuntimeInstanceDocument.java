@@ -7,22 +7,24 @@ import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 /**
- * Documento MongoDB que representa o estado mais recente de uma instância em {@code runtime_instances}.
+ * Documento MongoDB que representa o estado mais recente de uma instância em {@code runtime_instances},
+ * segregado por {@code (engineType, engineKey, instanceId)} (RN-016).
  */
 @Document(collection = "runtime_instances")
 @CompoundIndex(
-    name = "idx_runtime_instances_engine_instance_unique",
-    def = "{'engineKey': 1, 'instanceId': 1}",
+    name = "idx_runtime_instances_type_engine_instance_unique",
+    def = "{'engineType': 1, 'engineKey': 1, 'instanceId': 1}",
     unique = true
 )
 @CompoundIndex(
-    name = "idx_runtime_instances_engine_heartbeat_desc",
-    def = "{'engineKey': 1, 'lastHeartbeatAt': -1}"
+    name = "idx_runtime_instances_type_engine_heartbeat_desc",
+    def = "{'engineType': 1, 'engineKey': 1, 'lastHeartbeatAt': -1}"
 )
 public class RuntimeInstanceDocument {
 
     @Id
     private String id;
+    private String engineType;
     private String engineKey;
     private String instanceId;
     private Integer activeVersion;
@@ -43,6 +45,14 @@ public class RuntimeInstanceDocument {
 
     public void setId(String id) {
         this.id = id;
+    }
+
+    public String getEngineType() {
+        return engineType;
+    }
+
+    public void setEngineType(String engineType) {
+        this.engineType = engineType;
     }
 
     public String getEngineKey() {

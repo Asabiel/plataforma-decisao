@@ -44,6 +44,7 @@ describe('TopologyDashboardPageComponent', () => {
       totalOutOfSyncInstances: 1,
       engines: [
         {
+          engineType: 'NATIVE',
           engineKey: 'elegibilidade-credito',
           engineName: 'Elegibilidade Crédito',
           registered: true,
@@ -54,6 +55,7 @@ describe('TopologyDashboardPageComponent', () => {
           instances: [
             {
               instanceId: 'credito-01',
+              engineType: 'NATIVE',
               engineKey: 'elegibilidade-credito',
               activeVersion: 3,
               connectivityStatus: 'ONLINE',
@@ -65,6 +67,7 @@ describe('TopologyDashboardPageComponent', () => {
             },
             {
               instanceId: 'credito-02',
+              engineType: 'NATIVE',
               engineKey: 'elegibilidade-credito',
               activeVersion: 2,
               connectivityStatus: 'OFFLINE',
@@ -87,6 +90,25 @@ describe('TopologyDashboardPageComponent', () => {
     expect(el.textContent).toContain('credito-01');
     expect(el.textContent).toContain('credito-02');
     expect(el.textContent).toContain('DEFASADA');
+
+    const typeSelect = el.querySelector('select[aria-label="Filtrar por tipo de motor"]') as HTMLSelectElement;
+    typeSelect.value = 'APACHE_KIE_DMN';
+    typeSelect.dispatchEvent(new Event('change'));
+    controller
+      .expectOne(
+        (req) =>
+          req.url === '/api/v1/topology' && req.params.get('engineType') === 'APACHE_KIE_DMN'
+      )
+      .flush({
+        evaluatedAt: '2026-11-21T15:10:30Z',
+        heartbeatTimeoutSeconds: 30,
+        totalEngines: 0,
+        totalOnlineInstances: 0,
+        totalOfflineInstances: 0,
+        totalOutOfSyncInstances: 0,
+        engines: [],
+      });
+    await Promise.resolve();
 
     const input = el.querySelector('input[type="search"]') as HTMLInputElement;
     input.value = 'elegibilidade-credito';
@@ -131,10 +153,74 @@ describe('TopologyDashboardPageComponent', () => {
       });
     await Promise.resolve();
 
+    const form = el.querySelector('form[aria-label="Filtros da topologia"]') as HTMLFormElement;
+    const submitEvent = new Event('submit', { bubbles: true, cancelable: true });
+    form.dispatchEvent(submitEvent);
+    expect(submitEvent.defaultPrevented).toBe(true);
+    controller
+      .expectOne(
+        (req) =>
+          req.url === '/api/v1/topology' &&
+          req.params.get('engineKey') === 'elegibilidade-credito' &&
+          req.params.get('engineType') === 'APACHE_KIE_DMN' &&
+          req.params.get('status') === 'ONLINE' &&
+          req.params.get('syncStatus') === 'OUT_OF_SYNC'
+      )
+      .flush({
+        evaluatedAt: '2026-11-21T15:11:06Z',
+        heartbeatTimeoutSeconds: 30,
+        totalEngines: 0,
+        totalOnlineInstances: 0,
+        totalOfflineInstances: 0,
+        totalOutOfSyncInstances: 0,
+        engines: [],
+      });
+    await Promise.resolve();
+    await fixture.whenStable();
+
+    const intervalSelect = el.querySelector(
+      'select[aria-label="Intervalo de atualização automática"]'
+    ) as HTMLSelectElement;
+    intervalSelect.value = '10000';
+    intervalSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(store.autoRefreshIntervalMs()).toBe(10000);
+    store.setAutoRefreshInterval(0);
+    fixture.detectChanges();
+
+    const refreshBtn = Array.from(el.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Atualizar agora')
+    ) as HTMLButtonElement;
+    refreshBtn.click();
+    controller
+      .expectOne(
+        (req) =>
+          req.url === '/api/v1/topology' &&
+          req.params.get('engineKey') === 'elegibilidade-credito' &&
+          req.params.get('engineType') === 'APACHE_KIE_DMN' &&
+          req.params.get('status') === 'ONLINE' &&
+          req.params.get('syncStatus') === 'OUT_OF_SYNC'
+      )
+      .flush({
+        evaluatedAt: '2026-11-21T15:11:08Z',
+        heartbeatTimeoutSeconds: 30,
+        totalEngines: 0,
+        totalOnlineInstances: 0,
+        totalOfflineInstances: 0,
+        totalOutOfSyncInstances: 0,
+        engines: [],
+      });
+    await Promise.resolve();
+    await fixture.whenStable();
+
     const clearBtn = Array.from(el.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('Limpar')
     ) as HTMLButtonElement;
     clearBtn.click();
+    expect(store.filterEngineKey()).toBe('');
+    expect(store.filterEngineType()).toBe('');
+    expect(store.filterStatus()).toBe('');
+    expect(store.filterSyncStatus()).toBe('');
     controller.expectOne('/api/v1/topology').flush({
       evaluatedAt: '2026-11-21T15:11:10Z',
       heartbeatTimeoutSeconds: 30,

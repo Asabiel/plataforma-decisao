@@ -1,0 +1,99 @@
+<section aria-labelledby="kie-topology-title">
+  <div class="breadcrumb">
+    <a routerLink="/kie-engines">← Voltar para motores DMN</a>
+  </div>
+
+  <header class="page-header">
+    <div>
+      <div class="domain-banner">Área exclusiva Apache KIE / DMN (RN-013, RN-016)</div>
+      <h1 id="kie-topology-title">Topologia DMN (Apache KIE)</h1>
+      <p>Monitoramento exclusivo das instâncias <code>kie-engine-runtime</code> e convergência de modelos <code>.dmn</code>.</p>
+    </div>
+
+    <app-auto-refresh-controls
+      [intervalMs]="store.autoRefreshIntervalMs()"
+      [loading]="store.loading()"
+      (intervalChange)="onAutoRefreshIntervalChange($event)"
+      (refreshNow)="refreshNow()"
+    />
+  </header>
+
+  <div class="live-status" aria-live="polite">
+    @if (store.lastUpdatedAt(); as updatedAt) {
+      <span>Última atualização: {{ updatedAt | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC' }} UTC</span>
+    }
+    @if (store.hasOutdatedOrOfflineAlerts()) {
+      <span class="live-status__alert" role="status">
+        Atenção: há instâncias DMN offline ou com versão defasada.
+      </span>
+    }
+  </div>
+
+  <app-topology-summary-cards [topology]="store.topology()" />
+
+  <form class="card filters-bar" (submit)="applyFilters($event)" aria-label="Filtros da topologia DMN">
+    <label class="filters-bar__field">
+      <span>Motor DMN (engineKey)</span>
+      <input
+        type="search"
+        placeholder="ex.: credito-scorecard-dmn"
+        [value]="store.filterEngineKey()"
+        (input)="onEngineKeyInput($event)"
+      />
+    </label>
+
+    <label class="filters-bar__field">
+      <span>Conectividade</span>
+      <select
+        aria-label="Filtrar instâncias DMN por conectividade"
+        [value]="store.filterStatus()"
+        (change)="onStatusChange($event)"
+      >
+        <option value="">Todas</option>
+        <option value="ONLINE">ONLINE</option>
+        <option value="OFFLINE">OFFLINE</option>
+      </select>
+    </label>
+
+    <label class="filters-bar__field">
+      <span>Sincronia de versão</span>
+      <select
+        aria-label="Filtrar instâncias DMN por sincronia de versão"
+        [value]="store.filterSyncStatus()"
+        (change)="onSyncStatusChange($event)"
+      >
+        <option value="">Todas</option>
+        <option value="SYNCHRONIZED">SYNCHRONIZED</option>
+        <option value="OUT_OF_SYNC">OUT_OF_SYNC</option>
+        <option value="NO_PUBLISHED_VERSION">NO_PUBLISHED_VERSION</option>
+      </select>
+    </label>
+
+    <div class="filters-bar__actions">
+      <button type="submit" class="btn btn--primary" [disabled]="store.loading()">Filtrar</button>
+      <button type="button" class="btn btn--secondary" (click)="resetFilters()">Limpar</button>
+    </div>
+  </form>
+
+  <app-problem-detail-alert [problem]="store.error()" />
+
+  @if (store.loading() && !store.topology()) {
+    <div class="state-box" aria-busy="true" aria-live="polite">
+      <p>Carregando topologia DMN...</p>
+    </div>
+  } @else if (store.isEmpty() && store.engines().length === 0) {
+    <div class="card state-box" aria-live="polite">
+      <p>Nenhuma instância DMN detectada ainda</p>
+    </div>
+  } @else {
+    @if (store.isEmpty()) {
+      <div class="card empty-banner" aria-live="polite">
+        <p>Nenhuma instância DMN detectada ainda</p>
+      </div>
+    }
+
+    @for (group of store.engines(); track group.engineType + ':' + group.engineKey) {
+      <app-engine-topology-group-card [group]="group" />
+    }
+  }
+</section>

@@ -12,6 +12,11 @@ export const KIE_ENGINES_ROUTES: Routes = [
       import('./pages/kie-engine-form/kie-engine-form.page').then((m) => m.KieEngineFormPageComponent),
   },
   {
+    path: 'topology',
+    loadComponent: () =>
+      import('./pages/kie-topology/kie-topology.page').then((m) => m.KieTopologyPageComponent),
+  },
+  {
     path: ':engineKey',
     loadComponent: () =>
       import('./pages/kie-engine-detail/kie-engine-detail.page').then((m) => m.KieEngineDetailPageComponent),
@@ -25,6 +30,13 @@ export const KIE_ENGINES_ROUTES: Routes = [
     path: ':engineKey/editor',
     loadComponent: () =>
       import('./pages/kie-dmn-editor/kie-dmn-editor.page').then((m) => m.KieDmnEditorPageComponent),
+  },
+  {
+    path: ':engineKey/versions',
+    loadComponent: () =>
+      import('./pages/kie-versions-history/kie-versions-history.page').then(
+        (m) => m.KieVersionsHistoryPageComponent
+      ),
   },
   {
     path: ':engineKey/sandbox',

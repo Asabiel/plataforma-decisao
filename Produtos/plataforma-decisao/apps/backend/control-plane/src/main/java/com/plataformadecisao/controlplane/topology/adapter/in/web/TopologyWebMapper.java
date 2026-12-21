@@ -35,6 +35,7 @@ public class TopologyWebMapper {
             .map(this::toInstanceResponse)
             .toList();
         return new EngineTopologyResponse(
+            summary.engineType().name(),
             summary.engineKey(),
             summary.engineName(),
             summary.registered(),
@@ -49,6 +50,7 @@ public class TopologyWebMapper {
     private InstanceTopologyResponse toInstanceResponse(InstanceTopologyView view) {
         return new InstanceTopologyResponse(
             view.instanceId(),
+            view.engineType().name(),
             view.engineKey(),
             view.activeVersion(),
             view.connectivityStatus().name(),

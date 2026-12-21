@@ -20,12 +20,13 @@ describe('TopologyStore', () => {
     controller.verify();
   });
 
-  it('deve carregar topologia, calcular alertas/vazio e limpar filtros', async () => {
+  it('deve carregar topologia com engineType, calcular alertas/vazio e limpar filtros', async () => {
     expect(store.totalDetectedInstances()).toBe(0);
     expect(store.hasOutdatedOrOfflineAlerts()).toBe(false);
     expect(store.isEmpty()).toBe(true);
 
-    store.setFilterEngineKey('elegibilidade-credito');
+    store.setFilterEngineKey('credito-scorecard-dmn');
+    store.setFilterEngineType('APACHE_KIE_DMN');
     store.setFilterStatus('ONLINE');
     store.setFilterSyncStatus('OUT_OF_SYNC');
     store.setAutoRefreshInterval(5000);
@@ -36,7 +37,8 @@ describe('TopologyStore', () => {
     const req = controller.expectOne(
       (r) =>
         r.url === '/api/v1/topology' &&
-        r.params.get('engineKey') === 'elegibilidade-credito' &&
+        r.params.get('engineKey') === 'credito-scorecard-dmn' &&
+        r.params.get('engineType') === 'APACHE_KIE_DMN' &&
         r.params.get('status') === 'ONLINE' &&
         r.params.get('syncStatus') === 'OUT_OF_SYNC'
     );
@@ -49,8 +51,9 @@ describe('TopologyStore', () => {
       totalOutOfSyncInstances: 1,
       engines: [
         {
-          engineKey: 'elegibilidade-credito',
-          engineName: 'Elegibilidade Crédito',
+          engineType: 'APACHE_KIE_DMN',
+          engineKey: 'credito-scorecard-dmn',
+          engineName: 'Crédito Scorecard',
           registered: true,
           latestPublishedVersion: 3,
           onlineCount: 1,
@@ -71,11 +74,12 @@ describe('TopologyStore', () => {
 
     store.clearFilters();
     expect(store.filterEngineKey()).toBe('');
+    expect(store.filterEngineType()).toBe('');
     expect(store.filterStatus()).toBe('');
     expect(store.filterSyncStatus()).toBe('');
   });
 
-  it('deve normalizar erro ProblemDetail na carga da topologia e nas instâncias do motor', async () => {
+  it('deve normalizar erro ProblemDetail na carga de topologia, nativo e KIE DMN', async () => {
     const topoPromise = store.loadTopology();
     controller
       .expectOne('/api/v1/topology')
@@ -99,6 +103,34 @@ describe('TopologyStore', () => {
 
     expect(store.engineTopology()).toBeNull();
     expect(store.engineInstancesError()?.code).toBe('ENGINE_NOT_FOUND');
+
+    const kiePromise = store.loadKieEngineInstances('credito-dmn');
+    controller.expectOne('/api/v1/kie-engines/credito-dmn/instances').flush({
+      engineType: 'APACHE_KIE_DMN',
+      engineKey: 'credito-dmn',
+      engineName: 'Crédito DMN',
+      registered: true,
+      latestPublishedVersion: 2,
+      onlineCount: 1,
+      offlineCount: 0,
+      outOfSyncCount: 0,
+      instances: [],
+    });
+    await kiePromise;
+
+    expect(store.engineTopology()?.engineType).toBe('APACHE_KIE_DMN');
+    expect(store.engineInstancesError()).toBeNull();
     expect(store.loadingEngineInstances()).toBe(false);
+
+    const kieErrPromise = store.loadKieEngineInstances('ausente-dmn');
+    controller
+      .expectOne('/api/v1/kie-engines/ausente-dmn/instances')
+      .flush(
+        { code: 'KIE_ENGINE_NOT_FOUND', detail: 'Ausente.', status: 404 },
+        { status: 404, statusText: 'Not Found' }
+      );
+    await kieErrPromise;
+    expect(store.engineTopology()).toBeNull();
+    expect(store.engineInstancesError()?.code).toBe('KIE_ENGINE_NOT_FOUND');
   });
 });

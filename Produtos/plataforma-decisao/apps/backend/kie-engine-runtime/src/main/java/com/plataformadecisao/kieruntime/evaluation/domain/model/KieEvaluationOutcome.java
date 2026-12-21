@@ -1,0 +1,36 @@
+package com.plataformadecisao.kieruntime.evaluation.domain.model;
+
+import com.plataformadecisao.core.engine.EngineKey;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * Resultado completo da avaliação síncrona no {@code kie-engine-runtime}.
+ */
+public record KieEvaluationOutcome(
+    EngineKey engineKey,
+    String engineType,
+    int ruleVersion,
+    String instanceId,
+    String modelNamespace,
+    String modelName,
+    boolean hasErrors,
+    double evaluationTimeMs,
+    Map<String, Object> outputs,
+    List<KieDecisionOutcome> decisions,
+    List<KieMessageOutcome> messages
+) {
+
+    public KieEvaluationOutcome {
+        Objects.requireNonNull(engineKey, "engineKey é obrigatório.");
+        if (engineType == null || engineType.isBlank()) {
+            engineType = KieRuntimeIdentity.ENGINE_TYPE;
+        }
+        outputs = outputs == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(outputs));
+        decisions = decisions == null ? List.of() : List.copyOf(decisions);
+        messages = messages == null ? List.of() : List.copyOf(messages);
+    }
+}

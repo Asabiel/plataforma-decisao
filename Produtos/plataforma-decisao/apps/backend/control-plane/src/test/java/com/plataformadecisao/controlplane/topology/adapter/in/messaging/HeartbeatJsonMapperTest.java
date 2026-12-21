@@ -3,6 +3,7 @@ package com.plataformadecisao.controlplane.topology.adapter.in.messaging;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.plataformadecisao.controlplane.topology.domain.model.TopologyEngineType;
 import com.plataformadecisao.controlplane.topology.domain.port.in.RecordHeartbeatUseCase.RecordHeartbeatCommand;
 import org.junit.jupiter.api.Test;
 
@@ -11,8 +12,8 @@ class HeartbeatJsonMapperTest {
     private final HeartbeatJsonMapper mapper = new HeartbeatJsonMapper();
 
     @Test
-    void shouldDeserializeValidEnvelopeAndFallbackTimestampFromOccurredAt() {
-        String json = """
+    void shouldDeserializeLegacyEnvelopeAsNativeAndKieEnvelopeAsApacheKieDmn() {
+        String legacyJson = """
             {
               "eventId": "evt-hb-1",
               "eventType": "plataforma-decisao.runtime.heartbeat",
@@ -29,17 +30,42 @@ class HeartbeatJsonMapperTest {
             }
             """;
 
-        RecordHeartbeatCommand cmd = mapper.fromEnvelopeJson(json);
+        RecordHeartbeatCommand legacyCmd = mapper.fromEnvelopeJson(legacyJson);
+        assertThat(legacyCmd.engineType()).isEqualTo(TopologyEngineType.NATIVE);
+        assertThat(legacyCmd.engineKey()).isEqualTo("elegibilidade-credito");
+        assertThat(legacyCmd.instanceId()).isEqualTo("credito-1");
+        assertThat(legacyCmd.activeVersion()).isEqualTo(3);
+        assertThat(legacyCmd.timestamp()).hasToString("2026-11-21T15:00:00Z");
+        assertThat(legacyCmd.hostAddress()).isEqualTo("172.18.0.10");
 
-        assertThat(cmd.engineKey()).isEqualTo("elegibilidade-credito");
-        assertThat(cmd.instanceId()).isEqualTo("credito-1");
-        assertThat(cmd.activeVersion()).isEqualTo(3);
-        assertThat(cmd.timestamp()).hasToString("2026-11-21T15:00:00Z");
-        assertThat(cmd.hostAddress()).isEqualTo("172.18.0.10");
+        String kieJson = """
+            {
+              "eventId": "evt-hb-2",
+              "eventType": "plataforma-decisao.runtime.heartbeat",
+              "eventVersion": "1.0",
+              "occurredAt": "2026-12-21T15:00:00Z",
+              "source": "kie-engine-runtime",
+              "payload": {
+                "engineType": "APACHE_KIE_DMN",
+                "engineKey": "credito-scorecard-dmn",
+                "instanceId": "kie-credito-1",
+                "activeVersion": 2,
+                "startedAt": "2026-12-21T14:00:00Z",
+                "timestamp": "2026-12-21T15:00:00Z",
+                "hostAddress": "pd-kie-runtime-credito-1",
+                "compilationTimeMs": 145.2
+              }
+            }
+            """;
+
+        RecordHeartbeatCommand kieCmd = mapper.fromEnvelopeJson(kieJson);
+        assertThat(kieCmd.engineType()).isEqualTo(TopologyEngineType.APACHE_KIE_DMN);
+        assertThat(kieCmd.engineKey()).isEqualTo("credito-scorecard-dmn");
+        assertThat(kieCmd.instanceId()).isEqualTo("kie-credito-1");
     }
 
     @Test
-    void shouldRejectMalformedEmptyOrIncompleteHeartbeatPayloads() {
+    void shouldRejectMalformedEmptyIncompleteOrInvalidEngineTypeHeartbeatPayloads() {
         assertThatThrownBy(() -> mapper.fromEnvelopeJson(null))
             .isInstanceOf(HeartbeatDeserializationException.class);
         assertThatThrownBy(() -> mapper.fromEnvelopeJson("  "))
@@ -50,6 +76,18 @@ class HeartbeatJsonMapperTest {
             .isInstanceOf(HeartbeatDeserializationException.class);
         assertThatThrownBy(() -> mapper.fromEnvelopeJson("""
             {"payload":{"engineKey":"elegibilidade-credito"}}
+            """)).isInstanceOf(HeartbeatDeserializationException.class);
+        assertThatThrownBy(() -> mapper.fromEnvelopeJson("""
+            {
+              "eventId": "evt-hb-bad",
+              "payload": {
+                "engineType": "TIPO_DESCONHECIDO",
+                "engineKey": "credito-scorecard-dmn",
+                "instanceId": "kie-1",
+                "startedAt": "2026-12-21T14:00:00Z",
+                "timestamp": "2026-12-21T15:00:00Z"
+              }
+            }
             """)).isInstanceOf(HeartbeatDeserializationException.class);
     }
 }

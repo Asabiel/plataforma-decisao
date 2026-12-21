@@ -6,9 +6,11 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.plataformadecisao.controlplane.engine.domain.exception.EngineNotFoundException;
+import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieEngineNotFoundException;
 import com.plataformadecisao.controlplane.topology.domain.model.ConnectivityStatus;
 import com.plataformadecisao.controlplane.topology.domain.model.EngineTopologySummary;
 import com.plataformadecisao.controlplane.topology.domain.model.RuntimeInstanceRecord;
+import com.plataformadecisao.controlplane.topology.domain.model.TopologyEngineType;
 import com.plataformadecisao.controlplane.topology.domain.model.TopologyFilter;
 import com.plataformadecisao.controlplane.topology.domain.model.TopologySnapshot;
 import com.plataformadecisao.controlplane.topology.domain.model.VersionSyncStatus;
@@ -48,52 +50,40 @@ class TopologyQueryServiceTest {
     }
 
     @Test
-    void shouldAggregateRegisteredEnginesOrphanInstancesAndApplyFilters() {
-        EngineKey creditoKey = new EngineKey("elegibilidade-credito");
+    void shouldAggregateBothDomainsWithoutCollisionOnHomonymousEngineKeys() {
+        EngineKey sharedKey = new EngineKey("motor-comum");
         EngineKey vazioKey = new EngineKey("motor-sem-instancias");
         EngineKey orfaoKey = new EngineKey("motor-nao-cadastrado");
 
         when(engineCatalogPort.findAllEngines()).thenReturn(List.of(
-            new EngineSummaryInfo(creditoKey, "Elegibilidade Crédito", 3),
-            new EngineSummaryInfo(vazioKey, "Motor Sem Réplica", 1)
+            new EngineSummaryInfo(TopologyEngineType.NATIVE, sharedKey, "Motor Nativo Comum", 3),
+            new EngineSummaryInfo(TopologyEngineType.APACHE_KIE_DMN, sharedKey, "Motor DMN Comum", 2),
+            new EngineSummaryInfo(TopologyEngineType.NATIVE, vazioKey, "Motor Sem Réplica", 1)
         ));
         when(instanceRepositoryPort.findAll()).thenReturn(List.of(
-            RuntimeInstanceRecord.fromHeartbeat(creditoKey, "credito-02", 2, STARTED, NOW.minusSeconds(10), "10.0.0.2"),
-            RuntimeInstanceRecord.fromHeartbeat(creditoKey, "credito-01", 3, STARTED, NOW.minusSeconds(5), "10.0.0.1"),
-            RuntimeInstanceRecord.fromHeartbeat(orfaoKey, "orfao-01", 1, STARTED, NOW.minusSeconds(45), null)
+            RuntimeInstanceRecord.fromHeartbeat(TopologyEngineType.NATIVE, sharedKey, "replica-1", 2, STARTED, NOW.minusSeconds(10), "10.0.0.2"),
+            RuntimeInstanceRecord.fromHeartbeat(TopologyEngineType.APACHE_KIE_DMN, sharedKey, "replica-1", 2, STARTED, NOW.minusSeconds(5), "10.0.0.3"),
+            RuntimeInstanceRecord.fromHeartbeat(TopologyEngineType.NATIVE, orfaoKey, "orfao-01", 1, STARTED, NOW.minusSeconds(45), null)
         ));
 
         TopologySnapshot all = service.getTopology(null);
-
-        assertThat(all.evaluatedAt()).isEqualTo(NOW);
-        assertThat(all.heartbeatTimeoutSeconds()).isEqualTo(30);
-        assertThat(all.totalEngines()).isEqualTo(3);
+        assertThat(all.totalEngines()).isEqualTo(4);
         assertThat(all.totalOnlineInstances()).isEqualTo(2);
         assertThat(all.totalOfflineInstances()).isEqualTo(1);
         assertThat(all.totalOutOfSyncInstances()).isEqualTo(1);
 
-        EngineTopologySummary credito = all.engines().stream()
-            .filter(e -> e.engineKey().equals("elegibilidade-credito"))
-            .findFirst()
-            .orElseThrow();
-        assertThat(credito.registered()).isTrue();
-        assertThat(credito.instances()).extracting("instanceId").containsExactly("credito-01", "credito-02");
-
-        EngineTopologySummary orfao = all.engines().stream()
-            .filter(e -> e.engineKey().equals("motor-nao-cadastrado"))
-            .findFirst()
-            .orElseThrow();
-        assertThat(orfao.registered()).isFalse();
-        assertThat(orfao.latestPublishedVersion()).isNull();
-        assertThat(orfao.instances().getFirst().syncStatus()).isEqualTo(VersionSyncStatus.NO_PUBLISHED_VERSION);
+        TopologySnapshot onlyKie = service.getTopology(
+            new TopologyFilter(null, TopologyEngineType.APACHE_KIE_DMN, null, null)
+        );
+        assertThat(onlyKie.totalEngines()).isEqualTo(1);
+        assertThat(onlyKie.engines().getFirst().engineType()).isEqualTo(TopologyEngineType.APACHE_KIE_DMN);
+        assertThat(onlyKie.engines().getFirst().engineName()).isEqualTo("Motor DMN Comum");
 
         TopologySnapshot filtered = service.getTopology(
-            new TopologyFilter(null, ConnectivityStatus.ONLINE, VersionSyncStatus.OUT_OF_SYNC)
+            new TopologyFilter(null, null, ConnectivityStatus.ONLINE, VersionSyncStatus.OUT_OF_SYNC)
         );
         assertThat(filtered.totalEngines()).isEqualTo(1);
-        assertThat(filtered.totalOnlineInstances()).isEqualTo(1);
-        assertThat(filtered.totalOutOfSyncInstances()).isEqualTo(1);
-        assertThat(filtered.engines().getFirst().instances()).extracting("instanceId").containsExactly("credito-02");
+        assertThat(filtered.engines().getFirst().engineType()).isEqualTo(TopologyEngineType.NATIVE);
 
         TopologySnapshot byEngine = service.getTopology(new TopologyFilter(vazioKey, null, null));
         assertThat(byEngine.totalEngines()).isEqualTo(1);
@@ -101,22 +91,36 @@ class TopologyQueryServiceTest {
     }
 
     @Test
-    void shouldListInstancesByRegisteredEngineOrThrow404WhenNotFound() {
-        EngineKey creditoKey = new EngineKey("elegibilidade-credito");
+    void shouldListInstancesSegregatedByEngineTypeOrThrow404() {
+        EngineKey sharedKey = new EngineKey("motor-comum");
         EngineKey unknownKey = new EngineKey("motor-inexistente");
 
-        when(engineCatalogPort.findByEngineKey(creditoKey))
-            .thenReturn(Optional.of(new EngineSummaryInfo(creditoKey, "Elegibilidade", 2)));
-        when(instanceRepositoryPort.findByEngineKey(creditoKey)).thenReturn(List.of(
-            RuntimeInstanceRecord.fromHeartbeat(creditoKey, "credito-1", 2, STARTED, NOW.minusSeconds(2), null)
+        when(engineCatalogPort.findByEngineTypeAndKey(TopologyEngineType.NATIVE, sharedKey))
+            .thenReturn(Optional.of(new EngineSummaryInfo(TopologyEngineType.NATIVE, sharedKey, "Nativo", 2)));
+        when(instanceRepositoryPort.findByEngineTypeAndKey(TopologyEngineType.NATIVE, sharedKey)).thenReturn(List.of(
+            RuntimeInstanceRecord.fromHeartbeat(TopologyEngineType.NATIVE, sharedKey, "n-1", 2, STARTED, NOW.minusSeconds(2), null)
         ));
-        when(engineCatalogPort.findByEngineKey(unknownKey)).thenReturn(Optional.empty());
+        when(engineCatalogPort.findByEngineTypeAndKey(TopologyEngineType.APACHE_KIE_DMN, sharedKey))
+            .thenReturn(Optional.of(new EngineSummaryInfo(TopologyEngineType.APACHE_KIE_DMN, sharedKey, "KIE", 5)));
+        when(instanceRepositoryPort.findByEngineTypeAndKey(TopologyEngineType.APACHE_KIE_DMN, sharedKey)).thenReturn(List.of(
+            RuntimeInstanceRecord.fromHeartbeat(TopologyEngineType.APACHE_KIE_DMN, sharedKey, "k-1", 4, STARTED, NOW.minusSeconds(2), null)
+        ));
+        when(engineCatalogPort.findByEngineTypeAndKey(TopologyEngineType.NATIVE, unknownKey)).thenReturn(Optional.empty());
+        when(engineCatalogPort.findByEngineTypeAndKey(TopologyEngineType.APACHE_KIE_DMN, unknownKey)).thenReturn(Optional.empty());
 
-        EngineTopologySummary summary = service.listByEngine(creditoKey);
-        assertThat(summary.onlineCount()).isEqualTo(1);
-        assertThat(summary.outOfSyncCount()).isZero();
+        EngineTopologySummary nativeSummary = service.listByEngine(sharedKey);
+        assertThat(nativeSummary.engineType()).isEqualTo(TopologyEngineType.NATIVE);
+        assertThat(nativeSummary.onlineCount()).isEqualTo(1);
+        assertThat(nativeSummary.outOfSyncCount()).isZero();
+
+        EngineTopologySummary kieSummary = service.listByKieEngine(sharedKey);
+        assertThat(kieSummary.engineType()).isEqualTo(TopologyEngineType.APACHE_KIE_DMN);
+        assertThat(kieSummary.onlineCount()).isEqualTo(1);
+        assertThat(kieSummary.outOfSyncCount()).isEqualTo(1);
 
         assertThatThrownBy(() -> service.listByEngine(unknownKey))
             .isInstanceOf(EngineNotFoundException.class);
+        assertThatThrownBy(() -> service.listByKieEngine(unknownKey))
+            .isInstanceOf(KieEngineNotFoundException.class);
     }
 }

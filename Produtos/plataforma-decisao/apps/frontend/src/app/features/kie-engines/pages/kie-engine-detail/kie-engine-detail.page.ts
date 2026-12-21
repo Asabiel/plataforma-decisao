@@ -2,13 +2,15 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, inject, input, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ProblemDetailAlertComponent } from '../../../../shared/ui/problem-detail-alert/problem-detail-alert.component';
+import { TopologyStore } from '../../../topology/data/topology.store';
+import { InstanceStatusBadgeComponent } from '../../../topology/ui/instance-status-badge/instance-status-badge.component';
 import { KieDmnDraftStore } from '../../data/kie-dmn-draft.store';
 import { KieEnginesStore } from '../../data/kie-engines.store';
 
 @Component({
   selector: 'app-kie-engine-detail-page',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, RouterLink, ProblemDetailAlertComponent],
+  imports: [DatePipe, DecimalPipe, RouterLink, ProblemDetailAlertComponent, InstanceStatusBadgeComponent],
   templateUrl: './kie-engine-detail.page.html',
   styleUrl: './kie-engine-detail.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -17,6 +19,7 @@ export class KieEngineDetailPageComponent {
   readonly engineKey = input<string>();
   protected readonly store = inject(KieEnginesStore);
   protected readonly draftStore = inject(KieDmnDraftStore);
+  protected readonly topologyStore = inject(TopologyStore);
 
   constructor() {
     effect(() => {
@@ -34,8 +37,13 @@ export class KieEngineDetailPageComponent {
       if (engine) {
         untracked(() => {
           void this.draftStore.loadOptionalDraft(engine.engineKey);
+          void this.topologyStore.loadKieEngineInstances(engine.engineKey);
         });
       }
     });
+  }
+
+  protected refreshInstances(engineKey: string): void {
+    void this.topologyStore.loadKieEngineInstances(engineKey);
   }
 }

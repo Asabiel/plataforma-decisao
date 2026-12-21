@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.plataformadecisao.controlplane.topology.domain.model.RuntimeInstanceRecord;
+import com.plataformadecisao.controlplane.topology.domain.model.TopologyEngineType;
 import com.plataformadecisao.controlplane.topology.domain.port.in.RecordHeartbeatUseCase.RecordHeartbeatCommand;
 import com.plataformadecisao.controlplane.topology.domain.port.out.RuntimeInstanceRepositoryPort;
 import com.plataformadecisao.core.engine.InvalidEngineKeyException;
@@ -32,25 +33,30 @@ class HeartbeatIngestionServiceTest {
     }
 
     @Test
-    void shouldRecordValidHeartbeatAndHandleStaleDiscard() {
-        when(repositoryPort.upsertMonotonic(any())).thenReturn(true, false);
-        RecordHeartbeatCommand cmd = new RecordHeartbeatCommand(
+    void shouldRecordValidHeartbeatsWithCompositeIdAndHandleStaleDiscard() {
+        when(repositoryPort.upsertMonotonic(any())).thenReturn(true, false, true);
+        RecordHeartbeatCommand nativeCmd = new RecordHeartbeatCommand(
             "elegibilidade-credito", "credito-01", 3, STARTED, HB_AT, "10.0.0.1"
         );
+        RecordHeartbeatCommand kieCmd = new RecordHeartbeatCommand(
+            TopologyEngineType.APACHE_KIE_DMN, "credito-scorecard-dmn", "kie-01", 2, STARTED, HB_AT, "pd-kie-1"
+        );
 
-        assertThat(service.record(cmd)).isTrue();
-        assertThat(service.record(cmd)).isFalse();
+        assertThat(service.record(nativeCmd)).isTrue();
+        assertThat(service.record(nativeCmd)).isFalse();
+        assertThat(service.record(kieCmd)).isTrue();
 
         ArgumentCaptor<RuntimeInstanceRecord> captor = ArgumentCaptor.forClass(RuntimeInstanceRecord.class);
-        verify(repositoryPort, org.mockito.Mockito.times(2)).upsertMonotonic(captor.capture());
-        assertThat(captor.getValue().id()).isEqualTo("elegibilidade-credito:credito-01");
-        assertThat(captor.getValue().activeVersion()).isEqualTo(3);
+        verify(repositoryPort, org.mockito.Mockito.times(3)).upsertMonotonic(captor.capture());
+        assertThat(captor.getAllValues().get(0).id()).isEqualTo("NATIVE:elegibilidade-credito:credito-01");
+        assertThat(captor.getAllValues().get(2).id()).isEqualTo("APACHE_KIE_DMN:credito-scorecard-dmn:kie-01");
+        assertThat(captor.getAllValues().get(2).engineType()).isEqualTo(TopologyEngineType.APACHE_KIE_DMN);
     }
 
     @Test
     void shouldRejectInvalidEngineKeyWithoutTouchingRepository() {
         RecordHeartbeatCommand invalid = new RecordHeartbeatCommand(
-            "Chave_Invalida", "credito-01", 1, STARTED, HB_AT, null
+            null, "Chave_Invalida", "credito-01", 1, STARTED, HB_AT, null
         );
 
         assertThatThrownBy(() -> service.record(invalid))

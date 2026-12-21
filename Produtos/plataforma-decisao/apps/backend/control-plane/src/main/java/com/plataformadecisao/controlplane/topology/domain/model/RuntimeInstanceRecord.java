@@ -5,10 +5,11 @@ import java.time.Instant;
 import java.util.Objects;
 
 /**
- * Registro persistido do último heartbeat válido recebido de uma instância de {@code engine-runtime}.
+ * Registro persistido do último heartbeat válido recebido de uma instância isolada ({@code NATIVE} ou {@code APACHE_KIE_DMN}).
  */
 public record RuntimeInstanceRecord(
     String id,
+    TopologyEngineType engineType,
     EngineKey engineKey,
     String instanceId,
     Integer activeVersion,
@@ -20,6 +21,7 @@ public record RuntimeInstanceRecord(
     public static final int MAX_INSTANCE_ID_LENGTH = 120;
 
     public RuntimeInstanceRecord {
+        engineType = engineType == null ? TopologyEngineType.NATIVE : engineType;
         Objects.requireNonNull(engineKey, "O engineKey da instância é obrigatório.");
         if (instanceId == null || instanceId.isBlank()) {
             throw new IllegalArgumentException("O instanceId da instância é obrigatório.");
@@ -36,11 +38,34 @@ public record RuntimeInstanceRecord(
         Objects.requireNonNull(startedAt, "O instante startedAt é obrigatório.");
         Objects.requireNonNull(lastHeartbeatAt, "O instante lastHeartbeatAt é obrigatório.");
         hostAddress = (hostAddress == null || hostAddress.isBlank()) ? null : hostAddress.trim();
-        id = (id == null || id.isBlank()) ? compositeId(engineKey, instanceId) : id.trim();
+        id = (id == null || id.isBlank()) ? compositeId(engineType, engineKey, instanceId) : id.trim();
     }
 
-    public static String compositeId(EngineKey engineKey, String instanceId) {
-        return engineKey.value() + ":" + instanceId.trim();
+    public static String compositeId(TopologyEngineType engineType, EngineKey engineKey, String instanceId) {
+        TopologyEngineType effectiveType = engineType == null ? TopologyEngineType.NATIVE : engineType;
+        return effectiveType.name() + ":" + engineKey.value() + ":" + instanceId.trim();
+    }
+
+    public static RuntimeInstanceRecord fromHeartbeat(
+        TopologyEngineType engineType,
+        EngineKey engineKey,
+        String instanceId,
+        Integer activeVersion,
+        Instant startedAt,
+        Instant lastHeartbeatAt,
+        String hostAddress
+    ) {
+        TopologyEngineType effectiveType = engineType == null ? TopologyEngineType.NATIVE : engineType;
+        return new RuntimeInstanceRecord(
+            compositeId(effectiveType, engineKey, instanceId),
+            effectiveType,
+            engineKey,
+            instanceId,
+            activeVersion,
+            startedAt,
+            lastHeartbeatAt,
+            hostAddress
+        );
     }
 
     public static RuntimeInstanceRecord fromHeartbeat(
@@ -51,14 +76,6 @@ public record RuntimeInstanceRecord(
         Instant lastHeartbeatAt,
         String hostAddress
     ) {
-        return new RuntimeInstanceRecord(
-            compositeId(engineKey, instanceId),
-            engineKey,
-            instanceId,
-            activeVersion,
-            startedAt,
-            lastHeartbeatAt,
-            hostAddress
-        );
+        return fromHeartbeat(TopologyEngineType.NATIVE, engineKey, instanceId, activeVersion, startedAt, lastHeartbeatAt, hostAddress);
     }
 }

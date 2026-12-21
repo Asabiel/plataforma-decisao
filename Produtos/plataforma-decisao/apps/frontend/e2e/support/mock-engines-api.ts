@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Page } from '@playwright/test';
 
 interface MockInputField {
@@ -137,6 +138,7 @@ function evaluateMockCondition(cond: MockRuleCondition, actual: unknown): boolea
 
 export interface MockTopologyInstance {
   readonly instanceId: string;
+  readonly engineType?: 'NATIVE' | 'APACHE_KIE_DMN';
   readonly engineKey: string;
   readonly activeVersion: number | null;
   readonly connectivityStatus: 'ONLINE' | 'OFFLINE';
@@ -179,6 +181,50 @@ export interface MockKieDmnDraftRecord {
   updatedAt: string;
 }
 
+export interface MockKieSnapshotRecord {
+  snapshotId: string;
+  engineKey: string;
+  versionNumber: number;
+  dmnXml: string;
+  modelSummary: {
+    modelNamespace: string;
+    modelName: string;
+    decisionNames: string[];
+    inputDataNames: string[];
+  };
+  xmlSizeBytes: number;
+  checksumSha256: string;
+  releaseNotes: string | null;
+  publishedBy: string | null;
+  publishedAt: string;
+  publicationDispatch: {
+    eventId: string;
+    status: 'PENDING' | 'SENT' | 'FAILED';
+    attempts: number;
+    lastAttemptAt: string | null;
+    publishedToKafkaAt: string | null;
+    lastError: string | null;
+  };
+}
+
+function toMockKieVersionSummary(snap: MockKieSnapshotRecord) {
+  return {
+    snapshotId: snap.snapshotId,
+    engineKey: snap.engineKey,
+    versionNumber: snap.versionNumber,
+    modelNamespace: snap.modelSummary.modelNamespace,
+    modelName: snap.modelSummary.modelName,
+    decisionCount: snap.modelSummary.decisionNames.length,
+    xmlSizeBytes: snap.xmlSizeBytes,
+    checksumSha256: snap.checksumSha256,
+    releaseNotes: snap.releaseNotes,
+    publishedBy: snap.publishedBy,
+    publishedAt: snap.publishedAt,
+    dispatchStatus: snap.publicationDispatch.status,
+    publishedToKafkaAt: snap.publicationDispatch.publishedToKafkaAt,
+  };
+}
+
 export async function installEnginesApiMock(
   page: Page,
   initialEngines: readonly MockEngineRecord[] = [],
@@ -199,27 +245,37 @@ export async function installEnginesApiMock(
   const kieDraftStore = new Map<string, MockKieDmnDraftRecord>(
     initialKieDrafts.map((draft) => [draft.engineKey, draft])
   );
+  const kieSnapshotsStore = new Map<string, MockKieSnapshotRecord[]>();
+  const kieVersionSequenceStore = new Map<string, number>();
+  const kieIdempotencyStore = new Map<
+    string,
+    { requestHash: string; snapshot: MockKieSnapshotRecord }
+  >();
   const draftStore = new Map<string, MockRuleDraftRecord>();
   const snapshotsStore = new Map<string, MockRuleSnapshotRecord[]>();
   const idempotencyStore = new Map<string, { requestHash: string; snapshot: MockRuleSnapshotRecord }>();
   const topologyInstances = [...initialTopologyInstances];
 
   const buildEngineSummary = (
+    engineType: 'NATIVE' | 'APACHE_KIE_DMN',
     engineKey: string,
     statusFilter: string | null,
     syncFilter: string | null
   ) => {
-    const engine = store.get(engineKey);
-    const matching = topologyInstances.filter((inst) => {
-      if (inst.engineKey !== engineKey) return false;
-      if (statusFilter && inst.connectivityStatus !== statusFilter) return false;
-      if (syncFilter && inst.syncStatus !== syncFilter) return false;
-      return true;
-    });
+    const engine = engineType === 'APACHE_KIE_DMN' ? kieStore.get(engineKey) : store.get(engineKey);
+    const matching = topologyInstances
+      .map((inst) => ({ ...inst, engineType: inst.engineType ?? ('NATIVE' as const) }))
+      .filter((inst) => {
+        if (inst.engineType !== engineType || inst.engineKey !== engineKey) return false;
+        if (statusFilter && inst.connectivityStatus !== statusFilter) return false;
+        if (syncFilter && inst.syncStatus !== syncFilter) return false;
+        return true;
+      });
     const onlineCount = matching.filter((i) => i.connectivityStatus === 'ONLINE').length;
     const offlineCount = matching.length - onlineCount;
     const outOfSyncCount = matching.filter((i) => i.outdated).length;
     return {
+      engineType,
       engineKey,
       engineName: engine?.name ?? engineKey,
       registered: Boolean(engine),
@@ -235,18 +291,27 @@ export async function installEnginesApiMock(
     const request = route.request();
     const url = new URL(request.url());
     const engineFilter = (url.searchParams.get('engineKey') ?? '').trim();
+    const typeFilter = (url.searchParams.get('engineType') ?? '').trim();
     const statusFilter = url.searchParams.get('status');
     const syncFilter = url.searchParams.get('syncStatus');
 
-    const keys = new Set<string>([
-      ...store.keys(),
-      ...topologyInstances.map((i) => i.engineKey),
-    ]);
+    const groupKeys = new Map<string, { engineType: 'NATIVE' | 'APACHE_KIE_DMN'; engineKey: string }>();
+    for (const k of store.keys()) {
+      groupKeys.set(`NATIVE:${k}`, { engineType: 'NATIVE', engineKey: k });
+    }
+    for (const k of kieStore.keys()) {
+      groupKeys.set(`APACHE_KIE_DMN:${k}`, { engineType: 'APACHE_KIE_DMN', engineKey: k });
+    }
+    for (const inst of topologyInstances) {
+      const t = inst.engineType ?? 'NATIVE';
+      groupKeys.set(`${t}:${inst.engineKey}`, { engineType: t, engineKey: inst.engineKey });
+    }
     const hasInstanceFilter = Boolean(statusFilter || syncFilter);
-    const engines = Array.from(keys)
-      .sort()
-      .filter((k) => !engineFilter || k === engineFilter)
-      .map((k) => buildEngineSummary(k, statusFilter, syncFilter))
+    const engines = Array.from(groupKeys.values())
+      .sort((a, b) => a.engineKey.localeCompare(b.engineKey) || a.engineType.localeCompare(b.engineType))
+      .filter((g) => !typeFilter || g.engineType === typeFilter)
+      .filter((g) => !engineFilter || g.engineKey === engineFilter)
+      .map((g) => buildEngineSummary(g.engineType, g.engineKey, statusFilter, syncFilter))
       .filter((g) => !hasInstanceFilter || g.instances.length > 0);
 
     await route.fulfill({
@@ -937,7 +1002,7 @@ export async function installEnginesApiMock(
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify(buildEngineSummary(key, null, null)),
+        body: JSON.stringify(buildEngineSummary('NATIVE', key, null, null)),
       });
       return;
     }
@@ -1117,6 +1182,30 @@ export async function installEnginesApiMock(
     const kiePrefix = '/api/v1/kie-engines/';
     if (pathname.startsWith(kiePrefix)) {
       const remainder = pathname.slice(kiePrefix.length);
+      if (remainder.endsWith('/instances') && method === 'GET') {
+        const key = decodeURIComponent(remainder.slice(0, -'/instances'.length));
+        if (!kieStore.has(key)) {
+          await route.fulfill({
+            status: 404,
+            contentType: 'application/problem+json',
+            body: JSON.stringify({
+              type: 'https://api.plataforma-decisao.local/errors/kie-engine-not-found',
+              title: 'Motor DMN (KIE) não encontrado',
+              status: 404,
+              detail: `Motor DMN (KIE) '${key}' não encontrado.`,
+              instance: pathname,
+              code: 'KIE_ENGINE_NOT_FOUND',
+            }),
+          });
+          return;
+        }
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(buildEngineSummary('APACHE_KIE_DMN', key, null, null)),
+        });
+        return;
+      }
       if (remainder.endsWith('/draft')) {
         const key = decodeURIComponent(remainder.slice(0, -'/draft'.length));
         const existingEngine = kieStore.get(key);
@@ -1273,6 +1362,265 @@ export async function installEnginesApiMock(
         }
       }
 
+      if (remainder.endsWith('/publish') && method === 'POST') {
+        const key = decodeURIComponent(remainder.slice(0, -'/publish'.length));
+        const existingEngine = kieStore.get(key);
+        if (!existingEngine) {
+          await route.fulfill({
+            status: 404,
+            contentType: 'application/problem+json',
+            body: JSON.stringify({
+              type: 'https://api.plataforma-decisao.local/errors/kie-engine-not-found',
+              title: 'Motor DMN (KIE) não encontrado',
+              status: 404,
+              detail: `Motor DMN (KIE) '${key}' não encontrado.`,
+              instance: pathname,
+              code: 'KIE_ENGINE_NOT_FOUND',
+            }),
+          });
+          return;
+        }
+
+        const body = request.postDataJSON() as PublishBody;
+        const releaseNotes = body.releaseNotes?.trim() ? body.releaseNotes.trim() : null;
+        const idemKey = request.headers()['idempotency-key']?.trim();
+        const requestHash = JSON.stringify({
+          engineKey: key,
+          expectedDraftVersion: body.expectedDraftVersion,
+          releaseNotes,
+        });
+
+        if (idemKey) {
+          const replay = kieIdempotencyStore.get(`${key}:${idemKey}`);
+          if (replay) {
+            if (replay.requestHash !== requestHash) {
+              await route.fulfill({
+                status: 409,
+                contentType: 'application/problem+json',
+                body: JSON.stringify({
+                  type: 'https://api.plataforma-decisao.local/errors/idempotency-conflict',
+                  title: 'Conflito de Idempotency-Key',
+                  status: 409,
+                  detail: `Idempotency-Key '${idemKey}' já utilizada com parâmetros divergentes.`,
+                  instance: pathname,
+                  code: 'IDEMPOTENCY_CONFLICT',
+                }),
+              });
+              return;
+            }
+            await route.fulfill({
+              status: 200,
+              contentType: 'application/json',
+              body: JSON.stringify(replay.snapshot),
+            });
+            return;
+          }
+        }
+
+        const currentDraft = kieDraftStore.get(key);
+        if (!currentDraft) {
+          await route.fulfill({
+            status: 404,
+            contentType: 'application/problem+json',
+            body: JSON.stringify({
+              type: 'https://api.plataforma-decisao.local/errors/kie-draft-not-found',
+              title: 'Rascunho DMN não encontrado',
+              status: 404,
+              detail: `Nenhum rascunho DMN encontrado para o motor '${key}'.`,
+              instance: pathname,
+              code: 'KIE_DRAFT_NOT_FOUND',
+            }),
+          });
+          return;
+        }
+
+        if (body.expectedDraftVersion !== currentDraft.version) {
+          await route.fulfill({
+            status: 409,
+            contentType: 'application/problem+json',
+            body: JSON.stringify({
+              type: 'https://api.plataforma-decisao.local/errors/optimistic-lock-conflict',
+              title: 'Conflito de concorrência otimista',
+              status: 409,
+              detail: 'O rascunho DMN foi alterado antes da publicação.',
+              instance: pathname,
+              code: 'KIE_DRAFT_CONCURRENCY_CONFLICT',
+            }),
+          });
+          return;
+        }
+
+        const nextVersion = Math.max(
+          kieVersionSequenceStore.get(key) ?? existingEngine.latestPublishedVersion ?? 0,
+          existingEngine.latestPublishedVersion ?? 0
+        ) + 1;
+        kieVersionSequenceStore.set(key, nextVersion);
+
+        const checksumSha256 = createHash('sha256').update(currentDraft.dmnXml, 'utf8').digest('hex');
+        const now = new Date().toISOString();
+        const actor = request.headers()['x-actor-id']?.trim() || 'e2e-portal-user';
+
+        const snapshot: MockKieSnapshotRecord = {
+          snapshotId: `kie-snap-${key}-${nextVersion}`,
+          engineKey: key,
+          versionNumber: nextVersion,
+          dmnXml: currentDraft.dmnXml,
+          modelSummary: currentDraft.modelSummary,
+          xmlSizeBytes: currentDraft.xmlSizeBytes,
+          checksumSha256,
+          releaseNotes,
+          publishedBy: actor,
+          publishedAt: now,
+          publicationDispatch: {
+            eventId: `evt-kie-${key}-${nextVersion}`,
+            status: 'SENT',
+            attempts: 1,
+            lastAttemptAt: now,
+            publishedToKafkaAt: now,
+            lastError: null,
+          },
+        };
+
+        const existingSnaps = kieSnapshotsStore.get(key) ?? [];
+        kieSnapshotsStore.set(key, [snapshot, ...existingSnaps]);
+        kieStore.set(key, {
+          ...existingEngine,
+          latestPublishedVersion: nextVersion,
+          updatedAt: now,
+        });
+        kieDraftStore.set(key, {
+          ...currentDraft,
+          basedOnVersion: nextVersion,
+        });
+
+        if (idemKey) {
+          kieIdempotencyStore.set(`${key}:${idemKey}`, { requestHash, snapshot });
+        }
+
+        await route.fulfill({
+          status: 201,
+          contentType: 'application/json',
+          headers: { Location: `/api/v1/kie-engines/${key}/versions/${nextVersion}` },
+          body: JSON.stringify(snapshot),
+        });
+        return;
+      }
+
+      if (remainder.endsWith('/versions')) {
+        const key = decodeURIComponent(remainder.slice(0, -'/versions'.length));
+        const existingEngine = kieStore.get(key);
+        if (!existingEngine) {
+          await route.fulfill({
+            status: 404,
+            contentType: 'application/problem+json',
+            body: JSON.stringify({
+              type: 'https://api.plataforma-decisao.local/errors/kie-engine-not-found',
+              title: 'Motor DMN (KIE) não encontrado',
+              status: 404,
+              detail: `Motor DMN (KIE) '${key}' não encontrado.`,
+              instance: pathname,
+              code: 'KIE_ENGINE_NOT_FOUND',
+            }),
+          });
+          return;
+        }
+        if (method === 'GET') {
+          const pageIndex = Number.parseInt(url.searchParams.get('page') ?? '0', 10) || 0;
+          const size = Number.parseInt(url.searchParams.get('size') ?? '20', 10) || 20;
+          const all = (kieSnapshotsStore.get(key) ?? [])
+            .slice()
+            .sort((a, b) => b.versionNumber - a.versionNumber);
+          const start = pageIndex * size;
+          const items = all.slice(start, start + size).map(toMockKieVersionSummary);
+          const totalPages = size > 0 ? Math.ceil(all.length / size) : 0;
+
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              items,
+              page: pageIndex,
+              size,
+              totalElements: all.length,
+              totalPages,
+            }),
+          });
+          return;
+        }
+      }
+
+      const kieVersionMatch = remainder.match(/^([^/]+)\/versions\/(latest|\d+)$/);
+      if (kieVersionMatch) {
+        const key = decodeURIComponent(kieVersionMatch[1]);
+        const verToken = kieVersionMatch[2];
+        const existingEngine = kieStore.get(key);
+        if (!existingEngine) {
+          await route.fulfill({
+            status: 404,
+            contentType: 'application/problem+json',
+            body: JSON.stringify({
+              type: 'https://api.plataforma-decisao.local/errors/kie-engine-not-found',
+              title: 'Motor DMN (KIE) não encontrado',
+              status: 404,
+              detail: `Motor DMN (KIE) '${key}' não encontrado.`,
+              instance: pathname,
+              code: 'KIE_ENGINE_NOT_FOUND',
+            }),
+          });
+          return;
+        }
+
+        if (method !== 'GET') {
+          await route.fulfill({
+            status: 405,
+            contentType: 'application/problem+json',
+            body: JSON.stringify({
+              type: 'https://api.plataforma-decisao.local/errors/method-not-allowed',
+              title: 'Método não permitido',
+              status: 405,
+              detail: 'Snapshots DMN publicados são imutáveis e somente leitura.',
+              instance: pathname,
+              code: 'METHOD_NOT_ALLOWED',
+            }),
+          });
+          return;
+        }
+
+        const snaps = (kieSnapshotsStore.get(key) ?? [])
+          .slice()
+          .sort((a, b) => b.versionNumber - a.versionNumber);
+        const found =
+          verToken === 'latest'
+            ? snaps[0]
+            : snaps.find((s) => s.versionNumber === Number.parseInt(verToken, 10));
+
+        if (!found) {
+          await route.fulfill({
+            status: 404,
+            contentType: 'application/problem+json',
+            body: JSON.stringify({
+              type: 'https://api.plataforma-decisao.local/errors/kie-snapshot-not-found',
+              title: 'Snapshot DMN publicado não encontrado',
+              status: 404,
+              detail:
+                verToken === 'latest'
+                  ? `O motor DMN '${key}' ainda não possui versão publicada.`
+                  : `A versão publicada ${verToken} não foi encontrada para o motor DMN '${key}'.`,
+              instance: pathname,
+              code: 'KIE_SNAPSHOT_NOT_FOUND',
+            }),
+          });
+          return;
+        }
+
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(found),
+        });
+        return;
+      }
+
       if (remainder.endsWith('/simulate') && method === 'POST') {
         const key = decodeURIComponent(remainder.slice(0, -'/simulate'.length));
         const existingEngine = kieStore.get(key);
@@ -1300,6 +1648,10 @@ export async function installEnginesApiMock(
         };
         const target = body?.target ?? 'DRAFT';
 
+        let evalXml = '';
+        let evalSummary: MockKieDmnDraftRecord['modelSummary'];
+        let resolvedRuleVersion: number | null = null;
+
         if (target === 'PUBLISHED') {
           if (body.versionNumber !== null && body.versionNumber !== undefined && body.versionNumber <= 0) {
             await route.fulfill({
@@ -1318,46 +1670,64 @@ export async function installEnginesApiMock(
             return;
           }
 
-          await route.fulfill({
-            status: 404,
-            contentType: 'application/problem+json',
-            body: JSON.stringify({
-              type: 'https://api.plataforma-decisao.local/errors/kie-snapshot-not-found',
-              title: 'Snapshot DMN publicado não encontrado',
+          const snaps = (kieSnapshotsStore.get(key) ?? [])
+            .slice()
+            .sort((a, b) => b.versionNumber - a.versionNumber);
+          const selectedSnapshot =
+            body.versionNumber != null
+              ? snaps.find((s) => s.versionNumber === body.versionNumber)
+              : snaps[0];
+
+          if (!selectedSnapshot) {
+            await route.fulfill({
               status: 404,
-              detail:
-                body.versionNumber != null
-                  ? `A versão publicada ${body.versionNumber} não foi encontrada para o motor DMN '${key}'.`
-                  : `O motor DMN '${key}' ainda não possui versão publicada.`,
-              instance: pathname,
-              code: 'KIE_SNAPSHOT_NOT_FOUND',
-            }),
-          });
-          return;
+              contentType: 'application/problem+json',
+              body: JSON.stringify({
+                type: 'https://api.plataforma-decisao.local/errors/kie-snapshot-not-found',
+                title: 'Snapshot DMN publicado não encontrado',
+                status: 404,
+                detail:
+                  body.versionNumber != null
+                    ? `A versão publicada ${body.versionNumber} não foi encontrada para o motor DMN '${key}'.`
+                    : `O motor DMN '${key}' ainda não possui versão publicada.`,
+                instance: pathname,
+                code: 'KIE_SNAPSHOT_NOT_FOUND',
+              }),
+            });
+            return;
+          }
+
+          evalXml = selectedSnapshot.dmnXml;
+          evalSummary = selectedSnapshot.modelSummary;
+          resolvedRuleVersion = selectedSnapshot.versionNumber;
+        } else {
+          const currentDraft = kieDraftStore.get(key);
+          if (!currentDraft) {
+            await route.fulfill({
+              status: 404,
+              contentType: 'application/problem+json',
+              body: JSON.stringify({
+                type: 'https://api.plataforma-decisao.local/errors/kie-draft-not-found',
+                title: 'Rascunho DMN não encontrado',
+                status: 404,
+                detail: `Nenhum rascunho DMN encontrado para o motor '${key}'.`,
+                instance: pathname,
+                code: 'KIE_DRAFT_NOT_FOUND',
+              }),
+            });
+            return;
+          }
+          evalXml = currentDraft.dmnXml;
+          evalSummary = currentDraft.modelSummary;
         }
 
-        const currentDraft = kieDraftStore.get(key);
-        if (!currentDraft) {
-          await route.fulfill({
-            status: 404,
-            contentType: 'application/problem+json',
-            body: JSON.stringify({
-              type: 'https://api.plataforma-decisao.local/errors/kie-draft-not-found',
-              title: 'Rascunho DMN não encontrado',
-              status: 404,
-              detail: `Nenhum rascunho DMN encontrado para o motor '${key}'.`,
-              instance: pathname,
-              code: 'KIE_DRAFT_NOT_FOUND',
-            }),
-          });
-          return;
-        }
-
+        const cutoffMatch = evalXml.match(/(?:&gt;=|>=)\s*(\d+)/);
+        const scoreCutoff = cutoffMatch ? Number.parseInt(cutoffMatch[1], 10) : 700;
         const score = typeof body?.input?.['score'] === 'number' ? body.input['score'] : 0;
-        const modelDecisions = currentDraft.modelSummary.decisionNames;
+        const modelDecisions = evalSummary.decisionNames;
         const allDecisions = modelDecisions.map((name, idx) => {
           const resultValue =
-            name === 'FaixaRisco' ? (score >= 700 ? 750 : 150) : score >= 700 ? 'APROVADO' : 'REPROVADO';
+            name === 'FaixaRisco' ? (score >= scoreCutoff ? 750 : 150) : score >= scoreCutoff ? 'APROVADO' : 'REPROVADO';
           return {
             decisionId: `_dec_${idx + 1}`,
             decisionName: name,
@@ -1391,10 +1761,10 @@ export async function installEnginesApiMock(
           contentType: 'application/json',
           body: JSON.stringify({
             engineKey: key,
-            target: 'DRAFT',
-            ruleVersion: null,
-            modelNamespace: currentDraft.modelSummary.modelNamespace,
-            modelName: currentDraft.modelSummary.modelName,
+            target,
+            ruleVersion: resolvedRuleVersion,
+            modelNamespace: evalSummary.modelNamespace,
+            modelName: evalSummary.modelName,
             hasErrors: unknownRequested.length > 0,
             evaluationTimeMs: 1.42,
             outputs,

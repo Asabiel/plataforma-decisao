@@ -71,6 +71,6 @@ Adotar um **Reactor Maven Multi-Módulo** em `Produtos/plataforma-decisao/apps/b
 ---
 
 ## Links e Referências
-- História relacionada: [US-001](../../historias/em-desenvolvimento/US-001-cadastrar-motor-decisao.md)
+- História relacionada: [US-001](../../historias/concluidas/US-001-cadastrar-motor-decisao.md)
 - Visão do Produto: [visao-produto.md](../visao-produto.md)
 - Padrões Arquiteturais Globais: [padroes-arquitetura.md](../../../../vault/02-arquitetura/padroes-arquitetura.md)

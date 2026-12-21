@@ -58,6 +58,7 @@ public class KafkaHeartbeatPublisherAdapter implements HeartbeatPublisherPort {
             .add("eventType", EVENT_TYPE.getBytes(StandardCharsets.UTF_8))
             .add("correlationId", correlationId.getBytes(StandardCharsets.UTF_8))
             .add("engineKey", heartbeat.engineKey().value().getBytes(StandardCharsets.UTF_8))
+            .add("engineType", "NATIVE".getBytes(StandardCharsets.UTF_8))
             .add("contentType", "application/json".getBytes(StandardCharsets.UTF_8));
 
         try {
@@ -80,6 +81,7 @@ public class KafkaHeartbeatPublisherAdapter implements HeartbeatPublisherPort {
             correlationId,
             heartbeat.instanceId(),
             new HeartbeatPayload(
+                "NATIVE",
                 heartbeat.engineKey().value(),
                 heartbeat.instanceId(),
                 heartbeat.activeVersion(),
@@ -104,6 +106,7 @@ public class KafkaHeartbeatPublisherAdapter implements HeartbeatPublisherPort {
     }
 
     record HeartbeatPayload(
+        String engineType,
         String engineKey,
         String instanceId,
         Integer activeVersion,

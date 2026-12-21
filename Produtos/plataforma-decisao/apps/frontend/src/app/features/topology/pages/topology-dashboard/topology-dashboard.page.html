@@ -38,6 +38,19 @@
     </label>
 
     <label class="filters-bar__field">
+      <span>Tipo de Motor</span>
+      <select
+        aria-label="Filtrar por tipo de motor"
+        [value]="store.filterEngineType()"
+        (change)="onEngineTypeChange($event)"
+      >
+        <option value="">Todos</option>
+        <option value="NATIVE">Nativo</option>
+        <option value="APACHE_KIE_DMN">KIE DMN</option>
+      </select>
+    </label>
+
+    <label class="filters-bar__field">
       <span>Conectividade</span>
       <select
         aria-label="Filtrar por conectividade"
@@ -87,7 +100,7 @@
       </div>
     }
 
-    @for (group of store.engines(); track group.engineKey) {
+    @for (group of store.engines(); track group.engineType + ':' + group.engineKey) {
       <app-engine-topology-group-card [group]="group" />
     }
   }

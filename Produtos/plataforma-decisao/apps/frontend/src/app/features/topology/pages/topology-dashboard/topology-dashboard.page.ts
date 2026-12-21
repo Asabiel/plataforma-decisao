@@ -2,7 +2,12 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { ProblemDetailAlertComponent } from '../../../../shared/ui/problem-detail-alert/problem-detail-alert.component';
 import { TopologyStore } from '../../data/topology.store';
-import { AutoRefreshIntervalMs, ConnectivityStatus, VersionSyncStatus } from '../../models/topology.model';
+import {
+  AutoRefreshIntervalMs,
+  ConnectivityStatus,
+  TopologyEngineType,
+  VersionSyncStatus,
+} from '../../models/topology.model';
 import { AutoRefreshControlsComponent } from '../../ui/auto-refresh-controls/auto-refresh-controls.component';
 import { EngineTopologyGroupCardComponent } from '../../ui/engine-topology-group-card/engine-topology-group-card.component';
 import { TopologySummaryCardsComponent } from '../../ui/topology-summary-cards/topology-summary-cards.component';
@@ -31,6 +36,12 @@ export class TopologyDashboardPageComponent implements OnInit {
   protected onEngineKeyInput(event: Event): void {
     const value = (event.target as HTMLInputElement).value;
     this.store.setFilterEngineKey(value);
+  }
+
+  protected onEngineTypeChange(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value as TopologyEngineType | '';
+    this.store.setFilterEngineType(value);
+    void this.store.loadTopology();
   }
 
   protected onStatusChange(event: Event): void {

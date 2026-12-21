@@ -55,8 +55,9 @@ sequenceDiagram
 | `GET` | `/api/v1/engines/{engineKey}/versions` | `200 OK` (`PagedResponse<RuleVersionSummaryResponse>`) | Lista o histórico paginado de versões publicadas em ordem decrescente (`page`, `size` `1..100`). | `RN-006` |
 | `GET` | `/api/v1/engines/{engineKey}/versions/latest` | `200 OK` (`RuleSnapshotResponse` *read-only*) | Retorna o snapshot completo da maior versão publicada (usado pelo Portal e pelo bootstrap do `engine-runtime`). | `RN-006` |
 | `GET` | `/api/v1/engines/{engineKey}/versions/{versionNumber}` | `200 OK` (`RuleSnapshotResponse` *read-only*) | Retorna o snapshot imutável de uma versão específica (`PUT`/`PATCH`/`DELETE` retornam `405 Method Not Allowed`). | `RN-006` |
-| `GET` | `/api/v1/topology` | `200 OK` (`TopologyResponse`) | Retorna topologia consolidada por motor com contadores `ONLINE`/`OFFLINE`/`OUT_OF_SYNC` (filtros opcionais `engineKey`, `status`, `syncStatus`). | `RN-010` |
-| `GET` | `/api/v1/engines/{engineKey}/instances` | `200 OK` (`EngineTopologyResponse`) | Lista as instâncias isoladas registradas via heartbeat para um motor cadastrado (`404 ENGINE_NOT_FOUND` se inexistente). | `RN-010` |
+| `GET` | `/api/v1/topology` | `200 OK` (`TopologyResponse`) | Retorna topologia consolidada por chave composta `(engineType, engineKey)` com contadores `ONLINE`/`OFFLINE`/`OUT_OF_SYNC` (filtros opcionais `engineKey`, `engineType=NATIVE\|APACHE_KIE_DMN`, `status`, `syncStatus`). | `RN-010`, `RN-016` |
+| `GET` | `/api/v1/engines/{engineKey}/instances` | `200 OK` (`EngineTopologyResponse`) | Lista as instâncias `NATIVE` registradas via heartbeat para um motor nativo cadastrado (`404 ENGINE_NOT_FOUND` se inexistente). | `RN-010`, `RN-016` |
+| `GET` | `/api/v1/kie-engines/{engineKey}/instances` | `200 OK` (`EngineTopologyResponse`) | Lista as instâncias `APACHE_KIE_DMN` registradas via heartbeat para um motor DMN cadastrado (`404 KIE_ENGINE_NOT_FOUND` se inexistente). | `RN-010`, `RN-013`, `RN-016` |
 
 ### Tipos Permitidos no Contrato (`FieldType`)
 - `STRING`
@@ -80,26 +81,37 @@ sequenceDiagram
 
 - **Tópico consumido:** `${APP_KAFKA_TOPICS_RUNTIME_HEARTBEAT:plataforma-decisao.runtime.heartbeat.v1}` (`group.id = ${APP_TOPOLOGY_CONSUMER_GROUP_ID:plataforma-decisao.control-plane.topology}`)
 - **DLT (`DefaultErrorHandler` + `DeadLetterPublishingRecoverer`):** envelopes inválidos ou com `engineKey` fora do padrão `RN-001` são encaminhados para `plataforma-decisao.runtime.heartbeat.v1-dlt` sem interromper o consumidor.
-- **Persistência Monotônica (`runtime_instances`):** upsert condicional por `_id = engineKey + ":" + instanceId` aceitando atualização apenas quando `lastHeartbeatAt <= incoming.timestamp`, com índice único (`engineKey, instanceId`) e TTL 24h (`idx_runtime_instances_ttl_24h` = `86400s`).
-- **Cálculo em tempo de leitura (`RN-010`):** timeout padrão `TOPOLOGY_HEARTBEAT_TIMEOUT_SECONDS=30` (`lastHeartbeatAt >= now - 30s` -> `ONLINE`; caso contrário `OFFLINE`; divergência com `latestPublishedVersion` -> `OUT_OF_SYNC` / UI `DEFASADA`). Instâncias cujo `engineKey` ainda não foi cadastrado aparecem com `registered: false`.
-- **Métricas Micrometer:** gauges `plataforma_decisao_instances_online`, `plataforma_decisao_instances_offline` e `plataforma_decisao_instances_out_of_sync`.
+- **Persistência Monotônica (`runtime_instances`):** upsert condicional por `_id = engineType + ":" + engineKey + ":" + instanceId` aceitando atualização apenas quando `lastHeartbeatAt <= incoming.timestamp`, com índice único composto (`engineType, engineKey, instanceId`), `idx_runtime_instances_type_engine_heartbeat_desc` e TTL 24h (`idx_runtime_instances_ttl_24h` = `86400s`). Eventos/documentos legados sem `engineType` assumem `NATIVE` (`RN-016`).
+- **Cálculo em tempo de leitura (`RN-010`, `RN-016`):** timeout padrão `TOPOLOGY_HEARTBEAT_TIMEOUT_SECONDS=30` (`lastHeartbeatAt >= now - 30s` -> `ONLINE`; caso contrário `OFFLINE`; divergência com `latestPublishedVersion` -> `OUT_OF_SYNC` / UI `DEFASADA`). Instâncias cujo `(engineType, engineKey)` ainda não foi cadastrado aparecem com `registered: false`.
+- **Métricas Micrometer:** gauges `plataforma_decisao_instances_online`, `plataforma_decisao_instances_offline`, `plataforma_decisao_instances_out_of_sync` e `plataforma_decisao_instances_by_type` (`tags: engineType, status`).
 
 ---
 
-## 2.3 Endpoints Segregados DMN / Apache KIE (`/api/v1/kie-engines` — `US-009`, `US-010`, `US-011`, `ADR-0003`)
+## 2.3 Endpoints Segregados DMN / Apache KIE (`/api/v1/kie-engines` — `US-009` a `US-012`, `ADR-0003`)
 
-Domínio segregado dedicado exclusivamente a motores `APACHE_KIE_DMN` (`RN-013`), persistido nas coleções `kie_engines` (`idx_kie_engines_engine_key_unique`) e `kie_drafts` (`idx_kie_drafts_engine_key_unique`) sem mistura com `engines` ou `rule_drafts`.
+Domínio segregado dedicado exclusivamente a motores `APACHE_KIE_DMN` (`RN-013`), persistido nas coleções `kie_engines` (`idx_kie_engines_engine_key_unique`), `kie_drafts` (`idx_kie_drafts_engine_key_unique`), `kie_snapshots` (`idx_kie_snapshots_engine_version_unique`, `idx_kie_snapshots_engine_version_desc`, `idx_kie_snapshots_outbox_pending`) e `kie_idempotency_keys` (`idx_kie_idempotency_keys_ttl_24h` = `24h`) sem mistura com `engines`, `rule_drafts`, `rule_snapshots` ou `idempotency_keys`.
 
 | Método | Rota | Status Sucesso | Descrição | Regras Relacionadas |
 | :--- | :--- | :--- | :--- | :--- |
 | `POST` | `/api/v1/kie-engines` | `201 Created` (`Location: /api/v1/kie-engines/{engineKey}`) | Cadastra novo motor `APACHE_KIE_DMN` com `engineKey`, `name`, `description`, `modelNamespace` (`http`/`https`/`urn`, `<= 255`) e `modelName` (`1..120`). | `RN-001`, `RN-013` |
 | `GET` | `/api/v1/kie-engines` | `200 OK` (`PagedResponse<KieEngineSummaryResponse>`) | Lista motores DMN paginados (`page >= 0`, `size 1..100`, `sort=createdAt,desc\|name,asc\|engineKey,asc`, `search` por `engineKey`, `name`, `description` ou `modelName`). | `RN-013` |
 | `GET` | `/api/v1/kie-engines/{engineKey}` | `200 OK` (`KieEngineResponse`) | Retorna metadados completos do motor DMN (`404 KIE_ENGINE_NOT_FOUND` se ausente). | `RN-013` |
-| `PUT` | `/api/v1/kie-engines/{engineKey}` | `200 OK` (`KieEngineResponse`) | Atualiza `name`, `description`, `modelNamespace` e `modelName` preservando `engineKey` imutável e controle otimista (`version`). | `RN-013` |
+| `PUT` | `/api/v1/kie-engines/{engineKey}` | `200 OK` (`KieEngineResponse`) | Atualiza `name`, `description`, `modelNamespace` e `modelName` preservando `engineKey` imutável, `publishedVersionSequence` e controle otimista (`version`). | `RN-013` |
 | `GET` | `/api/v1/kie-engines/{engineKey}/draft` | `200 OK` (`KieDmnDraftResponse`) | Retorna o rascunho `.dmn` ativo e metadados extraídos (`modelSummary`: `modelNamespace`, `modelName`, `decisionNames`, `inputDataNames`), tamanho UTF-8 e `version` (`404 KIE_DRAFT_NOT_FOUND` se ainda não salvo). | `RN-006`, `RN-013`, `RN-014` |
 | `PUT` | `/api/v1/kie-engines/{engineKey}/draft` | `200 OK` (`KieDmnDraftResponse`) | Cria (`version: null`) ou atualiza (`version >= 0`) rascunho `.dmn` validando limite de `524.288` bytes (`512 KB`), proteção anti-XXE (`<!DOCTYPE`/`<!ENTITY` bloqueados), compilação `kie-dmn-core` e ao menos `1` `<decision>` (`X-Actor-Id` opcional, default `"portal-analyst"`). | `RN-006`, `RN-013`, `RN-014` |
-| `POST` | `/api/v1/kie-engines/{engineKey}/simulate` | `200 OK` (`SimulateKieDmnResponse`) | Executa simulação *stateless* e *read-only* no Sandbox DMN via `kie-dmn-core:10.2.0` (`target: DRAFT \| PUBLISHED`, `versionNumber > 0` opcional, `input` obrigatório em mapa JSON, `decisionNames` opcional). Retorna `outputs`, decisões DRD `decisions[]`, diagnósticos FEEL `messages[]`, `hasErrors` e `evaluationTimeMs` (em `US-011`, `NoOpKiePublishedSnapshotReaderAdapter` responde `404 KIE_SNAPSHOT_NOT_FOUND` para `PUBLISHED` até a `US-012`). | `RN-006`, `RN-013`, `RN-014` |
+| `POST` | `/api/v1/kie-engines/{engineKey}/simulate` | `200 OK` (`SimulateKieDmnResponse`) | Executa simulação *stateless* e *read-only* no Sandbox DMN via `kie-dmn-core:10.2.0` (`target: DRAFT \| PUBLISHED`, `versionNumber > 0` opcional, `input` obrigatório em mapa JSON, `decisionNames` opcional). Em `target = PUBLISHED`, lê snapshots imutáveis reais via `MongoKiePublishedSnapshotReaderAdapter` (`404 KIE_SNAPSHOT_NOT_FOUND` se ausente). | `RN-006`, `RN-013`, `RN-014` |
+| `POST` | `/api/v1/kie-engines/{engineKey}/publish` | `201 Created` (`Location: /api/v1/kie-engines/{engineKey}/versions/{versionNumber}`) ou `200 OK` (replay idempotente) | Revalida proteção anti-XXE, teto `512 KB` e compilação `kie-dmn-core`, calcula `checksumSha256` (`DmnSnapshotChecksum`), aloca versão sequencial via `$inc`/`$max` (`publishedVersionSequence`), grava snapshot imutável em `kie_snapshots` com Embedded Outbox e despacha evento ao Kafka (`Idempotency-Key` TTL 24h, `X-Actor-Id`, `X-Correlation-Id`). | `RN-006`, `RN-007`, `RN-013`, `RN-014` |
+| `GET` | `/api/v1/kie-engines/{engineKey}/versions` | `200 OK` (`PagedResponse<KieDmnVersionSummaryResponse>`) | Lista histórico paginado decrescente de versões DMN publicadas (`page >= 0`, `1 <= size <= 100`) sem trafegar `dmnXml` na projeção tabular. | `RN-006`, `RN-013` |
+| `GET` | `/api/v1/kie-engines/{engineKey}/versions/latest` | `200 OK` (`KieDmnSnapshotResponse` *read-only*) | Retorna o snapshot DMN autocontido da versão publicada mais recente (`404 KIE_SNAPSHOT_NOT_FOUND` se nenhuma publicada). | `RN-006`, `RN-013` |
+| `GET` | `/api/v1/kie-engines/{engineKey}/versions/{versionNumber}` | `200 OK` (`KieDmnSnapshotResponse` *read-only*) | Retorna o snapshot DMN imutável de uma versão específica (`versionNumber >= 1`; `PUT`/`PATCH`/`DELETE` retornam `405 Method Not Allowed`). | `RN-006`, `RN-013` |
 
+### 2.3.1 Evento Kafka — Distribuição de Snapshot DMN Publicado (`US-012`)
+
+- **Tópico:** `${APP_KAFKA_TOPICS_KIE_RULES_PUBLISHED:plataforma-decisao.kie.rules.published.v1}`
+- **Partition Key:** `engineKey` (`RN-007` — garante ordenação estrita por motor DMN)
+- **Garantias de Produtor & Outbox:** `acks=all`, `enable.idempotence=true`, serialização JSON via Jackson 3 (`JsonMapper`) e Embedded Outbox na coleção `kie_snapshots` (`publicationDispatch`: `PENDING` -> `SENT` / `FAILED`) com `KieDmnPublicationOutboxScheduler` reutilizando o mesmo `eventId` em retentativas.
+- **Headers Kafka (UTF-8):** `eventId`, `eventType=plataforma-decisao.kie.rules.published`, `engineType=APACHE_KIE_DMN`, `correlationId`, `engineKey`, `contentType=application/json`.
+- **Payload Envelope (`1.0`):** `{ eventId, eventType, eventVersion, occurredAt, source: "control-plane", correlationId, aggregateId, payload: { snapshotId, engineKey, engineType: "APACHE_KIE_DMN", versionNumber, dmnXml, modelSummary, xmlSizeBytes, checksumSha256, releaseNotes, publishedBy, publishedAt } }`.
 - **Actuator Health (`kieDmn`):** `/actuator/health` reporta componente `kieDmn` (`UP`, `engineType: APACHE_KIE_DMN`, `kieVersion: 10.2.0`) via `KieDmnRuntimeProbeAdapter` embarcado (sem starters Kogito Spring Boot 3.x).
 
 ---
@@ -115,18 +127,18 @@ Todas as respostas de erro utilizam `Content-Type: application/problem+json` com
 | `400 Bad Request` | `DMN_PAYLOAD_TOO_LARGE` | Payload XML DMN em `/kie-engines/{engineKey}/draft` excede `524.288` bytes (`512 KB`) em UTF-8 (`RN-014`). |
 | `400 Bad Request` | `DMN_SECURITY_VIOLATION` | XML DMN contém declarações `<!DOCTYPE`, `<!ENTITY` ou falha nas diretivas anti-XXE do parser XML endurecido (`RN-014`). |
 | `404 Not Found` | `ENGINE_NOT_FOUND` | `engineKey` informado em `/engines/{engineKey}`, `/draft`, `/simulate`, `/publish` ou `/versions*` não existe. |
-| `404 Not Found` | `KIE_ENGINE_NOT_FOUND` | `engineKey` informado em `/kie-engines/{engineKey}`, `/draft` ou `/simulate` não existe na coleção `kie_engines`. |
+| `404 Not Found` | `KIE_ENGINE_NOT_FOUND` | `engineKey` informado em `/kie-engines/{engineKey}`, `/draft`, `/simulate`, `/publish` ou `/versions*` não existe na coleção `kie_engines`. |
 | `404 Not Found` | `DRAFT_NOT_FOUND` | O motor existe, mas ainda não possui rascunho de Tabela de Decisão salvo (`GET /draft`, `POST /publish` ou simulação em `DRAFT`). |
-| `404 Not Found` | `KIE_DRAFT_NOT_FOUND` | O motor DMN existe, mas ainda não possui rascunho `.dmn` salvo na coleção `kie_drafts` (`GET /draft` ou `POST /simulate` em `DRAFT`). |
-| `404 Not Found` | `KIE_SNAPSHOT_NOT_FOUND` | Motor DMN sem versão publicada ou `versionNumber` inexistente na simulação com `target = PUBLISHED` (`US-011` / `US-012`). |
+| `404 Not Found` | `KIE_DRAFT_NOT_FOUND` | O motor DMN existe, mas ainda não possui rascunho `.dmn` salvo na coleção `kie_drafts` (`GET /draft`, `POST /publish` ou `POST /simulate` em `DRAFT`). |
+| `404 Not Found` | `KIE_SNAPSHOT_NOT_FOUND` | Motor DMN sem versão publicada (`/versions/latest`, `target = PUBLISHED`) ou `versionNumber` inexistente (`/versions/{versionNumber}`). |
 | `404 Not Found` | `SNAPSHOT_NOT_FOUND` | Motor sem versão publicada (`/versions/latest`, `/simulate` em `PUBLISHED`) ou `versionNumber` inexistente. |
-| `405 Method Not Allowed` | `METHOD_NOT_ALLOWED` | Tentativa de enviar `PUT`, `PATCH` ou `DELETE` para `/api/v1/engines/{engineKey}/versions/{versionNumber}` (`RN-006`). |
+| `405 Method Not Allowed` | `METHOD_NOT_ALLOWED` | Tentativa de enviar `PUT`, `PATCH` ou `DELETE` para `/api/v1/engines/{engineKey}/versions/{versionNumber}` ou `/api/v1/kie-engines/{engineKey}/versions/{versionNumber}` (`RN-006`). |
 | `409 Conflict` | `RN-001` | Tentativa de cadastrar `engineKey` já existente na coleção `engines` (`idx_engines_engine_key_unique`). |
 | `409 Conflict` | `KIE_ENGINE_ALREADY_EXISTS` | Tentativa de cadastrar `engineKey` já existente na coleção `kie_engines` (`idx_kie_engines_engine_key_unique`). |
 | `409 Conflict` | `OPTIMISTIC_LOCK_CONFLICT` | `version` no `PUT` ou `expectedDraftVersion` no `POST /publish` diverge da `@Version` atual no MongoDB. |
 | `409 Conflict` | `KIE_ENGINE_CONCURRENCY_CONFLICT` | `version` enviada no `PUT /api/v1/kie-engines/{engineKey}` diverge da `@Version` atual em `kie_engines`. |
-| `409 Conflict` | `KIE_DRAFT_CONCURRENCY_CONFLICT` | `version` enviada no `PUT /api/v1/kie-engines/{engineKey}/draft` diverge da `@Version` atual em `kie_drafts`. |
-| `409 Conflict` | `IDEMPOTENCY_CONFLICT` | Mesma `Idempotency-Key` reutilizada no `POST /publish` com `expectedDraftVersion` ou `releaseNotes` diferente. |
+| `409 Conflict` | `KIE_DRAFT_CONCURRENCY_CONFLICT` | `version` no `PUT /draft` ou `expectedDraftVersion` no `POST /publish` em `/kie-engines/{engineKey}` diverge da `@Version` atual em `kie_drafts`. |
+| `409 Conflict` | `IDEMPOTENCY_CONFLICT` | Mesma `Idempotency-Key` reutilizada no `POST /publish` (`/engines` ou `/kie-engines`) com `expectedDraftVersion` ou `releaseNotes` diferente. |
 | `409 Conflict` | `RN-011` | Alteração de contrato remove ou muda o `FieldType` de campo referenciado por rascunho (`DRAFT`) ativo (`DraftEngineContractCompatibilityAdapter`). |
 | `422 Unprocessable Entity` | `RN-001` | `engineKey` fora do padrão `kebab-case` (`^[a-z0-9]+(?:-[a-z0-9]+)*$`) ou tamanho fora de `3..64`. |
 | `422 Unprocessable Entity` | `RN-002` | Lista `inputFields` ou `outputFields` vazia (`< 1`) ou acima do limite (`> 50`). |

@@ -29,6 +29,7 @@ public class KieEngineDocument {
     private String modelNamespace;
     private String modelName;
     private Integer latestPublishedVersion;
+    private Integer publishedVersionSequence;
 
     @Version
     private Long version;
@@ -104,6 +105,14 @@ public class KieEngineDocument {
 
     public void setLatestPublishedVersion(Integer latestPublishedVersion) {
         this.latestPublishedVersion = latestPublishedVersion;
+    }
+
+    public Integer getPublishedVersionSequence() {
+        return publishedVersionSequence;
+    }
+
+    public void setPublishedVersionSequence(Integer publishedVersionSequence) {
+        this.publishedVersionSequence = publishedVersionSequence;
     }
 
     public Long getVersion() {

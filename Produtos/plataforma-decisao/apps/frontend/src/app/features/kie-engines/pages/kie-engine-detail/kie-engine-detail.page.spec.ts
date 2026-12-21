@@ -26,7 +26,7 @@ describe('KieEngineDetailPageComponent', () => {
     controller.verify();
   });
 
-  it('CT-05: deve exibir detalhes do motor DMN, namespace, modelo e versão', async () => {
+  it('CT-05: deve exibir detalhes do motor DMN, rascunho ativo e instâncias DMN em execução', async () => {
     const fixture = TestBed.createComponent(KieEngineDetailPageComponent);
     fixture.componentRef.setInput('engineKey', 'credito-dmn');
     fixture.detectChanges();
@@ -65,6 +65,30 @@ describe('KieEngineDetailPageComponent', () => {
       createdAt: '2026-11-21T19:30:00Z',
       updatedAt: '2026-11-21T19:35:00Z',
     });
+    controller.expectOne('/api/v1/kie-engines/credito-dmn/instances').flush({
+      engineType: 'APACHE_KIE_DMN',
+      engineKey: 'credito-dmn',
+      engineName: 'Avaliação de Crédito DMN',
+      registered: true,
+      latestPublishedVersion: 1,
+      onlineCount: 1,
+      offlineCount: 0,
+      outOfSyncCount: 0,
+      instances: [
+        {
+          instanceId: 'kie-credito-1',
+          engineType: 'APACHE_KIE_DMN',
+          engineKey: 'credito-dmn',
+          activeVersion: 1,
+          connectivityStatus: 'ONLINE',
+          syncStatus: 'SYNCHRONIZED',
+          outdated: false,
+          hostAddress: 'pd-kie-credito-1',
+          startedAt: '2026-12-21T14:00:00Z',
+          lastHeartbeatAt: '2026-12-21T15:00:00Z',
+        },
+      ],
+    });
     await Promise.resolve();
     await Promise.resolve();
     await fixture.whenStable();
@@ -79,9 +103,59 @@ describe('KieEngineDetailPageComponent', () => {
     expect(el.textContent).toContain('score');
     expect(el.textContent).toContain('1.0 KB (1024 bytes)');
     expect(el.textContent).toContain('Abrir no Editor DMN');
+    expect(el.textContent).toContain('Instâncias DMN em Execução');
+    expect(el.textContent).toContain('kie-credito-1');
     expect(el.querySelector('a[href="/kie-engines/credito-dmn/edit"]')).not.toBeNull();
     expect(el.querySelector('a[href="/kie-engines/credito-dmn/editor"]')).not.toBeNull();
+    expect(el.querySelector('a[href="/kie-engines/credito-dmn/versions"]')).not.toBeNull();
     expect(el.querySelector('a[href="/kie-engines/credito-dmn/sandbox"]')).not.toBeNull();
+    expect(el.querySelector('a[href="/kie-engines/topology"]')).not.toBeNull();
+
+    const refreshBtn = Array.from(el.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Atualizar instâncias')
+    ) as HTMLButtonElement;
+    expect(refreshBtn).toBeDefined();
+    refreshBtn.click();
+    controller.expectOne('/api/v1/kie-engines/credito-dmn/instances').flush({
+      engineType: 'APACHE_KIE_DMN',
+      engineKey: 'credito-dmn',
+      engineName: 'Avaliação de Crédito DMN',
+      registered: true,
+      latestPublishedVersion: 1,
+      onlineCount: 2,
+      offlineCount: 0,
+      outOfSyncCount: 0,
+      instances: [
+        {
+          instanceId: 'kie-credito-1',
+          engineType: 'APACHE_KIE_DMN',
+          engineKey: 'credito-dmn',
+          activeVersion: 1,
+          connectivityStatus: 'ONLINE',
+          syncStatus: 'SYNCHRONIZED',
+          outdated: false,
+          hostAddress: 'pd-kie-credito-1',
+          startedAt: '2026-12-21T14:00:00Z',
+          lastHeartbeatAt: '2026-12-21T15:00:00Z',
+        },
+        {
+          instanceId: 'kie-credito-2',
+          engineType: 'APACHE_KIE_DMN',
+          engineKey: 'credito-dmn',
+          activeVersion: 1,
+          connectivityStatus: 'ONLINE',
+          syncStatus: 'SYNCHRONIZED',
+          outdated: false,
+          hostAddress: 'pd-kie-credito-2',
+          startedAt: '2026-12-21T14:05:00Z',
+          lastHeartbeatAt: '2026-12-21T15:00:05Z',
+        },
+      ],
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    await fixture.whenStable();
+    expect(el.textContent).toContain('kie-credito-2');
   });
 
   it('deve exibir estado sem versão publicada e tratar 404 com ProblemDetail', async () => {
@@ -135,6 +209,17 @@ describe('KieEngineDetailPageComponent', () => {
         },
         { status: 404, statusText: 'Not Found' }
       );
+    controller.expectOne('/api/v1/kie-engines/novo-dmn/instances').flush({
+      engineType: 'APACHE_KIE_DMN',
+      engineKey: 'novo-dmn',
+      engineName: 'Novo DMN',
+      registered: true,
+      latestPublishedVersion: null,
+      onlineCount: 0,
+      offlineCount: 0,
+      outOfSyncCount: 0,
+      instances: [],
+    });
     await Promise.resolve();
     await Promise.resolve();
     await fixture.whenStable();
@@ -142,5 +227,6 @@ describe('KieEngineDetailPageComponent', () => {
     expect(el.textContent).toContain('Nenhuma versão publicada');
     expect(el.textContent).toContain('Nenhum rascunho DMN salvo ainda');
     expect(el.textContent).toContain('Criar modelo no Editor DMN');
+    expect(el.textContent).toContain('Nenhuma instância DMN em execução detectada');
   });
 });

@@ -54,6 +54,7 @@ public class TopologyStatusCalculator {
         boolean outdated = syncStatus == VersionSyncStatus.OUT_OF_SYNC;
         return new InstanceTopologyView(
             record.instanceId(),
+            record.engineType(),
             record.engineKey().value(),
             record.activeVersion(),
             connectivity,

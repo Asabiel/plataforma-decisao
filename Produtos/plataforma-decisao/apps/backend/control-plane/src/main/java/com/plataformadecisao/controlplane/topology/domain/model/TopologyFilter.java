@@ -7,12 +7,17 @@ import com.plataformadecisao.core.engine.EngineKey;
  */
 public record TopologyFilter(
     EngineKey engineKey,
+    TopologyEngineType engineType,
     ConnectivityStatus status,
     VersionSyncStatus syncStatus
 ) {
 
+    public TopologyFilter(EngineKey engineKey, ConnectivityStatus status, VersionSyncStatus syncStatus) {
+        this(engineKey, null, status, syncStatus);
+    }
+
     public static TopologyFilter empty() {
-        return new TopologyFilter(null, null, null);
+        return new TopologyFilter(null, null, null, null);
     }
 
     public boolean hasInstanceFilters() {
