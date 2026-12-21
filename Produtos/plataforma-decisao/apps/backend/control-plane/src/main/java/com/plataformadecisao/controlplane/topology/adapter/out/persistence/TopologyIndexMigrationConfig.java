@@ -47,13 +47,13 @@ public class TopologyIndexMigrationConfig implements SmartInitializingSingleton 
                     log.info("Índice legado removido de runtime_instances: {}", indexInfo.getName());
                 }
             }
-            indexOps.ensureIndex(new Index()
+            indexOps.createIndex(new Index()
                 .named("idx_runtime_instances_type_engine_instance_unique")
                 .on("engineType", Sort.Direction.ASC)
                 .on("engineKey", Sort.Direction.ASC)
                 .on("instanceId", Sort.Direction.ASC)
                 .unique());
-            indexOps.ensureIndex(new Index()
+            indexOps.createIndex(new Index()
                 .named("idx_runtime_instances_type_engine_heartbeat_desc")
                 .on("engineType", Sort.Direction.ASC)
                 .on("engineKey", Sort.Direction.ASC)
