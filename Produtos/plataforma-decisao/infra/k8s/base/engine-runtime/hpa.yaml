@@ -9,12 +9,21 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: engine-runtime
-  minReplicas: 2
-  maxReplicas: 10
+  minReplicas: 1
+  maxReplicas: 5
   metrics:
     - type: Resource
       resource:
         name: cpu
         target:
           type: Utilization
-          averageUtilization: 70
+          averageUtilization: 50
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 15
+      policies:
+        - type: Pods
+          value: 2
+          periodSeconds: 20
+    scaleDown:
+      stabilizationWindowSeconds: 120
