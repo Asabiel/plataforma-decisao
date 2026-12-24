@@ -7,6 +7,7 @@ import com.plataformadecisao.kieruntime.evaluation.domain.model.SnapshotApplyRes
 import com.plataformadecisao.kieruntime.evaluation.domain.port.out.CompiledKieDmnEvaluatorPort;
 import com.plataformadecisao.kieruntime.evaluation.domain.port.out.CompiledKieSnapshotStorePort;
 import com.plataformadecisao.kieruntime.evaluation.domain.port.out.KieDmnCompilerPort;
+import com.plataformadecisao.kieruntime.evaluation.domain.port.out.KieExecutionRateTrackerPort;
 import com.plataformadecisao.kieruntime.evaluation.domain.port.out.KieRuntimeMetricsPort;
 import com.plataformadecisao.kieruntime.evaluation.domain.port.out.KieSnapshotActivatedHookPort;
 import io.micrometer.core.instrument.Counter;
@@ -108,9 +109,20 @@ public class KieRuntimeBeanConfig {
         KieRuntimeIdentity identity,
         CompiledKieSnapshotStorePort snapshotStore,
         CompiledKieDmnEvaluatorPort evaluatorPort,
-        KieRuntimeMetricsPort metricsPort
+        KieRuntimeMetricsPort metricsPort,
+        KieExecutionRateTrackerPort executionRateTracker,
+        @Value("${app.runtime.node-name:}") String nodeName,
+        @Value("${app.runtime.pod-namespace:}") String podNamespace
     ) {
-        return new KieRuntimeEvaluationService(identity, snapshotStore, evaluatorPort, metricsPort);
+        return new KieRuntimeEvaluationService(
+            identity,
+            snapshotStore,
+            evaluatorPort,
+            metricsPort,
+            executionRateTracker,
+            nodeName,
+            podNamespace
+        );
     }
 
     @Bean

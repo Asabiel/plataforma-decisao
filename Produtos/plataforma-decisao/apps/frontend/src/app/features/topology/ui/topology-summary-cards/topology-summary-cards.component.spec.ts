@@ -22,6 +22,7 @@ describe('TopologySummaryCardsComponent', () => {
       totalOnlineInstances: 3,
       totalOfflineInstances: 1,
       totalOutOfSyncInstances: 1,
+      totalExecutionsLastMinute: 1234,
       engines: [],
     });
     fixture.detectChanges();
@@ -30,5 +31,7 @@ describe('TopologySummaryCardsComponent', () => {
     expect(text).toContain('2');
     expect(text).toContain('3');
     expect(text).toContain('1');
+    expect(text).toContain('Execuções (últ. 1 min)');
+    expect(text).toContain('1,234');
   });
 });

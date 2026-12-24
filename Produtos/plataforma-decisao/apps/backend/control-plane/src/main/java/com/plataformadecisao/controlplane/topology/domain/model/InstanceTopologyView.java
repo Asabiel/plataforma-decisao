@@ -16,8 +16,40 @@ public record InstanceTopologyView(
     boolean outdated,
     Instant startedAt,
     Instant lastHeartbeatAt,
-    String hostAddress
+    String hostAddress,
+    long executionsLastMinute,
+    String nodeName,
+    String podNamespace
 ) {
+
+    public InstanceTopologyView(
+        String instanceId,
+        TopologyEngineType engineType,
+        String engineKey,
+        Integer activeVersion,
+        ConnectivityStatus connectivityStatus,
+        VersionSyncStatus syncStatus,
+        boolean outdated,
+        Instant startedAt,
+        Instant lastHeartbeatAt,
+        String hostAddress
+    ) {
+        this(
+            instanceId,
+            engineType,
+            engineKey,
+            activeVersion,
+            connectivityStatus,
+            syncStatus,
+            outdated,
+            startedAt,
+            lastHeartbeatAt,
+            hostAddress,
+            0L,
+            null,
+            null
+        );
+    }
 
     public InstanceTopologyView {
         Objects.requireNonNull(instanceId);
@@ -27,5 +59,10 @@ public record InstanceTopologyView(
         Objects.requireNonNull(syncStatus);
         Objects.requireNonNull(startedAt);
         Objects.requireNonNull(lastHeartbeatAt);
+        if (executionsLastMinute < 0L) {
+            executionsLastMinute = 0L;
+        }
+        nodeName = (nodeName == null || nodeName.isBlank()) ? null : nodeName.trim();
+        podNamespace = (podNamespace == null || podNamespace.isBlank()) ? null : podNamespace.trim();
     }
 }

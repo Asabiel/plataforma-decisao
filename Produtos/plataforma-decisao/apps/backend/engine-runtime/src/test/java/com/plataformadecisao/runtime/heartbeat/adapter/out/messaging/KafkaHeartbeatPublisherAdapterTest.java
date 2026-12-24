@@ -44,7 +44,11 @@ class KafkaHeartbeatPublisherAdapterTest {
             4,
             RuntimeTestFixtures.FIXED_STARTED_AT,
             NOW,
-            "172.18.0.10"
+            "172.18.0.10",
+            37L,
+            RuntimeHeartbeat.LIFECYCLE_SHUTDOWN,
+            "k8s-node-1",
+            "prod"
         );
 
         adapter.publish(heartbeat);
@@ -68,6 +72,10 @@ class KafkaHeartbeatPublisherAdapterTest {
         assertThat(root.path("payload").path("engineKey").asString()).isEqualTo("elegibilidade-credito");
         assertThat(root.path("payload").path("activeVersion").asInt()).isEqualTo(4);
         assertThat(root.path("payload").path("hostAddress").asString()).isEqualTo("172.18.0.10");
+        assertThat(root.path("payload").path("executionsLastMinute").asLong()).isEqualTo(37L);
+        assertThat(root.path("payload").path("lifecycleState").asString()).isEqualTo("SHUTDOWN");
+        assertThat(root.path("payload").path("nodeName").asString()).isEqualTo("k8s-node-1");
+        assertThat(root.path("payload").path("podNamespace").asString()).isEqualTo("prod");
     }
 
     @Test

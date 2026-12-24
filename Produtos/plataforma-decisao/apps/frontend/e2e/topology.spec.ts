@@ -54,6 +54,8 @@ test.describe('Topologia em Tempo Real e Instâncias Isoladas — Fluxos E2E (US
           syncStatus: 'SYNCHRONIZED',
           outdated: false,
           hostAddress: '172.18.0.10',
+          nodeName: 'k8s-node-1',
+          executionsLastMinute: 120,
           startedAt: '2026-11-21T14:00:00Z',
           lastHeartbeatAt: '2026-11-21T15:09:55Z',
         },
@@ -65,6 +67,7 @@ test.describe('Topologia em Tempo Real e Instâncias Isoladas — Fluxos E2E (US
           syncStatus: 'OUT_OF_SYNC',
           outdated: true,
           hostAddress: '172.18.0.11',
+          executionsLastMinute: 0,
           startedAt: '2026-11-21T14:00:00Z',
           lastHeartbeatAt: '2026-11-21T15:08:00Z',
         },
@@ -75,6 +78,8 @@ test.describe('Topologia em Tempo Real e Instâncias Isoladas — Fluxos E2E (US
     await expect(page.getByText('Atenção: há instâncias offline ou com versão defasada')).toBeVisible();
     await expect(page.getByText('credito-01')).toBeVisible();
     await expect(page.getByText('credito-02')).toBeVisible();
+    await expect(page.getByText('Execuções (últ. 1 min)')).toBeVisible();
+    await expect(page.getByText('k8s-node-1')).toBeVisible();
     await expect(page.getByLabel('Versão da instância defasada')).toBeVisible();
 
     await page.getByLabel('Filtrar por conectividade').selectOption('ONLINE');

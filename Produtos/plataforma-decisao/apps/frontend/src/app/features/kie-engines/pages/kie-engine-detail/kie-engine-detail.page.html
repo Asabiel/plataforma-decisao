@@ -139,6 +139,9 @@
           <p>Carregando instâncias DMN em execução...</p>
         </div>
       } @else if (topologyStore.engineTopology(); as engineTopo) {
+        <p class="mono" style="margin: 0 0 0.75rem; font-size: 0.875rem;">
+          Últ. 1 min: <strong>{{ engineTopo.totalExecutionsLastMinute | number: '1.0-0' }}</strong>
+        </p>
         @if (engineTopo.instances.length === 0) {
           <p>Nenhuma instância DMN em execução detectada para este motor.</p>
         } @else {
@@ -149,6 +152,7 @@
                   <th scope="col">Instância</th>
                   <th scope="col">Status</th>
                   <th scope="col">Versão Ativa</th>
+                  <th scope="col">Execuções (1 min)</th>
                   <th scope="col">Host / IP</th>
                   <th scope="col">Último Heartbeat</th>
                 </tr>
@@ -166,7 +170,15 @@
                     <td class="mono">
                       {{ inst.activeVersion !== null ? 'v' + inst.activeVersion : 'Sem snapshot' }}
                     </td>
-                    <td class="mono">{{ inst.hostAddress || '—' }}</td>
+                    <td class="mono">{{ inst.executionsLastMinute | number: '1.0-0' }}</td>
+                    <td class="mono">
+                      {{ inst.hostAddress || '—' }}
+                      @if (inst.nodeName) {
+                        <span style="display: block; color: var(--color-text-muted); font-size: 0.75rem;">
+                          {{ inst.nodeName }}
+                        </span>
+                      }
+                    </td>
                     <td>{{ inst.lastHeartbeatAt | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC' }} UTC</td>
                   </tr>
                 }

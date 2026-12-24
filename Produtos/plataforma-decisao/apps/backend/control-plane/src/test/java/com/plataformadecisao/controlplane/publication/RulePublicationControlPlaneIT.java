@@ -120,6 +120,9 @@ class RulePublicationControlPlaneIT {
     private RulePublicationOutboxRelay outboxRelay;
 
     @Autowired
+    private com.plataformadecisao.controlplane.publication.domain.port.out.PublicationOutboxPort outboxPort;
+
+    @Autowired
     private JsonMapper jsonMapper;
 
     @BeforeEach
@@ -140,7 +143,7 @@ class RulePublicationControlPlaneIT {
         assertThat(snapshotIndexes).contains(
             "idx_rule_snapshots_engine_version_unique",
             "idx_rule_snapshots_engine_version_desc",
-            "idx_rule_snapshots_outbox_pending"
+            "idx_rule_snapshots_outbox_pending_claim"
         );
         List<String> idempIndexes = mongoTemplate.indexOps("idempotency_keys").getIndexInfo().stream()
             .map(IndexInfo::getName)
@@ -461,12 +464,29 @@ class RulePublicationControlPlaneIT {
             kafkaContainer.getDockerClient().unpauseContainerCmd(kafkaContainer.getContainerId()).exec();
         }
 
+        // CT-06 (US-017): claim atômico impede dupla seleção enquanto lease de 30s estiver ativo
+        var retryBefore = java.time.Instant.now().plusSeconds(60);
+        var firstClaim = outboxPort.findPendingForRelay(retryBefore, 10);
+        assertThat(firstClaim).extracting(s -> s.id()).containsExactly(snapshotId);
+        RuleSnapshotDocument claimedDoc = snapshotRepository.findById(snapshotId).orElseThrow();
+        assertThat(claimedDoc.getPublicationDispatch().getClaimUntil()).isNotNull();
+        assertThat(claimedDoc.getPublicationDispatch().getClaimOwner()).isNotBlank();
+        assertThat(outboxPort.findPendingForRelay(retryBefore, 10)).isEmpty();
+
+        // markDispatchFailedAttempt libera o lease; markDispatchSent também limpa claimUntil/claimOwner
+        outboxPort.markDispatchFailedAttempt(snapshotId, 2, java.time.Instant.now(), "retry-check", 5);
+        RuleSnapshotDocument releasedAfterFail = snapshotRepository.findById(snapshotId).orElseThrow();
+        assertThat(releasedAfterFail.getPublicationDispatch().getClaimUntil()).isNull();
+        assertThat(releasedAfterFail.getPublicationDispatch().getClaimOwner()).isNull();
+
         // Aguarda relay recuperar e marcar como SENT reutilizando o mesmo eventId
         await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> {
             outboxRelay.relayPending();
             RuleSnapshotDocument updated = snapshotRepository.findById(snapshotId).orElseThrow();
             assertThat(updated.getPublicationDispatch().getStatus()).isEqualTo("SENT");
             assertThat(updated.getPublicationDispatch().getEventId()).isEqualTo(fixedEventId);
+            assertThat(updated.getPublicationDispatch().getClaimUntil()).isNull();
+            assertThat(updated.getPublicationDispatch().getClaimOwner()).isNull();
         });
 
         List<ConsumerRecord<String, String>> records = pollKafkaRecords(1);

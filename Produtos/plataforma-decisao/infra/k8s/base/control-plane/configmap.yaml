@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: control-plane-config
+  labels:
+    app.kubernetes.io/name: control-plane
+    app.kubernetes.io/component: control-plane
+data:
+  SERVER_PORT: "8080"
+  SHUTDOWN_TIMEOUT: "30s"
+  KAFKA_BOOTSTRAP_SERVERS: "kafka-bootstrap.infra.svc.cluster.local:9092"
+  APP_KAFKA_TOPICS_RULES_PUBLISHED: "plataforma-decisao.rules.published.v1"
+  APP_KAFKA_TOPICS_KIE_RULES_PUBLISHED: "plataforma-decisao.kie.rules.published.v1"
+  APP_KAFKA_TOPICS_RUNTIME_HEARTBEAT: "plataforma-decisao.runtime.heartbeat.v1"
+  APP_KAFKA_TOPICS_RUNTIME_HEARTBEAT_DLT: "plataforma-decisao.runtime.heartbeat.v1-dlt"
+  TOPOLOGY_HEARTBEAT_TIMEOUT_SECONDS: "30"
+  TOPOLOGY_INSTANCE_TTL_SECONDS: "86400"
+  APP_OUTBOX_RELAY_ENABLED: "true"
+  APP_OUTBOX_RELAY_FIXED_DELAY_MS: "15000"
+  APP_OUTBOX_RELAY_MAX_ATTEMPTS: "5"

@@ -11,4 +11,8 @@ public interface EmitHeartbeatUseCase {
      * @return {@code true} quando publicado com sucesso; {@code false} quando falhou e foi tolerado em alerta.
      */
     boolean emit();
+
+    default boolean emitShutdown() {
+        return false;
+    }
 }

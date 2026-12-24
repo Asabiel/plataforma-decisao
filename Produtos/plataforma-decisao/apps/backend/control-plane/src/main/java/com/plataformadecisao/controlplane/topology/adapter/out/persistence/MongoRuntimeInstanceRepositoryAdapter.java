@@ -51,6 +51,9 @@ public class MongoRuntimeInstanceRepositoryAdapter implements RuntimeInstanceRep
             .set("startedAt", startedAt)
             .set("lastHeartbeatAt", heartbeatAt)
             .set("hostAddress", record.hostAddress())
+            .set("executionsLastMinute", record.executionsLastMinute())
+            .set("nodeName", record.nodeName())
+            .set("podNamespace", record.podNamespace())
             .set("updatedAt", Instant.now().truncatedTo(ChronoUnit.MILLIS));
 
         try {
@@ -59,6 +62,16 @@ public class MongoRuntimeInstanceRepositoryAdapter implements RuntimeInstanceRep
         } catch (DuplicateKeyException ex) {
             return false;
         }
+    }
+
+    @Override
+    public boolean deleteIfNotNewer(String id, Instant shutdownTimestamp) {
+        Instant cutoff = shutdownTimestamp.truncatedTo(ChronoUnit.MILLIS);
+        Query query = Query.query(
+            Criteria.where("_id").is(id)
+                .and("lastHeartbeatAt").lte(cutoff)
+        );
+        return mongoTemplate.remove(query, RuntimeInstanceDocument.class).getDeletedCount() > 0;
     }
 
     @Override
@@ -99,7 +112,10 @@ public class MongoRuntimeInstanceRepositoryAdapter implements RuntimeInstanceRep
             doc.getActiveVersion(),
             doc.getStartedAt(),
             doc.getLastHeartbeatAt(),
-            doc.getHostAddress()
+            doc.getHostAddress(),
+            doc.getExecutionsLastMinute() == null ? 0L : Math.max(0L, doc.getExecutionsLastMinute()),
+            doc.getNodeName(),
+            doc.getPodNamespace()
         );
     }
 }

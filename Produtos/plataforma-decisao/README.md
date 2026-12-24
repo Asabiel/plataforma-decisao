@@ -38,8 +38,8 @@ flowchart LR
 
 - **Checkpoint Atual da Sessão:** [estado-sessao.md](./contexto/estado-sessao.md)
 - **Contexto de Negócio:** [visao-produto.md](./contexto/visao-produto.md), [personas.md](./contexto/personas.md), [regras-negocio.md](./contexto/regras-negocio.md), [glossario-dominio.md](./contexto/glossario-dominio.md)
-- **Épicos:** [EP-001](./contexto/epicos/EP-001-portal-parametrizacao-regras.md), [EP-002](./contexto/epicos/EP-002-runtime-isolado-sincrono-observabilidade.md) e [EP-003](./contexto/epicos/EP-003-motor-decisao-apache-kie-dmn.md)
-- **ADRs do Projeto:** [ADR-0001](./contexto/adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md), [ADR-0002](./contexto/adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md), [ADR-0003](./contexto/adrs/ADR-0003-motor-apache-kie-dmn.md)
+- **Épicos:** [EP-001](./contexto/epicos/EP-001-portal-parametrizacao-regras.md), [EP-002](./contexto/epicos/EP-002-runtime-isolado-sincrono-observabilidade.md), [EP-003](./contexto/epicos/EP-003-motor-decisao-apache-kie-dmn.md), [EP-004](./contexto/epicos/EP-004-observabilidade-telemetria-execucao-portal.md) e [EP-005](./contexto/epicos/EP-005-prontidao-kubernetes-alta-disponibilidade.md)
+- **ADRs do Projeto:** [ADR-0001](./contexto/adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md), [ADR-0002](./contexto/adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md), [ADR-0003](./contexto/adrs/ADR-0003-motor-apache-kie-dmn.md), [ADR-0004](./contexto/adrs/ADR-0004-prontidao-kubernetes-multi-no.md)
 - **Documentação Técnica (`docs/`):** [contratos-rest-control-plane.md](./docs/contratos-rest-control-plane.md), [contratos-rest-engine-runtime.md](./docs/contratos-rest-engine-runtime.md), [contratos-rest-kie-engine-runtime.md](./docs/contratos-rest-kie-engine-runtime.md), [boas-decisoes-e-padroes.md](./docs/boas-decisoes-e-padroes.md) e [arquitetura-componentes.drawio](./docs/arquitetura-componentes.drawio)
 - **Histórias Concluídas:**
   - [US-001 — Cadastrar motor de decisão e definir contrato de entrada e saída](./historias/concluidas/US-001-cadastrar-motor-decisao.md)
@@ -57,6 +57,9 @@ flowchart LR
   - [US-013 — Novo microsserviço isolado `kie-engine-runtime` (pré-compilação em hot-reload)](./historias/concluidas/US-013-executar-motor-isolado-apache-kie-runtime.md)
   - [US-014 — Heartbeat `APACHE_KIE_DMN` e topologia dedicada no Portal](./historias/concluidas/US-014-heartbeat-topologia-instancias-portal.md)
   - [US-015 — Exemplos DMN (DRD + Scorecard `COLLECT SUM`) e suíte E2E comparativa](./historias/concluidas/US-015-exemplos-dmn-benchmark-e2e-evidencias.md)
+  - [US-016 — Exibir quantidade de execuções no último minuto por instância e por motor no Portal](./historias/concluidas/US-016-exibir-execucoes-ultimo-minuto-topologia-portal.md)
+  - [US-017 — Preparar motores (nativo e Apache KIE) e Control Plane para Kubernetes multi-nó](./historias/concluidas/US-017-prontidao-kubernetes-multi-no-motores.md)
+- **Manifestos Kubernetes (`US-017`):** [infra/k8s/README.md](./infra/k8s/README.md) (Kustomize `base/` + `overlays/{dev,prod}`)
 - **Coleção de Exemplos & Simulação (`US-007` & `US-015`):** [exemplos/](./exemplos/README.md) (nativos + `exemplos/dmn/` `credito-scorecard-dmn` e `elegibilidade-seguro-dmn` + collections Insomnia v4)
 - **Suíte E2E Integrada & Evidências (`US-008` & `US-015`):** [executar-e2e-us007.ps1](./e2e-suite/executar-e2e-us007.ps1), [evidencias-e2e/README.md](./evidencias-e2e/README.md), [executar-e2e-us015.ps1](./e2e-suite/executar-e2e-us015.ps1) e [evidencias-e2e-dmn/README.md](./evidencias-e2e-dmn/README.md) (`quadro-desempenho-dmn.md`, `resultado-execucao-dmn.md`, `navegacao-portal-dmn.webm`)
 - **Aplicações:** [apps/backend/](./apps/backend/README.md) e [apps/frontend/](./apps/frontend/README.md)

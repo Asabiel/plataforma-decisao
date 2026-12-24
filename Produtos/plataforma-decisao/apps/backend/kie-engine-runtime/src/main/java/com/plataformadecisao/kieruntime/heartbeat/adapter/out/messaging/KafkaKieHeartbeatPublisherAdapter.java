@@ -88,7 +88,11 @@ public class KafkaKieHeartbeatPublisherAdapter implements KieHeartbeatPublisherP
                 heartbeat.startedAt(),
                 heartbeat.timestamp(),
                 heartbeat.hostAddress(),
-                heartbeat.compilationTimeMs()
+                heartbeat.compilationTimeMs(),
+                heartbeat.executionsLastMinute(),
+                heartbeat.lifecycleState(),
+                heartbeat.nodeName(),
+                heartbeat.podNamespace()
             )
         );
         return jsonMapper.writeValueAsString(envelope);
@@ -114,7 +118,11 @@ public class KafkaKieHeartbeatPublisherAdapter implements KieHeartbeatPublisherP
         Instant startedAt,
         Instant timestamp,
         String hostAddress,
-        Double compilationTimeMs
+        Double compilationTimeMs,
+        long executionsLastMinute,
+        String lifecycleState,
+        String nodeName,
+        String podNamespace
     ) {
     }
 }

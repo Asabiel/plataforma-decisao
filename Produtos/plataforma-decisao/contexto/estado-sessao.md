@@ -3,8 +3,8 @@ tipo: checkpoint-sessao
 camada: contexto-projeto
 projeto: plataforma-decisao
 status: ativo
-atualizado_em: 2026-12-21
-tags: [sessao, checkpoint, retomada, plataforma-decisao, ep-001, ep-002, ep-003, us-001, us-015]
+atualizado_em: 2026-12-24
+tags: [sessao, checkpoint, retomada, plataforma-decisao, ep-001, ep-002, ep-003, ep-004, ep-005, us-001, us-017]
 ---
 
 # Estado da Sessão e Checkpoint — Plataforma Interna de Decisão
@@ -19,12 +19,12 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, ep-001, ep-002, ep-003,
 - Cofre de Contexto modular em `vault/`, roteador raiz [AGENTS.md](../../../AGENTS.md), habilidades em `.agents/skills/`, infraestrutura Docker em [docker-compose.yml](../../../infra/local/docker-compose.yml) e isolamento de projetos em [Produtos/README.md](../../../Produtos/README.md).
 
 ### Projeto Ativo: `plataforma-decisao` (`Produtos/plataforma-decisao/`)
-- **Contexto de Negócio:** [visao-produto.md](./visao-produto.md), [personas.md](./personas.md), [glossario-dominio.md](./glossario-dominio.md), [regras-negocio.md](./regras-negocio.md) (`RN-001` a `RN-016` **todas `ativa`**).
-- **Épicos:** [EP-001](./epicos/EP-001-portal-parametrizacao-regras.md) (`concluido`), [EP-002](./epicos/EP-002-runtime-isolado-sincrono-observabilidade.md) (`concluido`) e [EP-003](./epicos/EP-003-motor-decisao-apache-kie-dmn.md) (**`concluido`**).
-- **ADRs do Projeto:** [ADR-0001](./adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md) (Reactor Maven multi-módulo `decision-core`, `control-plane`, `engine-runtime` + `kie-engine-runtime`), [ADR-0002](./adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md) (`aceita` — modelo polimórfico de regras, Embedded Outbox, fan-out Kafka e topologia reativa) e [ADR-0003](./adrs/ADR-0003-motor-apache-kie-dmn.md) (`aceita` — Apache KIE DMN `kie-dmn-core:10.2.0` embarcado e segregação `RN-013`/`RN-016`).
+- **Contexto de Negócio:** [visao-produto.md](./visao-produto.md), [personas.md](./personas.md), [glossario-dominio.md](./glossario-dominio.md), [regras-negocio.md](./regras-negocio.md) (`RN-001` a `RN-018` **`ativa`**).
+- **Épicos:** [EP-001](./epicos/EP-001-portal-parametrizacao-regras.md) (`concluido`), [EP-002](./epicos/EP-002-runtime-isolado-sincrono-observabilidade.md) (`concluido`), [EP-003](./epicos/EP-003-motor-decisao-apache-kie-dmn.md) (`concluido`), [EP-004](./epicos/EP-004-observabilidade-telemetria-execucao-portal.md) (`concluido`) e [EP-005](./epicos/EP-005-prontidao-kubernetes-alta-disponibilidade.md) (`concluido`).
+- **ADRs do Projeto:** [ADR-0001](./adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md), [ADR-0002](./adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md), [ADR-0003](./adrs/ADR-0003-motor-apache-kie-dmn.md) e [ADR-0004](./adrs/ADR-0004-prontidao-kubernetes-multi-no.md) (`aceita` — prontidão Kubernetes multi-nó, `SHUTDOWN` monotônico, telemetria e claim atômico de Outbox).
 - **Histórias:**
-  - `US-001` a `US-015`: **100% concluídas** em [historias/concluidas/](../historias/concluidas/) (`EP-001`, `EP-002` e `EP-003` encerrados).
-  - `historias/backlog/` e `historias/em-desenvolvimento/`: vazios (apenas `.gitkeep`).
+  - `US-001` a `US-017`: **100% concluídas** em [historias/concluidas/](../historias/concluidas/) (`EP-001` a `EP-005` encerrados; `US-001`..`US-015` commitadas até `0d0adfa`, `US-016` e `US-017` concluídas no working tree aguardando revisão/commit).
+  - `historias/em-desenvolvimento/` e `historias/backlog/`: vazios (apenas `.gitkeep`).
 
 ### Backend da `US-001` Concluído e Validado (`Produtos/plataforma-decisao/apps/backend/`)
 - **Reactor & Wrapper:** `pom.xml` pai (`spring-boot-starter-parent:4.2.0`, Java 25, `springdoc:3.2.1`, `pitest-maven:1.30.2`, `pitest-junit5-plugin:1.2.3`), `mvnw`, `mvnw.cmd`.
@@ -120,13 +120,9 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, ep-001, ep-002, ep-003,
 
 ## 2. Onde Paramos e Próximo Passo do Backlog
 
-- **`US-001` a `US-015` — 100% Concluídas!** Todos os entregáveis de **`EP-001`**, **`EP-002`** e **`EP-003`** estão finalizados e movidos para [historias/concluidas/](../historias/concluidas/).
-- **Resumo das Últimas Entregas (`EP-003` encerrado em 2026-12-21):**
-  - [US-012](../historias/concluidas/US-012-publicacao-imutavel-dmn-outbox-kafka.md) *(working tree sem commit/push)*: Publicação imutável de snapshots `.dmn`, Embedded Outbox, Kafka dedicado (`plataforma-decisao.kie.rules.published.v1`) e gaveta *read-only* no Portal.
-  - [US-013](../historias/concluidas/US-013-executar-motor-isolado-apache-kie-runtime.md) *(working tree sem commit/push)*: Novo microsserviço isolado `kie-engine-runtime` (Zero MongoDB, pré-compilação em *hot-reload*, `347/347` `verify`, PITest `91%` / `100%` line).
-  - [US-014](../historias/concluidas/US-014-heartbeat-topologia-instancias-portal.md) *(working tree sem commit/push)*: Heartbeat `APACHE_KIE_DMN`, chave composta `(engineType, engineKey)` na topologia, rota lazy `/kie-engines/topology`, seção **Instâncias DMN em Execução** em `KieEngineDetailPageComponent`, `docker-compose.kie-runtimes.yml` (`:8091/:8092/:8093`), `351/351` Maven `verify`, PITest `control-plane` `86%` / `kie-engine-runtime` `88%` (`100%` line), Vitest `62/62` (`151/151`), StrykerJS focado `86,98%` (`0` sem cobertura), Playwright mock `15/15` e `RN-016` -> `ativa`.
-  - [US-015](../historias/concluidas/US-015-exemplos-dmn-benchmark-e2e-evidencias.md) *(working tree sem commit/push)*: Exemplos DMN 1.5 (`credito-scorecard-dmn` + `elegibilidade-seguro-dmn`), Insomnia Export v4, `validar-exemplos-dmn-local.ps1` (`2x` `12/12`), `executar-e2e-us015.ps1` ao vivo (`11.5 s`, **`24/24` asserções**, compilação `902.38`/`858.13`/`729.43 ms`, convergência `996`/`902 ms`, latência aquecida Client `avg` `9.60`/`9.73 ms`, `p95` `11.31`/`10.34 ms`, Server `avg` `1.42`/`0.70 ms`), evidências geradas em `evidencias-e2e-dmn/20261221-152219/` (`quadro-desempenho-dmn.md` `1.890` bytes, `resultado-execucao-dmn.md` `5.253` bytes, `navegacao-portal-dmn.webm` `2.713.647` bytes), `ng build` OK (`295.05 kB`) e Playwright mock `15/15`.
-- **Estado do Ambiente Local:** Docker Desktop encerrado (`docker desktop stop`), zero tarefas em segundo plano, `historias/backlog/` e `historias/em-desenvolvimento/` apenas com `.gitkeep`, e alterações de `US-012`..`US-015` preservadas no working tree (sem `git commit` / `git push`).
+- **`US-001` a `US-017` — 100% Concluídas (`EP-001` a `EP-005` encerrados).**
+- **Qualidade `US-016`/`US-017`:** pureza hexagonal `0` violações, Maven `370/370`, PITest `83%`/`85%`/`80%`/`82%` nos 4 módulos, `kubectl kustomize` dev+prod OK, Vitest `151/151`, `ng build` `295.05 kB`, StrykerJS focado `94.12%`, Playwright mock E2E `15/15`.
+- **Estado do Ambiente Local:** pilha local ativa com `local-mongodb`, `local-kafka`, `control-plane` (`:8080`, JAR novo), `kie-engine-runtime` `credito-corporativo-dmn` (`:8094`, JAR novo) e Portal Angular (`:4200`).
 
 ---
 
@@ -141,8 +137,4 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, ep-001, ep-002, ep-003,
 
 ## 4. Próximo Passo Recomendado na Nova Sessão
 
-> **Sem histórias pendentes no backlog (`EP-001`, `EP-002` e `EP-003` 100% concluídos).**
-> Sugestões opcionais para a próxima sessão:
-> 1. Revisar e commitar as entregas de `US-012`, `US-013`, `US-014` e `US-015` no repositório Git.
-> 2. Acompanhar a publicação GA do Apache KIE `10.3.0` (suporte nativo a Spring Boot 4).
-> 3. Iniciar um novo épico (ex.: RBAC / aprovação *maker-checker*, alertas externos de topologia ou suporte a DRL/PMML).
+> Todas as histórias planejadas (`US-001` a `US-017`, épicos `EP-001` a `EP-005`) estão concluídas. Próximos passos opcionais: revisar `git status`/`git diff`, commitar `US-016`, `US-017` e os arquivos de `exemplos/` ou abrir um novo épico (ex.: autenticação/RBAC ou GitOps/Helm/cluster EKS).

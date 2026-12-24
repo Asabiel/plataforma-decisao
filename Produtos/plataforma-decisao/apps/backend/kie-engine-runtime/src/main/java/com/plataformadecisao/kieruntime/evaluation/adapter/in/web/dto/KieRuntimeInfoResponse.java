@@ -17,6 +17,9 @@ public record KieRuntimeInfoResponse(
     Integer decisionCount,
     Double compilationTimeMs,
     Instant loadedAt,
-    Instant startedAt
+    Instant startedAt,
+    long executionsLastMinute,
+    String nodeName,
+    String podNamespace
 ) {
 }

@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: kie-engine-runtime
+  labels:
+    app.kubernetes.io/name: kie-engine-runtime
+    app.kubernetes.io/component: execution-plane
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: kie-engine-runtime
+  ports:
+    - name: http
+      port: 8081
+      targetPort: http
+      protocol: TCP

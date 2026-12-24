@@ -19,8 +19,44 @@ public record KieRuntimeState(
     Integer decisionCount,
     Double compilationTimeMs,
     Instant loadedAt,
-    Instant startedAt
+    Instant startedAt,
+    long executionsLastMinute,
+    String nodeName,
+    String podNamespace
 ) {
+
+    public KieRuntimeState(
+        EngineKey engineKey,
+        String engineType,
+        String instanceId,
+        boolean snapshotLoaded,
+        Integer activeVersion,
+        String checksumSha256,
+        String modelNamespace,
+        String modelName,
+        Integer decisionCount,
+        Double compilationTimeMs,
+        Instant loadedAt,
+        Instant startedAt
+    ) {
+        this(
+            engineKey,
+            engineType,
+            instanceId,
+            snapshotLoaded,
+            activeVersion,
+            checksumSha256,
+            modelNamespace,
+            modelName,
+            decisionCount,
+            compilationTimeMs,
+            loadedAt,
+            startedAt,
+            0L,
+            null,
+            null
+        );
+    }
 
     public KieRuntimeState {
         Objects.requireNonNull(engineKey, "engineKey é obrigatório.");
@@ -31,5 +67,10 @@ public record KieRuntimeState(
             throw new IllegalArgumentException("instanceId é obrigatório.");
         }
         Objects.requireNonNull(startedAt, "startedAt é obrigatório.");
+        if (executionsLastMinute < 0L) {
+            executionsLastMinute = 0L;
+        }
+        nodeName = (nodeName == null || nodeName.isBlank()) ? null : nodeName.trim();
+        podNamespace = (podNamespace == null || podNamespace.isBlank()) ? null : podNamespace.trim();
     }
 }

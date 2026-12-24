@@ -45,5 +45,13 @@ class KieRuntimeHeartbeatTest {
         assertThatThrownBy(() -> new KieRuntimeHeartbeat(
             "APACHE_KIE_DMN", key, "kie-1", 1, KieRuntimeTestFixtures.NOW, KieRuntimeTestFixtures.NOW, null, -1.0
         )).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new KieRuntimeHeartbeat(
+            "APACHE_KIE_DMN", key, "kie-1", 1, KieRuntimeTestFixtures.NOW, KieRuntimeTestFixtures.NOW, null, 10.0,
+            -1L, "RUNNING", null, null
+        )).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new KieRuntimeHeartbeat(
+            "APACHE_KIE_DMN", key, "kie-1", 1, KieRuntimeTestFixtures.NOW, KieRuntimeTestFixtures.NOW, null, 10.0,
+            0L, "INVALIDO", null, null
+        )).isInstanceOf(IllegalArgumentException.class);
     }
 }

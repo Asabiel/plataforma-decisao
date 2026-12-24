@@ -61,6 +61,7 @@ describe('KieTopologyPageComponent', () => {
         totalOnlineInstances: 1,
         totalOfflineInstances: 0,
         totalOutOfSyncInstances: 1,
+        totalExecutionsLastMinute: 33,
         engines: [
           {
             engineType: 'APACHE_KIE_DMN',
@@ -71,6 +72,7 @@ describe('KieTopologyPageComponent', () => {
             onlineCount: 1,
             offlineCount: 0,
             outOfSyncCount: 1,
+            totalExecutionsLastMinute: 33,
             instances: [
               {
                 instanceId: 'kie-credito-1',
@@ -81,6 +83,7 @@ describe('KieTopologyPageComponent', () => {
                 syncStatus: 'OUT_OF_SYNC',
                 outdated: true,
                 hostAddress: 'pd-kie-credito-1',
+                executionsLastMinute: 33,
                 startedAt: '2026-12-21T14:00:00Z',
                 lastHeartbeatAt: '2026-12-21T15:09:55Z',
               },
@@ -104,6 +107,7 @@ describe('KieTopologyPageComponent', () => {
       totalOnlineInstances: 0,
       totalOfflineInstances: 0,
       totalOutOfSyncInstances: 0,
+      totalExecutionsLastMinute: 0,
       engines: [],
     };
 

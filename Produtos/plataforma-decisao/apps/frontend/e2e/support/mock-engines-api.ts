@@ -145,6 +145,9 @@ export interface MockTopologyInstance {
   readonly syncStatus: 'SYNCHRONIZED' | 'OUT_OF_SYNC' | 'NO_PUBLISHED_VERSION';
   readonly outdated: boolean;
   readonly hostAddress: string | null;
+  readonly nodeName?: string | null;
+  readonly podNamespace?: string | null;
+  readonly executionsLastMinute?: number;
   readonly startedAt: string;
   readonly lastHeartbeatAt: string;
 }
@@ -264,7 +267,13 @@ export async function installEnginesApiMock(
   ) => {
     const engine = engineType === 'APACHE_KIE_DMN' ? kieStore.get(engineKey) : store.get(engineKey);
     const matching = topologyInstances
-      .map((inst) => ({ ...inst, engineType: inst.engineType ?? ('NATIVE' as const) }))
+      .map((inst) => ({
+        ...inst,
+        engineType: inst.engineType ?? ('NATIVE' as const),
+        executionsLastMinute: inst.connectivityStatus === 'OFFLINE' ? 0 : (inst.executionsLastMinute ?? 0),
+        nodeName: inst.nodeName ?? null,
+        podNamespace: inst.podNamespace ?? null,
+      }))
       .filter((inst) => {
         if (inst.engineType !== engineType || inst.engineKey !== engineKey) return false;
         if (statusFilter && inst.connectivityStatus !== statusFilter) return false;
@@ -283,6 +292,7 @@ export async function installEnginesApiMock(
       onlineCount,
       offlineCount,
       outOfSyncCount,
+      totalExecutionsLastMinute: matching.reduce((acc, i) => acc + i.executionsLastMinute, 0),
       instances: matching,
     };
   };
@@ -324,6 +334,7 @@ export async function installEnginesApiMock(
         totalOnlineInstances: engines.reduce((acc, g) => acc + g.onlineCount, 0),
         totalOfflineInstances: engines.reduce((acc, g) => acc + g.offlineCount, 0),
         totalOutOfSyncInstances: engines.reduce((acc, g) => acc + g.outOfSyncCount, 0),
+        totalExecutionsLastMinute: engines.reduce((acc, g) => acc + g.totalExecutionsLastMinute, 0),
         engines,
       }),
     });

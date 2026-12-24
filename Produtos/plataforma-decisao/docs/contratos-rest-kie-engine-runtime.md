@@ -3,7 +3,7 @@ tipo: referencia-contrato-rest
 camada: docs-produto
 projeto: plataforma-decisao
 status: ativo
-atualizado_em: 2026-12-21
+atualizado_em: 2026-12-24
 tags: [rest, openapi, kafka, kie-engine-runtime, apache-kie, dmn, hot-reload, dlt, problem-detail, prometheus]
 ---
 
@@ -14,7 +14,7 @@ Documentação de referência (quadrante **Referência — Diátaxis**) dos cont
 - **Base URL local padrão:** `http://localhost:8081` (configurável por `SERVER_PORT`; portas `:8091+` reservadas para Compose multi-instância na `US-014`)
 - **OpenAPI 3.1 JSON:** `http://localhost:8081/v3/api-docs`
 - **Swagger UI:** `http://localhost:8081/swagger-ui.html`
-- **Healthcheck Actuator:** `http://localhost:8081/actuator/health`
+- **Healthcheck & Probes Actuator:** `http://localhost:8081/actuator/health`, `/actuator/health/liveness` (`livenessState`) e `/actuator/health/readiness` (`readinessState,snapshotReadiness` — controlado por `APP_READINESS_REQUIRE_SNAPSHOT`). `server.shutdown: graceful` (`SHUTDOWN_TIMEOUT=30s`).
 - **Métricas Prometheus:** `http://localhost:8081/actuator/prometheus`
 - **Cabeçalho de Correlação:** `X-Correlation-Id` (aceito na entrada até `64` caracteres ou gerado em UUID pelo `CorrelationIdFilter`, propagado no MDC, no cabeçalho de resposta e nas respostas `ProblemDetail`).
 
@@ -156,14 +156,21 @@ Retorna o estado operacional e os metadados do modelo DMN pré-compilado ativo.
   "decisionCount": 3,
   "compilationTimeMs": 142.35,
   "loadedAt": "2026-12-21T14:00:05Z",
-  "startedAt": "2026-12-21T14:00:01Z"
+  "startedAt": "2026-12-21T14:00:01Z",
+  "executionsLastMinute": 128,
+  "nodeName": "k8s-node-dmn-1",
+  "podNamespace": "plataforma-decisao-prod"
 }
 ```
 Antes da primeira publicação, `snapshotLoaded` é `false` e os campos do snapshot (`activeVersion`, `checksumSha256`, `modelNamespace`, `modelName`, `decisionCount`, `compilationTimeMs`, `loadedAt`) são `null`.
 
-### 3.3 `GET /actuator/health`
+### 3.3 `GET /actuator/health`, `/liveness` e `/readiness`
 
-Inclui o componente customizado `kieRuntime` (`KieRuntimeHealthIndicator`), mantendo status `UP` mesmo antes da primeira publicação (`snapshotLoaded: false`) e expondo `engineKey`, `engineType`, `instanceId`, `snapshotLoaded` e, quando carregado, `activeVersion`, `modelName` e `compilationTimeMs`.
+- `kieRuntime` (`KieRuntimeHealthIndicator`): expõe `engineKey`, `engineType`, `instanceId`, `snapshotLoaded`, `activeVersion`, `modelName` e `compilationTimeMs`.
+- `liveness` (`livenessState`): isolada de Kafka/Control Plane (`RN-008`, `RN-018`).
+- `readiness` (`readinessState,snapshotReadiness`): retorna `503 OUT_OF_SERVICE` antes do bootstrap concluir ou quando `APP_READINESS_REQUIRE_SNAPSHOT=true` sem snapshot compilado; `200 UP` caso contrário (`RN-018`). Quando `APP_BOOTSTRAP_ENABLED=false`, considera o bootstrap concluído.
+
+**Identidade Downward API (`US-017`):** `INSTANCE_ID` (fallback `POD_NAME` -> `HOSTNAME`), `POD_IP` (IP padronizado), `NODE_NAME` e `POD_NAMESPACE`. No `@PreDestroy`, emite heartbeat `lifecycleState=SHUTDOWN` (`WARN` se broker indisponível).
 
 ---
 

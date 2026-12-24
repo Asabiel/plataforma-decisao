@@ -1,0 +1,33 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: plataforma-decisao-dev
+
+resources:
+  - ../../base
+
+replicas:
+  - name: control-plane
+    count: 1
+  - name: engine-runtime
+    count: 1
+  - name: kie-engine-runtime
+    count: 1
+  - name: frontend
+    count: 1
+
+patches:
+  - target:
+      kind: ConfigMap
+      name: engine-runtime-config
+    patch: |-
+      - op: replace
+        path: /data/APP_READINESS_REQUIRE_SNAPSHOT
+        value: "false"
+  - target:
+      kind: ConfigMap
+      name: kie-engine-runtime-config
+    patch: |-
+      - op: replace
+        path: /data/APP_READINESS_REQUIRE_SNAPSHOT
+        value: "false"

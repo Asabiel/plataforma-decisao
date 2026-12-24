@@ -1,0 +1,14 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: engine-runtime
+  labels:
+    app.kubernetes.io/name: engine-runtime
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: engine-runtime
+  endpoints:
+    - port: http
+      path: /actuator/prometheus
+      interval: 15s

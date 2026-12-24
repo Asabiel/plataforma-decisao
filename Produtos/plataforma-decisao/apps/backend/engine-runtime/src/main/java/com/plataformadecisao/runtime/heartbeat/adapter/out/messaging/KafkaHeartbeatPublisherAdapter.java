@@ -87,7 +87,11 @@ public class KafkaHeartbeatPublisherAdapter implements HeartbeatPublisherPort {
                 heartbeat.activeVersion(),
                 heartbeat.startedAt(),
                 heartbeat.timestamp(),
-                heartbeat.hostAddress()
+                heartbeat.hostAddress(),
+                heartbeat.executionsLastMinute(),
+                heartbeat.lifecycleState(),
+                heartbeat.nodeName(),
+                heartbeat.podNamespace()
             )
         );
         return jsonMapper.writeValueAsString(envelope);
@@ -112,7 +116,11 @@ public class KafkaHeartbeatPublisherAdapter implements HeartbeatPublisherPort {
         Integer activeVersion,
         Instant startedAt,
         Instant timestamp,
-        String hostAddress
+        String hostAddress,
+        long executionsLastMinute,
+        String lifecycleState,
+        String nodeName,
+        String podNamespace
     ) {
     }
 }

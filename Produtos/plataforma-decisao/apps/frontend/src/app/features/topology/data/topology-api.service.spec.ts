@@ -32,6 +32,7 @@ describe('TopologyApiService', () => {
       totalOnlineInstances: 0,
       totalOfflineInstances: 0,
       totalOutOfSyncInstances: 0,
+      totalExecutionsLastMinute: 0,
       engines: [],
     });
 
@@ -58,6 +59,7 @@ describe('TopologyApiService', () => {
       totalOnlineInstances: 0,
       totalOfflineInstances: 0,
       totalOutOfSyncInstances: 0,
+      totalExecutionsLastMinute: 0,
       engines: [],
     });
   });
@@ -75,6 +77,7 @@ describe('TopologyApiService', () => {
       onlineCount: 0,
       offlineCount: 0,
       outOfSyncCount: 0,
+      totalExecutionsLastMinute: 0,
       instances: [],
     });
 
@@ -90,6 +93,7 @@ describe('TopologyApiService', () => {
       onlineCount: 0,
       offlineCount: 0,
       outOfSyncCount: 0,
+      totalExecutionsLastMinute: 0,
       instances: [],
     });
   });

@@ -3,7 +3,7 @@ tipo: referencia-contrato-rest
 camada: docs-produto
 projeto: plataforma-decisao
 status: ativo
-atualizado_em: 2026-11-21
+atualizado_em: 2026-12-24
 tags: [rest, openapi, kafka, engine-runtime, hot-reload, dlt, problem-detail, docker-compose]
 ---
 
@@ -14,7 +14,7 @@ Documentação de referência (quadrante **Referência — Diátaxis**) e guia o
 - **Base URL local padrão:** `http://localhost:8081` (configurável por `SERVER_PORT`)
 - **OpenAPI 3.1 JSON:** `http://localhost:8081/v3/api-docs`
 - **Swagger UI:** `http://localhost:8081/swagger-ui.html`
-- **Healthcheck Actuator:** `http://localhost:8081/actuator/health`
+- **Healthcheck & Probes Actuator:** `http://localhost:8081/actuator/health`, `/actuator/health/liveness` (`livenessState`) e `/actuator/health/readiness` (`readinessState,snapshotReadiness` — controlado por `APP_READINESS_REQUIRE_SNAPSHOT`). `server.shutdown: graceful` (`SHUTDOWN_TIMEOUT=30s`).
 - **Métricas Prometheus:** `http://localhost:8081/actuator/prometheus`
 - **Cabeçalho de Correlação:** `X-Correlation-Id` (aceito na entrada ou gerado em UUID pelo `CorrelationIdFilter`, propagado no MDC, no cabeçalho de resposta e nas respostas `ProblemDetail`).
 
@@ -134,15 +134,22 @@ Retorna o estado operacional atual do snapshot carregado em memória na instânc
   "activeVersion": 3,
   "checksumSha256": "7186b6ae83462d3c75ea9a91c591d690368cf8db2e8cce0060d86a147abf9ea2",
   "loadedAt": "2026-11-21T17:34:45.250947Z",
-  "startedAt": "2026-11-21T17:34:06.294519Z"
+  "startedAt": "2026-11-21T17:34:06.294519Z",
+  "executionsLastMinute": 42,
+  "nodeName": "k8s-node-1",
+  "podNamespace": "plataforma-decisao-prod"
 }
 ```
 
 Antes da primeira publicação, `snapshotLoaded` retorna `false` e `activeVersion`, `checksumSha256` e `loadedAt` retornam `null`.
 
-### 3.3 `GET /actuator/health`
+### 3.3 `GET /actuator/health`, `/liveness` e `/readiness`
 
-Inclui o componente customizado `runtime` (`RuntimeHealthIndicator`), mantendo status `UP` mesmo antes da 1ª publicação (`snapshotLoaded: false`), e expondo `engineKey`, `instanceId`, `snapshotLoaded` e `activeVersion` (quando carregado).
+- `runtime` (`RuntimeHealthIndicator`): mantém detalhes operacionais (`engineKey`, `instanceId`, `snapshotLoaded`, `activeVersion`).
+- `liveness` (`livenessState`): independente de dependências externas (`RN-008`, `RN-018`).
+- `readiness` (`readinessState,snapshotReadiness`): retorna `503 OUT_OF_SERVICE` antes do bootstrap concluir ou quando `APP_READINESS_REQUIRE_SNAPSHOT=true` e não há snapshot carregado; `200 UP` caso contrário (`RN-018`). Quando `APP_BOOTSTRAP_ENABLED=false`, considera o bootstrap concluído.
+
+**Identidade Downward API (`US-017`):** `INSTANCE_ID` (fallback `POD_NAME` -> `HOSTNAME`), `POD_IP`, `NODE_NAME` e `POD_NAMESPACE`. No `@PreDestroy`, emite heartbeat `lifecycleState=SHUTDOWN` (timeout curto, falha apenas em `WARN`).
 
 ---
 

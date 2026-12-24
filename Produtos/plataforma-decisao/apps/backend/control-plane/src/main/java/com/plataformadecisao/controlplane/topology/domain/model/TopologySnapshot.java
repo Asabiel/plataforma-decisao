@@ -14,11 +14,36 @@ public record TopologySnapshot(
     int totalOnlineInstances,
     int totalOfflineInstances,
     int totalOutOfSyncInstances,
+    long totalExecutionsLastMinute,
     List<EngineTopologySummary> engines
 ) {
 
+    public TopologySnapshot(
+        Instant evaluatedAt,
+        long heartbeatTimeoutSeconds,
+        int totalEngines,
+        int totalOnlineInstances,
+        int totalOfflineInstances,
+        int totalOutOfSyncInstances,
+        List<EngineTopologySummary> engines
+    ) {
+        this(
+            evaluatedAt,
+            heartbeatTimeoutSeconds,
+            totalEngines,
+            totalOnlineInstances,
+            totalOfflineInstances,
+            totalOutOfSyncInstances,
+            0L,
+            engines
+        );
+    }
+
     public TopologySnapshot {
         Objects.requireNonNull(evaluatedAt);
+        if (totalExecutionsLastMinute < 0L) {
+            totalExecutionsLastMinute = 0L;
+        }
         engines = engines == null ? List.of() : List.copyOf(engines);
     }
 }

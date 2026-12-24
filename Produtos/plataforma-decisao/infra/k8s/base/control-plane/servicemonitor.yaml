@@ -1,0 +1,14 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: control-plane
+  labels:
+    app.kubernetes.io/name: control-plane
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: control-plane
+  endpoints:
+    - port: http
+      path: /actuator/prometheus
+      interval: 15s

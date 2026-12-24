@@ -22,6 +22,7 @@ describe('EngineTopologyGroupCardComponent', () => {
       onlineCount: 0,
       offlineCount: 1,
       outOfSyncCount: 1,
+      totalExecutionsLastMinute: 0,
       instances: [
         {
           instanceId: 'orfao-01',
@@ -32,6 +33,7 @@ describe('EngineTopologyGroupCardComponent', () => {
           syncStatus: 'NO_PUBLISHED_VERSION',
           outdated: true,
           hostAddress: null,
+          executionsLastMinute: 0,
           startedAt: '2026-11-21T14:00:00Z',
           lastHeartbeatAt: '2026-11-21T15:00:00Z',
         },
@@ -61,6 +63,7 @@ describe('EngineTopologyGroupCardComponent', () => {
       onlineCount: 0,
       offlineCount: 0,
       outOfSyncCount: 0,
+      totalExecutionsLastMinute: 0,
       instances: [],
     });
     fixture.detectChanges();
@@ -83,6 +86,7 @@ describe('EngineTopologyGroupCardComponent', () => {
       onlineCount: 1,
       offlineCount: 0,
       outOfSyncCount: 0,
+      totalExecutionsLastMinute: 42,
       instances: [
         {
           instanceId: 'kie-credito-1',
@@ -93,6 +97,8 @@ describe('EngineTopologyGroupCardComponent', () => {
           syncStatus: 'SYNCHRONIZED',
           outdated: false,
           hostAddress: 'pd-kie-credito-1',
+          nodeName: 'ip-10-0-1-12',
+          executionsLastMinute: 42,
           startedAt: '2026-12-21T14:00:00Z',
           lastHeartbeatAt: '2026-12-21T15:00:00Z',
         },
@@ -103,6 +109,9 @@ describe('EngineTopologyGroupCardComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('KIE DMN');
     expect(el.textContent).toContain('kie-credito-1');
+    expect(el.textContent).toContain('Últ. 1 min:');
+    expect(el.textContent).toContain('42');
+    expect(el.textContent).toContain('ip-10-0-1-12');
     expect(el.querySelector('a[href="/kie-engines/credito-scorecard-dmn"]')).not.toBeNull();
   });
 });

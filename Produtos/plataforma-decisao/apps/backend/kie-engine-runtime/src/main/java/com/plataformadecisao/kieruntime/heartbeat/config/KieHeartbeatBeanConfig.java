@@ -6,6 +6,7 @@ import com.plataformadecisao.kieruntime.heartbeat.domain.port.out.KieHeartbeatPu
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.time.Clock;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -21,16 +22,25 @@ public class KieHeartbeatBeanConfig {
     KieHeartbeatEmissionService kieHeartbeatEmissionService(
         GetKieRuntimeInfoUseCase getRuntimeInfoUseCase,
         KieHeartbeatPublisherPort publisherPort,
-        Clock systemClock
+        Clock systemClock,
+        @Value("${app.runtime.host-address:}") String configuredHostAddress
     ) {
-        return new KieHeartbeatEmissionService(getRuntimeInfoUseCase, publisherPort, systemClock, resolveHostName());
+        return new KieHeartbeatEmissionService(
+            getRuntimeInfoUseCase,
+            publisherPort,
+            systemClock,
+            resolveHostAddress(configuredHostAddress)
+        );
     }
 
-    private static String resolveHostName() {
+    private static String resolveHostAddress(String configuredHostAddress) {
+        if (configuredHostAddress != null && !configuredHostAddress.isBlank()) {
+            return configuredHostAddress.trim();
+        }
         try {
-            return InetAddress.getLocalHost().getHostName();
+            return InetAddress.getLocalHost().getHostAddress();
         } catch (UnknownHostException ex) {
-            return "unknown-host";
+            return null;
         }
     }
 }

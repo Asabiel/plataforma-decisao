@@ -76,4 +76,42 @@ class HeartbeatEmissionServiceTest {
             assertThat(hb.engineKey().value()).isEqualTo("elegibilidade-credito");
         });
     }
+
+    @Test
+    void shouldEmitShutdownOnceWithNodeMetadataAndBlockSubsequentRunningHeartbeats() {
+        InMemoryAtomicSnapshotStore store = new InMemoryAtomicSnapshotStore();
+        List<RuntimeHeartbeat> published = new ArrayList<>();
+        com.plataformadecisao.runtime.evaluation.domain.port.out.ExecutionRateTrackerPort tracker =
+            new com.plataformadecisao.runtime.evaluation.domain.port.out.ExecutionRateTrackerPort() {
+                @Override
+                public void recordExecution() {
+                }
+
+                @Override
+                public long countExecutionsLastMinute() {
+                    return 42L;
+                }
+            };
+        HeartbeatEmissionService service = new HeartbeatEmissionService(
+            RuntimeTestFixtures.creditIdentity(),
+            store,
+            published::add,
+            Clock.fixed(FIXED_NOW, ZoneOffset.UTC),
+            "10.0.0.15",
+            tracker,
+            " k8s-node-a ",
+            " prod "
+        );
+
+        assertThat(service.emitShutdown()).isTrue();
+        assertThat(service.emitShutdown()).isFalse();
+        assertThat(service.emit()).isFalse();
+
+        assertThat(published).singleElement().satisfies(hb -> {
+            assertThat(hb.lifecycleState()).isEqualTo(RuntimeHeartbeat.LIFECYCLE_SHUTDOWN);
+            assertThat(hb.executionsLastMinute()).isEqualTo(42L);
+            assertThat(hb.nodeName()).isEqualTo("k8s-node-a");
+            assertThat(hb.podNamespace()).isEqualTo("prod");
+        });
+    }
 }

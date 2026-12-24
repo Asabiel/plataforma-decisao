@@ -39,8 +39,12 @@ class KafkaKieHeartbeatPublisherAdapterTest {
             3,
             KieRuntimeTestFixtures.NOW.minusSeconds(30),
             KieRuntimeTestFixtures.NOW,
-            "pd-kie-1",
-            88.2
+            "10.0.0.2",
+            88.2,
+            91L,
+            KieRuntimeHeartbeat.LIFECYCLE_SHUTDOWN,
+            "k8s-node-dmn",
+            "prod"
         );
 
         adapter.publish(hb);
@@ -57,5 +61,9 @@ class KafkaKieHeartbeatPublisherAdapterTest {
         assertThat(json.path("source").asString()).isEqualTo("kie-engine-runtime");
         assertThat(json.path("payload").path("engineType").asString()).isEqualTo("APACHE_KIE_DMN");
         assertThat(json.path("payload").path("compilationTimeMs").asDouble()).isEqualTo(88.2);
+        assertThat(json.path("payload").path("executionsLastMinute").asLong()).isEqualTo(91L);
+        assertThat(json.path("payload").path("lifecycleState").asString()).isEqualTo("SHUTDOWN");
+        assertThat(json.path("payload").path("nodeName").asString()).isEqualTo("k8s-node-dmn");
+        assertThat(json.path("payload").path("podNamespace").asString()).isEqualTo("prod");
     }
 }

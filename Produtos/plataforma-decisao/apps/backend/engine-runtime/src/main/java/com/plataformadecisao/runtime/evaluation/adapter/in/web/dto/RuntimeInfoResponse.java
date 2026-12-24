@@ -12,6 +12,9 @@ public record RuntimeInfoResponse(
     Integer activeVersion,
     String checksumSha256,
     Instant loadedAt,
-    Instant startedAt
+    Instant startedAt,
+    long executionsLastMinute,
+    String nodeName,
+    String podNamespace
 ) {
 }

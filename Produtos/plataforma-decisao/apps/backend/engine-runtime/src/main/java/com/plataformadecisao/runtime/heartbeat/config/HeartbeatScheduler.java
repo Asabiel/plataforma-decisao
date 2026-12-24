@@ -1,6 +1,7 @@
 package com.plataformadecisao.runtime.heartbeat.config;
 
 import com.plataformadecisao.runtime.heartbeat.domain.port.in.EmitHeartbeatUseCase;
+import jakarta.annotation.PreDestroy;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -26,5 +27,10 @@ public class HeartbeatScheduler {
     )
     public void scheduledHeartbeat() {
         emitHeartbeatUseCase.emit();
+    }
+
+    @PreDestroy
+    public void onShutdown() {
+        emitHeartbeatUseCase.emitShutdown();
     }
 }

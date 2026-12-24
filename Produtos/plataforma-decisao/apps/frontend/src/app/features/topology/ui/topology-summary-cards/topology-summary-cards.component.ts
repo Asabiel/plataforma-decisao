@@ -1,9 +1,11 @@
+import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TopologyResponse } from '../../models/topology.model';
 
 @Component({
   selector: 'app-topology-summary-cards',
   standalone: true,
+  imports: [DecimalPipe],
   template: `
     <div class="summary-grid" role="region" aria-label="Resumo da topologia em tempo real">
       <article class="card summary-card">
@@ -24,6 +26,13 @@ import { TopologyResponse } from '../../models/topology.model';
       <article class="card summary-card summary-card--outdated">
         <span class="summary-card__label">Instâncias DEFASADAS</span>
         <strong class="summary-card__value">{{ topology()?.totalOutOfSyncInstances ?? 0 }}</strong>
+      </article>
+
+      <article class="card summary-card summary-card--executions">
+        <span class="summary-card__label">Execuções (últ. 1 min)</span>
+        <strong class="summary-card__value">
+          {{ topology()?.totalExecutionsLastMinute ?? 0 | number: '1.0-0' }}
+        </strong>
       </article>
     </div>
   `,

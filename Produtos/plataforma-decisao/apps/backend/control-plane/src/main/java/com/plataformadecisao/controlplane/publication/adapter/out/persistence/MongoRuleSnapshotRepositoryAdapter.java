@@ -7,13 +7,17 @@ import com.plataformadecisao.controlplane.publication.domain.model.RuleVersionSu
 import com.plataformadecisao.controlplane.publication.domain.port.out.PublicationOutboxPort;
 import com.plataformadecisao.controlplane.publication.domain.port.out.RuleSnapshotRepositoryPort;
 import com.plataformadecisao.core.engine.EngineKey;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -26,9 +30,12 @@ import org.springframework.stereotype.Component;
 @Component
 public class MongoRuleSnapshotRepositoryAdapter implements RuleSnapshotRepositoryPort, PublicationOutboxPort {
 
+    private static final Duration CLAIM_LEASE_DURATION = Duration.ofSeconds(30);
+
     private final SpringDataRuleSnapshotRepository repository;
     private final MongoTemplate mongoTemplate;
     private final RuleSnapshotPersistenceMapper mapper;
+    private final String claimOwner;
 
     public MongoRuleSnapshotRepositoryAdapter(
         SpringDataRuleSnapshotRepository repository,
@@ -38,6 +45,15 @@ public class MongoRuleSnapshotRepositoryAdapter implements RuleSnapshotRepositor
         this.repository = repository;
         this.mongoTemplate = mongoTemplate;
         this.mapper = mapper;
+        this.claimOwner = resolveClaimOwner();
+    }
+
+    private static String resolveClaimOwner() {
+        String envHost = System.getenv("HOSTNAME");
+        if (envHost != null && !envHost.isBlank()) {
+            return envHost;
+        }
+        return "control-plane-" + UUID.randomUUID();
     }
 
     @Override
@@ -92,19 +108,40 @@ public class MongoRuleSnapshotRepositoryAdapter implements RuleSnapshotRepositor
 
     @Override
     public List<RuleSnapshot> findPendingForRelay(Instant retryBefore, int limit) {
+        Instant now = Instant.now();
+        Instant claimUntil = now.plus(CLAIM_LEASE_DURATION);
         Criteria criteria = new Criteria().andOperator(
             Criteria.where("publicationDispatch.status").is(PublicationDispatchStatus.PENDING.name()),
             new Criteria().orOperator(
                 Criteria.where("publicationDispatch.lastAttemptAt").isNull(),
                 Criteria.where("publicationDispatch.lastAttemptAt").lte(retryBefore)
+            ),
+            new Criteria().orOperator(
+                Criteria.where("publicationDispatch.claimUntil").isNull(),
+                Criteria.where("publicationDispatch.claimUntil").lte(now)
             )
         );
         Query query = Query.query(criteria)
-            .with(Sort.by(Sort.Direction.ASC, "publishedAt"))
-            .limit(limit);
-        return mongoTemplate.find(query, RuleSnapshotDocument.class).stream()
-            .map(mapper::toDomain)
-            .toList();
+            .with(Sort.by(Sort.Direction.ASC, "publishedAt"));
+        Update claimUpdate = new Update()
+            .set("publicationDispatch.claimUntil", claimUntil)
+            .set("publicationDispatch.claimOwner", claimOwner);
+        FindAndModifyOptions options = FindAndModifyOptions.options().returnNew(true);
+
+        List<RuleSnapshot> claimed = new ArrayList<>();
+        for (int i = 0; i < limit; i++) {
+            RuleSnapshotDocument doc = mongoTemplate.findAndModify(
+                query,
+                claimUpdate,
+                options,
+                RuleSnapshotDocument.class
+            );
+            if (doc == null) {
+                break;
+            }
+            claimed.add(mapper.toDomain(doc));
+        }
+        return claimed;
     }
 
     @Override
@@ -122,7 +159,9 @@ public class MongoRuleSnapshotRepositoryAdapter implements RuleSnapshotRepositor
             .set("publicationDispatch.attempts", nextAttempts)
             .set("publicationDispatch.lastAttemptAt", attemptAt)
             .set("publicationDispatch.publishedToKafkaAt", attemptAt)
-            .unset("publicationDispatch.lastError");
+            .unset("publicationDispatch.lastError")
+            .unset("publicationDispatch.claimUntil")
+            .unset("publicationDispatch.claimOwner");
         mongoTemplate.updateFirst(
             Query.query(Criteria.where("_id").is(snapshotId)),
             update,
@@ -145,7 +184,9 @@ public class MongoRuleSnapshotRepositoryAdapter implements RuleSnapshotRepositor
             .set("publicationDispatch.status", nextStatus.name())
             .set("publicationDispatch.attempts", nextAttempts)
             .set("publicationDispatch.lastAttemptAt", attemptAt)
-            .set("publicationDispatch.lastError", error);
+            .set("publicationDispatch.lastError", error)
+            .unset("publicationDispatch.claimUntil")
+            .unset("publicationDispatch.claimOwner");
         mongoTemplate.updateFirst(
             Query.query(Criteria.where("_id").is(snapshotId)),
             update,

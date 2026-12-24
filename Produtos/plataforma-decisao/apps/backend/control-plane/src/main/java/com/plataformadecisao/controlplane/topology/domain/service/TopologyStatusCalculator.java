@@ -52,6 +52,9 @@ public class TopologyStatusCalculator {
         ConnectivityStatus connectivity = evaluateConnectivity(record.lastHeartbeatAt(), evaluatedAt);
         VersionSyncStatus syncStatus = evaluateSyncStatus(record.activeVersion(), latestPublishedVersion);
         boolean outdated = syncStatus == VersionSyncStatus.OUT_OF_SYNC;
+        long visibleExecutions = connectivity == ConnectivityStatus.ONLINE
+            ? Math.max(0L, record.executionsLastMinute())
+            : 0L;
         return new InstanceTopologyView(
             record.instanceId(),
             record.engineType(),
@@ -62,7 +65,10 @@ public class TopologyStatusCalculator {
             outdated,
             record.startedAt(),
             record.lastHeartbeatAt(),
-            record.hostAddress()
+            record.hostAddress(),
+            visibleExecutions,
+            record.nodeName(),
+            record.podNamespace()
         );
     }
 }

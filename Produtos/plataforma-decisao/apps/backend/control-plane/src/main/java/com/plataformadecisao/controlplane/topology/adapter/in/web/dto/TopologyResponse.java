@@ -13,6 +13,7 @@ public record TopologyResponse(
     int totalOnlineInstances,
     int totalOfflineInstances,
     int totalOutOfSyncInstances,
+    long totalExecutionsLastMinute,
     List<EngineTopologyResponse> engines
 ) {
 }

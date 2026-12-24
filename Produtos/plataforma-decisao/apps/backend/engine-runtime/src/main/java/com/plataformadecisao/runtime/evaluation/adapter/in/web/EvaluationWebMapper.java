@@ -33,7 +33,10 @@ public class EvaluationWebMapper {
             state.activeVersion(),
             state.checksumSha256(),
             state.loadedAt(),
-            state.startedAt()
+            state.startedAt(),
+            state.executionsLastMinute(),
+            state.nodeName(),
+            state.podNamespace()
         );
     }
 }

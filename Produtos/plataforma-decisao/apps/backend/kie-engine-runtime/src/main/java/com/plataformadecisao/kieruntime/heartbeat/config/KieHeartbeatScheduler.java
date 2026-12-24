@@ -1,6 +1,7 @@
 package com.plataformadecisao.kieruntime.heartbeat.config;
 
 import com.plataformadecisao.kieruntime.heartbeat.domain.port.in.EmitKieHeartbeatUseCase;
+import jakarta.annotation.PreDestroy;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -24,5 +25,10 @@ public class KieHeartbeatScheduler {
     )
     public void emitScheduledHeartbeat() {
         emitHeartbeatUseCase.emitCurrentState();
+    }
+
+    @PreDestroy
+    public void onShutdown() {
+        emitHeartbeatUseCase.emitShutdown();
     }
 }

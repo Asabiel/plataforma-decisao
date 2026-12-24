@@ -61,5 +61,9 @@ class RuntimeHeartbeatTest {
             .isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> new RuntimeHeartbeat(key, "pod-1", 1, RuntimeTestFixtures.FIXED_STARTED_AT, null, null))
             .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new RuntimeHeartbeat(key, "pod-1", 1, RuntimeTestFixtures.FIXED_STARTED_AT, NOW, null, -1L, "RUNNING", null, null))
+            .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new RuntimeHeartbeat(key, "pod-1", 1, RuntimeTestFixtures.FIXED_STARTED_AT, NOW, null, 0L, "INVALIDO", null, null))
+            .isInstanceOf(IllegalArgumentException.class);
     }
 }

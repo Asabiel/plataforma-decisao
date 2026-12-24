@@ -15,6 +15,9 @@ public record InstanceTopologyResponse(
     boolean outdated,
     String hostAddress,
     Instant startedAt,
-    Instant lastHeartbeatAt
+    Instant lastHeartbeatAt,
+    long executionsLastMinute,
+    String nodeName,
+    String podNamespace
 ) {
 }

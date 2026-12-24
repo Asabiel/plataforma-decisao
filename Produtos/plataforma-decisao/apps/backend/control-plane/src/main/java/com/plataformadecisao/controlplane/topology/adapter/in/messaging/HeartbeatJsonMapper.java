@@ -1,5 +1,6 @@
 package com.plataformadecisao.controlplane.topology.adapter.in.messaging;
 
+import com.plataformadecisao.controlplane.topology.domain.model.HeartbeatLifecycleState;
 import com.plataformadecisao.controlplane.topology.domain.model.TopologyEngineType;
 import com.plataformadecisao.controlplane.topology.domain.port.in.RecordHeartbeatUseCase.RecordHeartbeatCommand;
 import java.time.Instant;
@@ -33,6 +34,13 @@ public class HeartbeatJsonMapper {
                 );
             }
             TopologyEngineType engineType = TopologyEngineType.fromRawOrDefault(data.engineType());
+            long executionsLastMinute = data.executionsLastMinute() == null ? 0L : data.executionsLastMinute();
+            if (executionsLastMinute < 0L) {
+                throw new HeartbeatDeserializationException(
+                    "executionsLastMinute não pode ser negativo: " + executionsLastMinute
+                );
+            }
+            HeartbeatLifecycleState lifecycleState = HeartbeatLifecycleState.fromRawOrDefault(data.lifecycleState());
             return new RecordHeartbeatCommand(
                 engineType,
                 data.engineKey(),
@@ -40,7 +48,11 @@ public class HeartbeatJsonMapper {
                 data.activeVersion(),
                 data.startedAt(),
                 timestamp,
-                data.hostAddress()
+                data.hostAddress(),
+                executionsLastMinute,
+                lifecycleState,
+                data.nodeName(),
+                data.podNamespace()
             );
         } catch (HeartbeatDeserializationException ex) {
             throw ex;
@@ -69,7 +81,11 @@ public class HeartbeatJsonMapper {
         Instant startedAt,
         Instant timestamp,
         String hostAddress,
-        Double compilationTimeMs
+        Double compilationTimeMs,
+        Long executionsLastMinute,
+        String lifecycleState,
+        String nodeName,
+        String podNamespace
     ) {
     }
 }

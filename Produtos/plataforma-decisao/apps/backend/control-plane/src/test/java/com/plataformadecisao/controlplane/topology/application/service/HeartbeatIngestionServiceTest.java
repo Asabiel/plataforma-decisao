@@ -63,4 +63,25 @@ class HeartbeatIngestionServiceTest {
             .isInstanceOf(InvalidEngineKeyException.class);
         verifyNoInteractions(repositoryPort);
     }
+
+    @Test
+    void shouldRouteShutdownEventToMonotonicDelete() {
+        when(repositoryPort.deleteIfNotNewer("APACHE_KIE_DMN:credito-scorecard-dmn:kie-01", HB_AT)).thenReturn(true);
+        RecordHeartbeatCommand shutdown = new RecordHeartbeatCommand(
+            TopologyEngineType.APACHE_KIE_DMN,
+            "credito-scorecard-dmn",
+            "kie-01",
+            2,
+            STARTED,
+            HB_AT,
+            "10.0.0.5",
+            12L,
+            com.plataformadecisao.controlplane.topology.domain.model.HeartbeatLifecycleState.SHUTDOWN,
+            "k8s-node-1",
+            "prod"
+        );
+
+        assertThat(service.record(shutdown)).isTrue();
+        verify(repositoryPort).deleteIfNotNewer("APACHE_KIE_DMN:credito-scorecard-dmn:kie-01", HB_AT);
+    }
 }

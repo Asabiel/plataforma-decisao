@@ -7,6 +7,7 @@ import com.plataformadecisao.runtime.evaluation.application.service.SnapshotLife
 import com.plataformadecisao.runtime.evaluation.domain.model.ActiveRuleSnapshot;
 import com.plataformadecisao.runtime.evaluation.domain.model.RuntimeIdentity;
 import com.plataformadecisao.runtime.evaluation.domain.port.out.ActiveSnapshotStorePort;
+import com.plataformadecisao.runtime.evaluation.domain.port.out.ExecutionRateTrackerPort;
 import com.plataformadecisao.runtime.evaluation.domain.port.out.RuntimeMetricsPort;
 import com.plataformadecisao.runtime.evaluation.domain.port.out.SnapshotActivatedHookPort;
 import io.micrometer.core.instrument.Counter;
@@ -102,9 +103,20 @@ public class RuntimeBeanConfig {
         RuntimeIdentity identity,
         ActiveSnapshotStorePort snapshotStore,
         RuleEvaluator ruleEvaluator,
-        RuntimeMetricsPort metricsPort
+        RuntimeMetricsPort metricsPort,
+        ExecutionRateTrackerPort executionRateTracker,
+        @Value("${app.runtime.node-name:}") String nodeName,
+        @Value("${app.runtime.pod-namespace:}") String podNamespace
     ) {
-        return new RuntimeEvaluationService(identity, snapshotStore, ruleEvaluator, metricsPort);
+        return new RuntimeEvaluationService(
+            identity,
+            snapshotStore,
+            ruleEvaluator,
+            metricsPort,
+            executionRateTracker,
+            nodeName,
+            podNamespace
+        );
     }
 
     @Bean

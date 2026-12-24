@@ -119,4 +119,31 @@ class KieRuntimeEvaluationServiceTest {
         assertThat(state.compilationTimeMs()).isEqualTo(45.67);
         assertThat(state.loadedAt()).isEqualTo(KieRuntimeTestFixtures.NOW);
     }
+
+    @Test
+    @DisplayName("US-016/US-017: Deve contar execuções do último minuto e expor metadados de nó/namespace")
+    void deveContarExecucoesUltimoMinutoEExporMetadadosDeNo() {
+        var tracker = new com.plataformadecisao.kieruntime.evaluation.adapter.out.memory.InMemoryKieExecutionRateTrackerAdapter(
+            java.time.Clock.fixed(KieRuntimeTestFixtures.NOW, java.time.ZoneOffset.UTC)
+        );
+        KieRuntimeEvaluationService tracked = new KieRuntimeEvaluationService(
+            identity, snapshotStore, evaluatorPort, metricsPort, tracker, " node-dmn-1 ", " prod "
+        );
+        CompiledKieSnapshot snapshot = activeSnapshot();
+        Map<String, Object> input = Map.of("idade", 30);
+        KieEvaluationResult result = new KieEvaluationResult(
+            KieRuntimeTestFixtures.MODEL_NAMESPACE, KieRuntimeTestFixtures.MODEL_NAME, false, 500L,
+            Map.of("DecisaoFinal", "APROVADO"), List.of(), List.of()
+        );
+        when(snapshotStore.current()).thenReturn(Optional.of(snapshot));
+        when(evaluatorPort.evaluate(snapshot, input, List.of())).thenReturn(result);
+
+        tracked.evaluate(new KieEvaluationCommand(input, List.of()));
+        tracked.evaluate(new KieEvaluationCommand(input, List.of()));
+
+        KieRuntimeState state = tracked.getInfo();
+        assertThat(state.executionsLastMinute()).isEqualTo(2L);
+        assertThat(state.nodeName()).isEqualTo("node-dmn-1");
+        assertThat(state.podNamespace()).isEqualTo("prod");
+    }
 }

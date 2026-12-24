@@ -22,8 +22,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
         def = "{'engineKey': 1, 'versionNumber': -1}"
     ),
     @CompoundIndex(
-        name = "idx_kie_snapshots_outbox_pending",
-        def = "{'publicationDispatch.status': 1, 'publicationDispatch.lastAttemptAt': 1}"
+        name = "idx_kie_snapshots_outbox_pending_claim",
+        def = "{'publicationDispatch.status': 1, 'publicationDispatch.claimUntil': 1, 'publicationDispatch.lastAttemptAt': 1}"
     )
 })
 public class KieDmnSnapshotDocument {
@@ -140,6 +140,8 @@ public class KieDmnSnapshotDocument {
         private Instant lastAttemptAt;
         private Instant publishedToKafkaAt;
         private String lastError;
+        private Instant claimUntil;
+        private String claimOwner;
 
         public PublicationDispatchSubdocument() {
         }
@@ -206,6 +208,22 @@ public class KieDmnSnapshotDocument {
 
         public void setLastError(String lastError) {
             this.lastError = lastError;
+        }
+
+        public Instant getClaimUntil() {
+            return claimUntil;
+        }
+
+        public void setClaimUntil(Instant claimUntil) {
+            this.claimUntil = claimUntil;
+        }
+
+        public String getClaimOwner() {
+            return claimOwner;
+        }
+
+        public void setClaimOwner(String claimOwner) {
+            this.claimOwner = claimOwner;
         }
     }
 }

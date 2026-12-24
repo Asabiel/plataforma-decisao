@@ -13,10 +13,27 @@ public record RuntimeHeartbeat(
     Integer activeVersion,
     Instant startedAt,
     Instant timestamp,
-    String hostAddress
+    String hostAddress,
+    long executionsLastMinute,
+    String lifecycleState,
+    String nodeName,
+    String podNamespace
 ) {
 
     public static final int MAX_INSTANCE_ID_LENGTH = 120;
+    public static final String LIFECYCLE_RUNNING = "RUNNING";
+    public static final String LIFECYCLE_SHUTDOWN = "SHUTDOWN";
+
+    public RuntimeHeartbeat(
+        EngineKey engineKey,
+        String instanceId,
+        Integer activeVersion,
+        Instant startedAt,
+        Instant timestamp,
+        String hostAddress
+    ) {
+        this(engineKey, instanceId, activeVersion, startedAt, timestamp, hostAddress, 0L, LIFECYCLE_RUNNING, null, null);
+    }
 
     public RuntimeHeartbeat {
         Objects.requireNonNull(engineKey, "O engineKey do heartbeat é obrigatório.");
@@ -35,6 +52,15 @@ public record RuntimeHeartbeat(
         Objects.requireNonNull(startedAt, "O instante startedAt do heartbeat é obrigatório.");
         Objects.requireNonNull(timestamp, "O instante timestamp do heartbeat é obrigatório.");
         hostAddress = (hostAddress == null || hostAddress.isBlank()) ? null : hostAddress.trim();
+        if (executionsLastMinute < 0L) {
+            throw new IllegalArgumentException("executionsLastMinute não pode ser negativo.");
+        }
+        lifecycleState = (lifecycleState == null || lifecycleState.isBlank()) ? LIFECYCLE_RUNNING : lifecycleState.trim().toUpperCase();
+        if (!LIFECYCLE_RUNNING.equals(lifecycleState) && !LIFECYCLE_SHUTDOWN.equals(lifecycleState)) {
+            throw new IllegalArgumentException("lifecycleState inválido: " + lifecycleState);
+        }
+        nodeName = (nodeName == null || nodeName.isBlank()) ? null : nodeName.trim();
+        podNamespace = (podNamespace == null || podNamespace.isBlank()) ? null : podNamespace.trim();
     }
 
     public String partitionKey() {

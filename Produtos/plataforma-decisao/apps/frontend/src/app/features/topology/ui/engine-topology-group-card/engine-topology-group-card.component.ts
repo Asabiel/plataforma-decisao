@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { EngineTopologyResponse } from '../../models/topology.model';
@@ -7,7 +7,7 @@ import { InstanceStatusBadgeComponent } from '../instance-status-badge/instance-
 @Component({
   selector: 'app-engine-topology-group-card',
   standalone: true,
-  imports: [DatePipe, RouterLink, InstanceStatusBadgeComponent],
+  imports: [DatePipe, DecimalPipe, RouterLink, InstanceStatusBadgeComponent],
   template: `
     <article class="card group-card">
       <header class="group-card__header">
@@ -35,6 +35,9 @@ import { InstanceStatusBadgeComponent } from '../instance-status-badge/instance-
           </span>
           <span class="meta-chip">Online: <strong>{{ group().onlineCount }}</strong></span>
           <span class="meta-chip">Offline: <strong>{{ group().offlineCount }}</strong></span>
+          <span class="meta-chip">
+            Últ. 1 min: <strong>{{ group().totalExecutionsLastMinute | number: '1.0-0' }}</strong>
+          </span>
           @if (group().outOfSyncCount > 0) {
             <span class="meta-chip meta-chip--warn">Defasadas: <strong>{{ group().outOfSyncCount }}</strong></span>
           }
@@ -54,6 +57,7 @@ import { InstanceStatusBadgeComponent } from '../instance-status-badge/instance-
                 <th scope="col">Instância</th>
                 <th scope="col">Status</th>
                 <th scope="col">Versão Ativa</th>
+                <th scope="col">Execuções (1 min)</th>
                 <th scope="col">Host / IP</th>
                 <th scope="col">Último Heartbeat</th>
                 <th scope="col">Iniciada em</th>
@@ -72,7 +76,15 @@ import { InstanceStatusBadgeComponent } from '../instance-status-badge/instance-
                   <td class="mono">
                     {{ inst.activeVersion !== null ? 'v' + inst.activeVersion : 'Sem snapshot' }}
                   </td>
-                  <td class="mono">{{ inst.hostAddress || '—' }}</td>
+                  <td class="mono">{{ inst.executionsLastMinute | number: '1.0-0' }}</td>
+                  <td class="mono">
+                    {{ inst.hostAddress || '—' }}
+                    @if (inst.nodeName) {
+                      <span class="node-label" [attr.title]="'Nó Kubernetes: ' + inst.nodeName">
+                        {{ inst.nodeName }}
+                      </span>
+                    }
+                  </td>
                   <td>{{ inst.lastHeartbeatAt | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC' }} UTC</td>
                   <td>{{ inst.startedAt | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC' }} UTC</td>
                 </tr>
@@ -163,6 +175,12 @@ import { InstanceStatusBadgeComponent } from '../instance-status-badge/instance-
       margin: 0;
       color: var(--color-text-muted);
       font-size: 0.9rem;
+    }
+
+    .node-label {
+      display: block;
+      color: var(--color-text-muted);
+      font-size: 0.75rem;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -26,6 +26,7 @@ public class TopologyWebMapper {
             snapshot.totalOnlineInstances(),
             snapshot.totalOfflineInstances(),
             snapshot.totalOutOfSyncInstances(),
+            snapshot.totalExecutionsLastMinute(),
             engines
         );
     }
@@ -43,6 +44,7 @@ public class TopologyWebMapper {
             summary.onlineCount(),
             summary.offlineCount(),
             summary.outOfSyncCount(),
+            summary.totalExecutionsLastMinute(),
             instances
         );
     }
@@ -58,7 +60,10 @@ public class TopologyWebMapper {
             view.outdated(),
             view.hostAddress(),
             view.startedAt(),
-            view.lastHeartbeatAt()
+            view.lastHeartbeatAt(),
+            view.executionsLastMinute(),
+            view.nodeName(),
+            view.podNamespace()
         );
     }
 }

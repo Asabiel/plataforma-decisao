@@ -9,6 +9,7 @@ import com.plataformadecisao.kieruntime.heartbeat.domain.port.out.KieHeartbeatPu
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -24,6 +25,7 @@ public class KieHeartbeatEmissionService implements EmitKieHeartbeatUseCase {
     private final KieHeartbeatPublisherPort publisherPort;
     private final Clock clock;
     private final String hostAddress;
+    private final AtomicBoolean shuttingDown = new AtomicBoolean(false);
 
     public KieHeartbeatEmissionService(
         GetKieRuntimeInfoUseCase getRuntimeInfoUseCase,
@@ -39,6 +41,21 @@ public class KieHeartbeatEmissionService implements EmitKieHeartbeatUseCase {
 
     @Override
     public boolean emitCurrentState() {
+        if (shuttingDown.get()) {
+            return false;
+        }
+        return sendHeartbeat(KieRuntimeHeartbeat.LIFECYCLE_RUNNING);
+    }
+
+    @Override
+    public boolean emitShutdown() {
+        if (!shuttingDown.compareAndSet(false, true)) {
+            return false;
+        }
+        return sendHeartbeat(KieRuntimeHeartbeat.LIFECYCLE_SHUTDOWN);
+    }
+
+    private boolean sendHeartbeat(String lifecycleState) {
         KieRuntimeState state = getRuntimeInfoUseCase.getInfo();
         KieRuntimeHeartbeat heartbeat = new KieRuntimeHeartbeat(
             KieRuntimeIdentity.ENGINE_TYPE,
@@ -48,17 +65,22 @@ public class KieHeartbeatEmissionService implements EmitKieHeartbeatUseCase {
             state.startedAt(),
             Instant.now(clock),
             hostAddress,
-            state.compilationTimeMs()
+            state.compilationTimeMs(),
+            state.executionsLastMinute(),
+            lifecycleState,
+            state.nodeName(),
+            state.podNamespace()
         );
         try {
             publisherPort.publish(heartbeat);
             return true;
         } catch (RuntimeException ex) {
             log.warn(
-                "Falha ao emitir heartbeat KIE (engineKey={}, instanceId={}, activeVersion={}): {}",
+                "Falha ao emitir heartbeat KIE (engineKey={}, instanceId={}, activeVersion={}, lifecycleState={}): {}",
                 heartbeat.engineKey().value(),
                 heartbeat.instanceId(),
                 heartbeat.activeVersion(),
+                lifecycleState,
                 ex.getMessage()
             );
             return false;

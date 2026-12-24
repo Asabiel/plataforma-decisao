@@ -15,6 +15,9 @@ export interface InstanceTopologyResponse {
   readonly syncStatus: VersionSyncStatus;
   readonly outdated: boolean;
   readonly hostAddress: string | null;
+  readonly nodeName?: string | null;
+  readonly podNamespace?: string | null;
+  readonly executionsLastMinute: number;
   readonly startedAt: string;
   readonly lastHeartbeatAt: string;
 }
@@ -28,6 +31,7 @@ export interface EngineTopologyResponse {
   readonly onlineCount: number;
   readonly offlineCount: number;
   readonly outOfSyncCount: number;
+  readonly totalExecutionsLastMinute: number;
   readonly instances: readonly InstanceTopologyResponse[];
 }
 
@@ -38,6 +42,7 @@ export interface TopologyResponse {
   readonly totalOnlineInstances: number;
   readonly totalOfflineInstances: number;
   readonly totalOutOfSyncInstances: number;
+  readonly totalExecutionsLastMinute: number;
   readonly engines: readonly EngineTopologyResponse[];
 }
 

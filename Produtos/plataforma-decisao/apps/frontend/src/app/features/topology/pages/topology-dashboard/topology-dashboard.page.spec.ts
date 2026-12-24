@@ -42,6 +42,7 @@ describe('TopologyDashboardPageComponent', () => {
       totalOnlineInstances: 1,
       totalOfflineInstances: 1,
       totalOutOfSyncInstances: 1,
+      totalExecutionsLastMinute: 77,
       engines: [
         {
           engineType: 'NATIVE',
@@ -52,6 +53,7 @@ describe('TopologyDashboardPageComponent', () => {
           onlineCount: 1,
           offlineCount: 1,
           outOfSyncCount: 1,
+          totalExecutionsLastMinute: 77,
           instances: [
             {
               instanceId: 'credito-01',
@@ -62,6 +64,7 @@ describe('TopologyDashboardPageComponent', () => {
               syncStatus: 'SYNCHRONIZED',
               outdated: false,
               hostAddress: '172.18.0.10',
+              executionsLastMinute: 77,
               startedAt: '2026-11-21T14:00:00Z',
               lastHeartbeatAt: '2026-11-21T15:09:55Z',
             },
@@ -74,6 +77,7 @@ describe('TopologyDashboardPageComponent', () => {
               syncStatus: 'OUT_OF_SYNC',
               outdated: true,
               hostAddress: '172.18.0.11',
+              executionsLastMinute: 0,
               startedAt: '2026-11-21T14:00:00Z',
               lastHeartbeatAt: '2026-11-21T15:08:00Z',
             },
@@ -106,6 +110,7 @@ describe('TopologyDashboardPageComponent', () => {
         totalOnlineInstances: 0,
         totalOfflineInstances: 0,
         totalOutOfSyncInstances: 0,
+        totalExecutionsLastMinute: 0,
         engines: [],
       });
     await Promise.resolve();
@@ -131,6 +136,7 @@ describe('TopologyDashboardPageComponent', () => {
         totalOnlineInstances: 0,
         totalOfflineInstances: 0,
         totalOutOfSyncInstances: 0,
+        totalExecutionsLastMinute: 0,
         engines: [],
       });
     await Promise.resolve();
@@ -149,6 +155,7 @@ describe('TopologyDashboardPageComponent', () => {
         totalOnlineInstances: 0,
         totalOfflineInstances: 0,
         totalOutOfSyncInstances: 0,
+        totalExecutionsLastMinute: 0,
         engines: [],
       });
     await Promise.resolve();
@@ -173,6 +180,7 @@ describe('TopologyDashboardPageComponent', () => {
         totalOnlineInstances: 0,
         totalOfflineInstances: 0,
         totalOutOfSyncInstances: 0,
+        totalExecutionsLastMinute: 0,
         engines: [],
       });
     await Promise.resolve();
@@ -208,6 +216,7 @@ describe('TopologyDashboardPageComponent', () => {
         totalOnlineInstances: 0,
         totalOfflineInstances: 0,
         totalOutOfSyncInstances: 0,
+        totalExecutionsLastMinute: 0,
         engines: [],
       });
     await Promise.resolve();
@@ -228,6 +237,7 @@ describe('TopologyDashboardPageComponent', () => {
       totalOnlineInstances: 0,
       totalOfflineInstances: 0,
       totalOutOfSyncInstances: 0,
+      totalExecutionsLastMinute: 0,
       engines: [],
     });
     await Promise.resolve();

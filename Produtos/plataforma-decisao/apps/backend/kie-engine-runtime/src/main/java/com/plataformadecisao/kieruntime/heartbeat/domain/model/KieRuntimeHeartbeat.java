@@ -16,10 +16,42 @@ public record KieRuntimeHeartbeat(
     Instant startedAt,
     Instant timestamp,
     String hostAddress,
-    Double compilationTimeMs
+    Double compilationTimeMs,
+    long executionsLastMinute,
+    String lifecycleState,
+    String nodeName,
+    String podNamespace
 ) {
 
     public static final int MAX_INSTANCE_ID_LENGTH = 120;
+    public static final String LIFECYCLE_RUNNING = "RUNNING";
+    public static final String LIFECYCLE_SHUTDOWN = "SHUTDOWN";
+
+    public KieRuntimeHeartbeat(
+        String engineType,
+        EngineKey engineKey,
+        String instanceId,
+        Integer activeVersion,
+        Instant startedAt,
+        Instant timestamp,
+        String hostAddress,
+        Double compilationTimeMs
+    ) {
+        this(
+            engineType,
+            engineKey,
+            instanceId,
+            activeVersion,
+            startedAt,
+            timestamp,
+            hostAddress,
+            compilationTimeMs,
+            0L,
+            LIFECYCLE_RUNNING,
+            null,
+            null
+        );
+    }
 
     public KieRuntimeHeartbeat {
         if (engineType == null || engineType.isBlank()) {
@@ -44,6 +76,15 @@ public record KieRuntimeHeartbeat(
         if (compilationTimeMs != null && compilationTimeMs < 0.0) {
             throw new IllegalArgumentException("compilationTimeMs não pode ser negativo.");
         }
+        if (executionsLastMinute < 0L) {
+            throw new IllegalArgumentException("executionsLastMinute não pode ser negativo.");
+        }
+        lifecycleState = (lifecycleState == null || lifecycleState.isBlank()) ? LIFECYCLE_RUNNING : lifecycleState.trim().toUpperCase();
+        if (!LIFECYCLE_RUNNING.equals(lifecycleState) && !LIFECYCLE_SHUTDOWN.equals(lifecycleState)) {
+            throw new IllegalArgumentException("lifecycleState inválido: " + lifecycleState);
+        }
+        nodeName = (nodeName == null || nodeName.isBlank()) ? null : nodeName.trim();
+        podNamespace = (podNamespace == null || podNamespace.isBlank()) ? null : podNamespace.trim();
     }
 
     public String partitionKey() {

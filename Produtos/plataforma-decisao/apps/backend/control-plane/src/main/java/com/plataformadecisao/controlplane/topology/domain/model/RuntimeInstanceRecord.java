@@ -15,10 +15,26 @@ public record RuntimeInstanceRecord(
     Integer activeVersion,
     Instant startedAt,
     Instant lastHeartbeatAt,
-    String hostAddress
+    String hostAddress,
+    long executionsLastMinute,
+    String nodeName,
+    String podNamespace
 ) {
 
     public static final int MAX_INSTANCE_ID_LENGTH = 120;
+
+    public RuntimeInstanceRecord(
+        String id,
+        TopologyEngineType engineType,
+        EngineKey engineKey,
+        String instanceId,
+        Integer activeVersion,
+        Instant startedAt,
+        Instant lastHeartbeatAt,
+        String hostAddress
+    ) {
+        this(id, engineType, engineKey, instanceId, activeVersion, startedAt, lastHeartbeatAt, hostAddress, 0L, null, null);
+    }
 
     public RuntimeInstanceRecord {
         engineType = engineType == null ? TopologyEngineType.NATIVE : engineType;
@@ -38,6 +54,11 @@ public record RuntimeInstanceRecord(
         Objects.requireNonNull(startedAt, "O instante startedAt é obrigatório.");
         Objects.requireNonNull(lastHeartbeatAt, "O instante lastHeartbeatAt é obrigatório.");
         hostAddress = (hostAddress == null || hostAddress.isBlank()) ? null : hostAddress.trim();
+        if (executionsLastMinute < 0L) {
+            executionsLastMinute = 0L;
+        }
+        nodeName = (nodeName == null || nodeName.isBlank()) ? null : nodeName.trim();
+        podNamespace = (podNamespace == null || podNamespace.isBlank()) ? null : podNamespace.trim();
         id = (id == null || id.isBlank()) ? compositeId(engineType, engineKey, instanceId) : id.trim();
     }
 
@@ -53,7 +74,10 @@ public record RuntimeInstanceRecord(
         Integer activeVersion,
         Instant startedAt,
         Instant lastHeartbeatAt,
-        String hostAddress
+        String hostAddress,
+        long executionsLastMinute,
+        String nodeName,
+        String podNamespace
     ) {
         TopologyEngineType effectiveType = engineType == null ? TopologyEngineType.NATIVE : engineType;
         return new RuntimeInstanceRecord(
@@ -64,8 +88,23 @@ public record RuntimeInstanceRecord(
             activeVersion,
             startedAt,
             lastHeartbeatAt,
-            hostAddress
+            hostAddress,
+            executionsLastMinute,
+            nodeName,
+            podNamespace
         );
+    }
+
+    public static RuntimeInstanceRecord fromHeartbeat(
+        TopologyEngineType engineType,
+        EngineKey engineKey,
+        String instanceId,
+        Integer activeVersion,
+        Instant startedAt,
+        Instant lastHeartbeatAt,
+        String hostAddress
+    ) {
+        return fromHeartbeat(engineType, engineKey, instanceId, activeVersion, startedAt, lastHeartbeatAt, hostAddress, 0L, null, null);
     }
 
     public static RuntimeInstanceRecord fromHeartbeat(

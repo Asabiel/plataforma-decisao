@@ -1,0 +1,40 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: plataforma-decisao-prod
+
+resources:
+  - ../../base
+
+replicas:
+  - name: control-plane
+    count: 2
+  - name: engine-runtime
+    count: 3
+  - name: kie-engine-runtime
+    count: 3
+  - name: frontend
+    count: 2
+
+patches:
+  - target:
+      kind: Deployment
+      name: control-plane
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/topologySpreadConstraints/0/whenUnsatisfiable
+        value: DoNotSchedule
+  - target:
+      kind: Deployment
+      name: engine-runtime
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/topologySpreadConstraints/0/whenUnsatisfiable
+        value: DoNotSchedule
+  - target:
+      kind: Deployment
+      name: kie-engine-runtime
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/topologySpreadConstraints/0/whenUnsatisfiable
+        value: DoNotSchedule

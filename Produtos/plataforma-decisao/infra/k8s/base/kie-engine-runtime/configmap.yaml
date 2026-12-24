@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kie-engine-runtime-config
+  labels:
+    app.kubernetes.io/name: kie-engine-runtime
+    app.kubernetes.io/component: execution-plane
+data:
+  SERVER_PORT: "8081"
+  SHUTDOWN_TIMEOUT: "30s"
+  ENGINE_KEY: "credito-corporativo-dmn"
+  CONTROL_PLANE_URL: "http://control-plane:8080"
+  KAFKA_BOOTSTRAP_SERVERS: "kafka-bootstrap.infra.svc.cluster.local:9092"
+  APP_READINESS_REQUIRE_SNAPSHOT: "true"
+  APP_KAFKA_TOPICS_KIE_RULES_PUBLISHED: "plataforma-decisao.kie.rules.published.v1"
+  APP_KAFKA_TOPICS_KIE_RULES_PUBLISHED_DLT: "plataforma-decisao.kie.rules.published.v1-dlt"
+  APP_KAFKA_TOPICS_RUNTIME_HEARTBEAT: "plataforma-decisao.runtime.heartbeat.v1"
+  APP_KAFKA_CONSUMER_GROUP_PREFIX: "plataforma-decisao.kie-engine-runtime"
+  HEARTBEAT_ENABLED: "true"
+  HEARTBEAT_INITIAL_DELAY_MS: "1000"
+  HEARTBEAT_INTERVAL_MS: "10000"
+  HEARTBEAT_SEND_TIMEOUT_MS: "2000"

@@ -6,4 +6,8 @@ package com.plataformadecisao.kieruntime.heartbeat.domain.port.in;
 public interface EmitKieHeartbeatUseCase {
 
     boolean emitCurrentState();
+
+    default boolean emitShutdown() {
+        return false;
+    }
 }

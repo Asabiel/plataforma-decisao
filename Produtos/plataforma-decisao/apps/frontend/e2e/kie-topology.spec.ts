@@ -33,6 +33,7 @@ test('CT-07 / CT-08: exibe topologia exclusiva DMN, instâncias no detalhe DMN e
         syncStatus: 'SYNCHRONIZED',
         outdated: false,
         hostAddress: 'pd-nativo-1',
+        executionsLastMinute: 15,
         startedAt: nowIso,
         lastHeartbeatAt: nowIso,
       },
@@ -45,6 +46,8 @@ test('CT-07 / CT-08: exibe topologia exclusiva DMN, instâncias no detalhe DMN e
         syncStatus: 'SYNCHRONIZED',
         outdated: false,
         hostAddress: 'pd-kie-credito-1',
+        nodeName: 'k8s-zone-a',
+        executionsLastMinute: 85,
         startedAt: nowIso,
         lastHeartbeatAt: nowIso,
       },
@@ -57,6 +60,7 @@ test('CT-07 / CT-08: exibe topologia exclusiva DMN, instâncias no detalhe DMN e
         syncStatus: 'OUT_OF_SYNC',
         outdated: true,
         hostAddress: 'pd-kie-credito-2',
+        executionsLastMinute: 0,
         startedAt: staleIso,
         lastHeartbeatAt: staleIso,
       },
@@ -84,6 +88,7 @@ test('CT-07 / CT-08: exibe topologia exclusiva DMN, instâncias no detalhe DMN e
   await expect(page).toHaveURL(/\/kie-engines\/topology$/);
   await expect(page.getByRole('heading', { name: 'Topologia DMN (Apache KIE)' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'kie-credito-1', exact: true })).toBeVisible();
+  await expect(page.getByRole('cell', { name: '85', exact: true })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'kie-credito-2', exact: true })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'nativo-replica-1', exact: true })).toHaveCount(0);
 

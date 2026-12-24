@@ -103,6 +103,15 @@ public class TopologyBeanConfig {
                     .tag("engineType", type.name())
                     .tag("status", "OUT_OF_SYNC")
                     .register(registry);
+
+                Gauge.builder(
+                        "plataforma_decisao_executions_last_minute",
+                        getTopologyUseCase,
+                        uc -> uc.getTopology(typeFilter).totalExecutionsLastMinute()
+                    )
+                    .description("Quantidade total de execuções concluídas no último minuto por engineType (RN-017)")
+                    .tag("engineType", type.name())
+                    .register(registry);
             }
         };
     }

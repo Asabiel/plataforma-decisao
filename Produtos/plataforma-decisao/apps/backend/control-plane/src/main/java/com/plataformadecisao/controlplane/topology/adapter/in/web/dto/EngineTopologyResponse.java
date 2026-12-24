@@ -14,6 +14,7 @@ public record EngineTopologyResponse(
     int onlineCount,
     int offlineCount,
     int outOfSyncCount,
+    long totalExecutionsLastMinute,
     List<InstanceTopologyResponse> instances
 ) {
 }

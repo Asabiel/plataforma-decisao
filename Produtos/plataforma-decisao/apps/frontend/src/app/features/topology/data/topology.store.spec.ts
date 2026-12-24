@@ -49,6 +49,7 @@ describe('TopologyStore', () => {
       totalOnlineInstances: 1,
       totalOfflineInstances: 0,
       totalOutOfSyncInstances: 1,
+      totalExecutionsLastMinute: 55,
       engines: [
         {
           engineType: 'APACHE_KIE_DMN',
@@ -59,6 +60,7 @@ describe('TopologyStore', () => {
           onlineCount: 1,
           offlineCount: 0,
           outOfSyncCount: 1,
+          totalExecutionsLastMinute: 55,
           instances: [],
         },
       ],
@@ -114,6 +116,7 @@ describe('TopologyStore', () => {
       onlineCount: 1,
       offlineCount: 0,
       outOfSyncCount: 0,
+      totalExecutionsLastMinute: 0,
       instances: [],
     });
     await kiePromise;

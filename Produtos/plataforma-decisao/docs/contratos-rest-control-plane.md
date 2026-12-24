@@ -3,7 +3,7 @@ tipo: referencia-contrato-rest
 camada: docs-produto
 projeto: plataforma-decisao
 status: ativo
-atualizado_em: 2026-11-21
+atualizado_em: 2026-12-24
 tags: [rest, openapi, asyncapi, kafka, control-plane, engines, publication, problem-detail]
 ---
 
@@ -14,7 +14,8 @@ Documentação de referência (quadrante **Referência — Diátaxis**) dos cont
 - **Base URL local:** `http://localhost:8080`
 - **OpenAPI 3.1 JSON (perfil `local`):** `http://localhost:8080/v3/api-docs`
 - **Swagger UI (perfil `local`):** `http://localhost:8080/swagger-ui.html`
-- **Healthcheck Actuator:** `http://localhost:8080/actuator/health`
+- **Healthcheck Actuator:** `http://localhost:8080/actuator/health` (grupos `liveness` e `readiness` habilitados; `server.shutdown: graceful` com `timeout-per-shutdown-phase: 30s`)
+- **Métricas Prometheus:** `http://localhost:8080/actuator/prometheus` (`US-016` / `US-017`)
 - **Cabeçalho de Correlação:** `X-Correlation-Id` (aceito na entrada ou gerado automaticamente pelo `CorrelationIdFilter` e refletido na resposta e nos erros `ProblemDetail`).
 
 ---
@@ -55,7 +56,7 @@ sequenceDiagram
 | `GET` | `/api/v1/engines/{engineKey}/versions` | `200 OK` (`PagedResponse<RuleVersionSummaryResponse>`) | Lista o histórico paginado de versões publicadas em ordem decrescente (`page`, `size` `1..100`). | `RN-006` |
 | `GET` | `/api/v1/engines/{engineKey}/versions/latest` | `200 OK` (`RuleSnapshotResponse` *read-only*) | Retorna o snapshot completo da maior versão publicada (usado pelo Portal e pelo bootstrap do `engine-runtime`). | `RN-006` |
 | `GET` | `/api/v1/engines/{engineKey}/versions/{versionNumber}` | `200 OK` (`RuleSnapshotResponse` *read-only*) | Retorna o snapshot imutável de uma versão específica (`PUT`/`PATCH`/`DELETE` retornam `405 Method Not Allowed`). | `RN-006` |
-| `GET` | `/api/v1/topology` | `200 OK` (`TopologyResponse`) | Retorna topologia consolidada por chave composta `(engineType, engineKey)` com contadores `ONLINE`/`OFFLINE`/`OUT_OF_SYNC` (filtros opcionais `engineKey`, `engineType=NATIVE\|APACHE_KIE_DMN`, `status`, `syncStatus`). | `RN-010`, `RN-016` |
+| `GET` | `/api/v1/topology` | `200 OK` (`TopologyResponse`) | Retorna topologia consolidada por chave composta `(engineType, engineKey)` com contadores `ONLINE`/`OFFLINE`/`OUT_OF_SYNC`, `totalExecutionsLastMinute` (global e por motor), `executionsLastMinute` por instância (`0` se `OFFLINE`) e metadados opcionais `nodeName`/`podNamespace` (filtros opcionais `engineKey`, `engineType=NATIVE\|APACHE_KIE_DMN`, `status`, `syncStatus`). | `RN-010`, `RN-016`, `RN-017`, `RN-018` |
 | `GET` | `/api/v1/engines/{engineKey}/instances` | `200 OK` (`EngineTopologyResponse`) | Lista as instâncias `NATIVE` registradas via heartbeat para um motor nativo cadastrado (`404 ENGINE_NOT_FOUND` se inexistente). | `RN-010`, `RN-016` |
 | `GET` | `/api/v1/kie-engines/{engineKey}/instances` | `200 OK` (`EngineTopologyResponse`) | Lista as instâncias `APACHE_KIE_DMN` registradas via heartbeat para um motor DMN cadastrado (`404 KIE_ENGINE_NOT_FOUND` se inexistente). | `RN-010`, `RN-013`, `RN-016` |
 
@@ -83,7 +84,9 @@ sequenceDiagram
 - **DLT (`DefaultErrorHandler` + `DeadLetterPublishingRecoverer`):** envelopes inválidos ou com `engineKey` fora do padrão `RN-001` são encaminhados para `plataforma-decisao.runtime.heartbeat.v1-dlt` sem interromper o consumidor.
 - **Persistência Monotônica (`runtime_instances`):** upsert condicional por `_id = engineType + ":" + engineKey + ":" + instanceId` aceitando atualização apenas quando `lastHeartbeatAt <= incoming.timestamp`, com índice único composto (`engineType, engineKey, instanceId`), `idx_runtime_instances_type_engine_heartbeat_desc` e TTL 24h (`idx_runtime_instances_ttl_24h` = `86400s`). Eventos/documentos legados sem `engineType` assumem `NATIVE` (`RN-016`).
 - **Cálculo em tempo de leitura (`RN-010`, `RN-016`):** timeout padrão `TOPOLOGY_HEARTBEAT_TIMEOUT_SECONDS=30` (`lastHeartbeatAt >= now - 30s` -> `ONLINE`; caso contrário `OFFLINE`; divergência com `latestPublishedVersion` -> `OUT_OF_SYNC` / UI `DEFASADA`). Instâncias cujo `(engineType, engineKey)` ainda não foi cadastrado aparecem com `registered: false`.
-- **Métricas Micrometer:** gauges `plataforma_decisao_instances_online`, `plataforma_decisao_instances_offline`, `plataforma_decisao_instances_out_of_sync` e `plataforma_decisao_instances_by_type` (`tags: engineType, status`).
+- **Métricas Micrometer:** gauges `plataforma_decisao_instances_online`, `plataforma_decisao_instances_offline`, `plataforma_decisao_instances_out_of_sync`, `plataforma_decisao_instances_by_type` (`tags: engineType, status`) e `plataforma_decisao_executions_last_minute` (`tag: engineType`, `US-016`).
+- **Ciclo de Vida e Telemetria Aditiva (`US-016`, `US-017`):** payload aceita campos opcionais `executionsLastMinute` (`>= 0`, default `0`; negativo -> DLT), `lifecycleState` (`RUNNING` default ou `SHUTDOWN`; inválido -> DLT), `nodeName` e `podNamespace`. Eventos `SHUTDOWN` executam remoção condicional monotônica (`_id == id && lastHeartbeatAt <= timestamp`) em `runtime_instances`.
+- **Claim Atômico de Outbox (`US-017`):** `rule_snapshots` e `kie_snapshots` usam `publicationDispatch.claimUntil`/`claimOwner` com índices `idx_rule_snapshots_outbox_pending_claim` e `idx_kie_snapshots_outbox_pending_claim`, evitando disparo duplicado entre réplicas do `control-plane` via `findAndModify` (`lease: 30s`).
 
 ---
 

@@ -7,13 +7,17 @@ import com.plataformadecisao.controlplane.kiedmn.domain.model.PublishedKieVersio
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieDmnSnapshotRepositoryPort;
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KiePublicationOutboxPort;
 import com.plataformadecisao.core.engine.EngineKey;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -26,9 +30,12 @@ import org.springframework.stereotype.Component;
 @Component
 public class MongoKieDmnSnapshotRepositoryAdapter implements KieDmnSnapshotRepositoryPort, KiePublicationOutboxPort {
 
+    private static final Duration CLAIM_LEASE_DURATION = Duration.ofSeconds(30);
+
     private final SpringDataKieDmnSnapshotRepository repository;
     private final MongoTemplate mongoTemplate;
     private final KieDmnSnapshotPersistenceMapper mapper;
+    private final String claimOwner;
 
     public MongoKieDmnSnapshotRepositoryAdapter(
         SpringDataKieDmnSnapshotRepository repository,
@@ -38,6 +45,15 @@ public class MongoKieDmnSnapshotRepositoryAdapter implements KieDmnSnapshotRepos
         this.repository = repository;
         this.mongoTemplate = mongoTemplate;
         this.mapper = mapper;
+        this.claimOwner = resolveClaimOwner();
+    }
+
+    private static String resolveClaimOwner() {
+        String envHost = System.getenv("HOSTNAME");
+        if (envHost != null && !envHost.isBlank()) {
+            return envHost;
+        }
+        return "control-plane-" + UUID.randomUUID();
     }
 
     @Override
@@ -92,19 +108,40 @@ public class MongoKieDmnSnapshotRepositoryAdapter implements KieDmnSnapshotRepos
 
     @Override
     public List<KieDmnSnapshot> findPendingForRelay(Instant retryBefore, int limit) {
+        Instant now = Instant.now();
+        Instant claimUntil = now.plus(CLAIM_LEASE_DURATION);
         Criteria criteria = new Criteria().andOperator(
             Criteria.where("publicationDispatch.status").is(KiePublicationDispatchStatus.PENDING.name()),
             new Criteria().orOperator(
                 Criteria.where("publicationDispatch.lastAttemptAt").isNull(),
                 Criteria.where("publicationDispatch.lastAttemptAt").lte(retryBefore)
+            ),
+            new Criteria().orOperator(
+                Criteria.where("publicationDispatch.claimUntil").isNull(),
+                Criteria.where("publicationDispatch.claimUntil").lte(now)
             )
         );
         Query query = Query.query(criteria)
-            .with(Sort.by(Sort.Direction.ASC, "publishedAt"))
-            .limit(limit);
-        return mongoTemplate.find(query, KieDmnSnapshotDocument.class).stream()
-            .map(mapper::toDomain)
-            .toList();
+            .with(Sort.by(Sort.Direction.ASC, "publishedAt"));
+        Update claimUpdate = new Update()
+            .set("publicationDispatch.claimUntil", claimUntil)
+            .set("publicationDispatch.claimOwner", claimOwner);
+        FindAndModifyOptions options = FindAndModifyOptions.options().returnNew(true);
+
+        List<KieDmnSnapshot> claimed = new ArrayList<>();
+        for (int i = 0; i < limit; i++) {
+            KieDmnSnapshotDocument doc = mongoTemplate.findAndModify(
+                query,
+                claimUpdate,
+                options,
+                KieDmnSnapshotDocument.class
+            );
+            if (doc == null) {
+                break;
+            }
+            claimed.add(mapper.toDomain(doc));
+        }
+        return claimed;
     }
 
     @Override
@@ -122,7 +159,9 @@ public class MongoKieDmnSnapshotRepositoryAdapter implements KieDmnSnapshotRepos
             .set("publicationDispatch.attempts", nextAttempts)
             .set("publicationDispatch.lastAttemptAt", attemptAt)
             .set("publicationDispatch.publishedToKafkaAt", attemptAt)
-            .unset("publicationDispatch.lastError");
+            .unset("publicationDispatch.lastError")
+            .unset("publicationDispatch.claimUntil")
+            .unset("publicationDispatch.claimOwner");
         mongoTemplate.updateFirst(
             Query.query(Criteria.where("_id").is(snapshotId)),
             update,
@@ -145,7 +184,9 @@ public class MongoKieDmnSnapshotRepositoryAdapter implements KieDmnSnapshotRepos
             .set("publicationDispatch.status", nextStatus.name())
             .set("publicationDispatch.attempts", nextAttempts)
             .set("publicationDispatch.lastAttemptAt", attemptAt)
-            .set("publicationDispatch.lastError", error);
+            .set("publicationDispatch.lastError", error)
+            .unset("publicationDispatch.claimUntil")
+            .unset("publicationDispatch.claimOwner");
         mongoTemplate.updateFirst(
             Query.query(Criteria.where("_id").is(snapshotId)),
             update,

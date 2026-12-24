@@ -55,6 +55,7 @@ describe('EngineDetailPageComponent', () => {
       onlineCount: 1,
       offlineCount: 0,
       outOfSyncCount: 0,
+      totalExecutionsLastMinute: 19,
       instances: [
         {
           instanceId: 'credito-01',
@@ -64,6 +65,8 @@ describe('EngineDetailPageComponent', () => {
           syncStatus: 'NO_PUBLISHED_VERSION',
           outdated: false,
           hostAddress: '172.18.0.10',
+          nodeName: 'k8s-node-a',
+          executionsLastMinute: 19,
           startedAt: '2026-11-20T17:15:00Z',
           lastHeartbeatAt: '2026-11-20T17:16:00Z',
         },
@@ -79,6 +82,9 @@ describe('EngineDetailPageComponent', () => {
     expect(el.textContent).toContain('aprovado');
     expect(el.textContent).toContain('Instâncias em execução');
     expect(el.textContent).toContain('credito-01');
+    expect(el.textContent).toContain('Últ. 1 min:');
+    expect(el.textContent).toContain('19');
+    expect(el.textContent).toContain('k8s-node-a');
     expect(el.querySelector('a[href="/engines/elegibilidade-credito/edit"]')).not.toBeNull();
   });
 

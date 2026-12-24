@@ -108,13 +108,13 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 ---
 
-## Qualidade Validada (`US-001` a `US-014`)
+## Qualidade Validada (`US-001` a `US-017`)
 
-- **Reactor Completo (`.\mvnw.cmd verify -B -o` na `US-014`):** **`351/351`** testes passando (`52` em `decision-core` + `198` unitários/`@WebMvcTest` em `control-plane` + `20` Testcontainers ITs em `control-plane` com `mongo:8` e `apache/kafka:4.2.2` + `40` unitários/`@WebMvcTest` em `engine-runtime` + `1` `EngineRuntimeIT` + `39` unitários/`@WebMvcTest` em `kie-engine-runtime` + `1` `KieEngineRuntimeIT`), `0` falhas, `0` erros, `0` skips — incluindo não-colisão entre motores homônimos `NATIVE` e `APACHE_KIE_DMN`, migração de índices compostos `(engineType, engineKey, instanceId)`, fallback legado `NATIVE`, filtro `?engineType=`, rota `/api/v1/kie-engines/{engineKey}/instances`, DLT para `engineType` inválido e emissão imediata de heartbeat `APACHE_KIE_DMN` pós-reload.
-- **Testes de Mutação PITest:**
-  - `kie-engine-runtime` (`US-014` — `evaluation` + `heartbeat`): **88%** *mutation score* (`87/99` mutantes mortos, Line Coverage **`242/242 = 100%`**, `0` sem cobertura, *test strength* `88%`).
-  - `control-plane` (`US-014` — inclui `topology` composta): **86%** *mutation score* (`538/624` mutantes mortos, Line Coverage `1410/1422 = 99%`, *test strength* `87%`).
-  - `decision-core` (`US-012` — inalterado desde `US-012`): **83%** *mutation score* (`231/279` mutantes mortos, Line Coverage `654/691 = 95%`, *test strength* `84%`).
-  - `engine-runtime` (baseline `US-006`; apenas adição retrocompatível de `engineType=NATIVE` na `US-014`): **90%** *mutation score* (`57/63`, Line Coverage `202/202 = 100%`).
-- **Build de Containers Docker (`US-013`):** `docker build -f kie-engine-runtime/Dockerfile` (`exit 0`) e `docker build -f engine-runtime/Dockerfile` (`exit 0`) validados com o reactor de 4 módulos.
-- **Pureza Hexagonal & Isolamento:** `0` imports proibidos (`org.springframework`, `org.kie`, `org.drools`, `tools.jackson`, `com.fasterxml.jackson`, `org.bson`, `jakarta.validation`, `javax.xml`, `org.xml`) em `decision-core` e nos pacotes `{domain,application}` de `control-plane` (incluindo `kiedmn/`), `engine-runtime` e `kie-engine-runtime`; `0` dependências MongoDB em `engine-runtime` e `kie-engine-runtime` (`dependency:tree`).
+- **Reactor Completo (`.\mvnw.cmd verify -B -o` na `US-016`/`US-017`):** **`370/370`** testes passando (`56` em `decision-core` + `201` unitários/`@WebMvcTest` e `20` Testcontainers ITs em `control-plane` com `mongo:8` e `apache/kafka:4.2.2` + `46` unitários/`@WebMvcTest` e `1` `EngineRuntimeIT` em `engine-runtime` + `45` unitários/`@WebMvcTest` e `1` `KieEngineRuntimeIT` em `kie-engine-runtime`), `0` falhas, `0` erros, `0` skips — incluindo `SlidingWindowCounter` (`60s` *lock-free*), `executionsLastMinute`/`totalExecutionsLastMinute` (`OFFLINE => 0`), `SnapshotReadinessHealthIndicator` / `KieSnapshotReadinessHealthIndicator`, remoção monotônica `SHUTDOWN`, DLT para negativos/`lifecycleState` inválido e *claim* atômico de Outbox (`claimUntil`/`claimOwner` + índices `*_outbox_pending_claim`).
+- **Testes de Mutação PITest (`>= 80%` nos 4 módulos):**
+  - `decision-core`: **83%** *mutation score* (`250/301`, Line Coverage `695/732 = 95%`, *test strength* `84%`).
+  - `control-plane`: **85%** *mutation score* (`551/652`, Line Coverage `1458/1475 = 99%`, *test strength* `86%`).
+  - `engine-runtime`: **80%** *mutation score* (`78/98`, Line Coverage `239/241 = 99%`, *test strength* `80%`).
+  - `kie-engine-runtime`: **82%** *mutation score* (`106/129`, Line Coverage `273/275 = 99%`, *test strength* `83%`).
+- **Dockerfiles (`UID/GID 10001`, `JAVA_TOOL_OPTIONS` cgroup, `HEALTHCHECK` readiness):** `control-plane/Dockerfile` (novo), `engine-runtime/Dockerfile` e `kie-engine-runtime/Dockerfile` padronizados.
+- **Pureza Hexagonal & Isolamento:** `0` imports proibidos (`org.springframework`, `org.mongodb`, `org.apache.kafka`, `org.kie`, `org.drools`, `jakarta.persistence`) em `decision-core` e nos pacotes `{domain,application}` de `control-plane`, `engine-runtime` e `kie-engine-runtime`.

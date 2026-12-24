@@ -61,9 +61,9 @@ class TopologyQueryServiceTest {
             new EngineSummaryInfo(TopologyEngineType.NATIVE, vazioKey, "Motor Sem Réplica", 1)
         ));
         when(instanceRepositoryPort.findAll()).thenReturn(List.of(
-            RuntimeInstanceRecord.fromHeartbeat(TopologyEngineType.NATIVE, sharedKey, "replica-1", 2, STARTED, NOW.minusSeconds(10), "10.0.0.2"),
-            RuntimeInstanceRecord.fromHeartbeat(TopologyEngineType.APACHE_KIE_DMN, sharedKey, "replica-1", 2, STARTED, NOW.minusSeconds(5), "10.0.0.3"),
-            RuntimeInstanceRecord.fromHeartbeat(TopologyEngineType.NATIVE, orfaoKey, "orfao-01", 1, STARTED, NOW.minusSeconds(45), null)
+            RuntimeInstanceRecord.fromHeartbeat(TopologyEngineType.NATIVE, sharedKey, "replica-1", 2, STARTED, NOW.minusSeconds(10), "10.0.0.2", 40L, "node-1", "prod"),
+            RuntimeInstanceRecord.fromHeartbeat(TopologyEngineType.APACHE_KIE_DMN, sharedKey, "replica-1", 2, STARTED, NOW.minusSeconds(5), "10.0.0.3", 60L, "node-2", "prod"),
+            RuntimeInstanceRecord.fromHeartbeat(TopologyEngineType.NATIVE, orfaoKey, "orfao-01", 1, STARTED, NOW.minusSeconds(45), null, 999L, null, null)
         ));
 
         TopologySnapshot all = service.getTopology(null);
@@ -71,13 +71,16 @@ class TopologyQueryServiceTest {
         assertThat(all.totalOnlineInstances()).isEqualTo(2);
         assertThat(all.totalOfflineInstances()).isEqualTo(1);
         assertThat(all.totalOutOfSyncInstances()).isEqualTo(1);
+        assertThat(all.totalExecutionsLastMinute()).isEqualTo(100L);
 
         TopologySnapshot onlyKie = service.getTopology(
             new TopologyFilter(null, TopologyEngineType.APACHE_KIE_DMN, null, null)
         );
         assertThat(onlyKie.totalEngines()).isEqualTo(1);
+        assertThat(onlyKie.totalExecutionsLastMinute()).isEqualTo(60L);
         assertThat(onlyKie.engines().getFirst().engineType()).isEqualTo(TopologyEngineType.APACHE_KIE_DMN);
         assertThat(onlyKie.engines().getFirst().engineName()).isEqualTo("Motor DMN Comum");
+        assertThat(onlyKie.engines().getFirst().totalExecutionsLastMinute()).isEqualTo(60L);
 
         TopologySnapshot filtered = service.getTopology(
             new TopologyFilter(null, null, ConnectivityStatus.ONLINE, VersionSyncStatus.OUT_OF_SYNC)

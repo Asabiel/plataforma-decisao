@@ -191,11 +191,11 @@ class TopologyControlPlaneIT {
 
             // Heartbeat legado SEM engineType -> default NATIVE
             producer.send(new ProducerRecord<>(TOPIC, "motor-compartilhado:replica-1",
-                heartbeatJson(null, "motor-compartilhado", "replica-1", 1, tRecent))).get();
+                heartbeatJson(null, "motor-compartilhado", "replica-1", 1, tRecent, 45L, "RUNNING", "k8s-node-1"))).get();
 
             // Heartbeat APACHE_KIE_DMN com MESMO engineKey e instanceId -> NÃO colide!
             producer.send(new ProducerRecord<>(TOPIC, "APACHE_KIE_DMN:motor-compartilhado:replica-1",
-                heartbeatJson("APACHE_KIE_DMN", "motor-compartilhado", "replica-1", 2, tRecent))).get();
+                heartbeatJson("APACHE_KIE_DMN", "motor-compartilhado", "replica-1", 2, tRecent, 120L, "RUNNING", "k8s-node-dmn-1"))).get();
 
             await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
                 RuntimeInstanceDocument nativeDoc = mongoTemplate.findById(
@@ -214,13 +214,13 @@ class TopologyControlPlaneIT {
 
             // Evento atrasado não sobrescreve
             producer.send(new ProducerRecord<>(TOPIC, "NATIVE:motor-compartilhado:replica-1",
-                heartbeatJson("NATIVE", "motor-compartilhado", "replica-1", null, tOlder))).get();
+                heartbeatJson("NATIVE", "motor-compartilhado", "replica-1", null, tOlder, 1L, "RUNNING", "k8s-node-1"))).get();
 
-            // Réplica OFFLINE + OUT_OF_SYNC no motor nativo + atualização mais nova
+            // Réplica OFFLINE + OUT_OF_SYNC no motor nativo (mesmo reportando 999, OFFLINE exibe 0) + atualização mais nova
             producer.send(new ProducerRecord<>(TOPIC, "NATIVE:motor-compartilhado:replica-2",
-                heartbeatJson("NATIVE", "motor-compartilhado", "replica-2", null, now.minusSeconds(45)))).get();
+                heartbeatJson("NATIVE", "motor-compartilhado", "replica-2", null, now.minusSeconds(45), 999L, "RUNNING", "k8s-node-2"))).get();
             producer.send(new ProducerRecord<>(TOPIC, "NATIVE:motor-compartilhado:replica-1",
-                heartbeatJson("NATIVE", "motor-compartilhado", "replica-1", 1, tNewest))).get();
+                heartbeatJson("NATIVE", "motor-compartilhado", "replica-1", 1, tNewest, 80L, "RUNNING", "k8s-node-1"))).get();
 
             await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
                 RuntimeInstanceDocument doc1 = mongoTemplate.findById(
@@ -237,37 +237,62 @@ class TopologyControlPlaneIT {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalEngines").value(2))
                 .andExpect(jsonPath("$.totalOnlineInstances").value(2))
-                .andExpect(jsonPath("$.totalOfflineInstances").value(1));
+                .andExpect(jsonPath("$.totalOfflineInstances").value(1))
+                .andExpect(jsonPath("$.totalExecutionsLastMinute").value(200));
 
             mockMvc.perform(get("/api/v1/topology").param("engineType", "APACHE_KIE_DMN"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalEngines").value(1))
+                .andExpect(jsonPath("$.totalExecutionsLastMinute").value(120))
                 .andExpect(jsonPath("$.engines[0].engineType").value("APACHE_KIE_DMN"))
-                .andExpect(jsonPath("$.engines[0].instances[0].instanceId").value("replica-1"));
+                .andExpect(jsonPath("$.engines[0].totalExecutionsLastMinute").value(120))
+                .andExpect(jsonPath("$.engines[0].instances[0].instanceId").value("replica-1"))
+                .andExpect(jsonPath("$.engines[0].instances[0].executionsLastMinute").value(120))
+                .andExpect(jsonPath("$.engines[0].instances[0].nodeName").value("k8s-node-dmn-1"));
 
             mockMvc.perform(get("/api/v1/engines/motor-compartilhado/instances"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.engineType").value("NATIVE"))
                 .andExpect(jsonPath("$.onlineCount").value(1))
                 .andExpect(jsonPath("$.offlineCount").value(1))
-                .andExpect(jsonPath("$.outOfSyncCount").value(1));
+                .andExpect(jsonPath("$.outOfSyncCount").value(1))
+                .andExpect(jsonPath("$.totalExecutionsLastMinute").value(80));
+
+            // SHUTDOWN atrasado é ignorado; SHUTDOWN recente remove instância monotonicamente (US-017)
+            producer.send(new ProducerRecord<>(TOPIC, "APACHE_KIE_DMN:motor-compartilhado:replica-1",
+                heartbeatJson("APACHE_KIE_DMN", "motor-compartilhado", "replica-1", 2, tOlder, 0L, "SHUTDOWN", "k8s-node-dmn-1"))).get();
+            Thread.sleep(400);
+            assertThat(mongoTemplate.findById("APACHE_KIE_DMN:motor-compartilhado:replica-1", RuntimeInstanceDocument.class))
+                .isNotNull();
+
+            producer.send(new ProducerRecord<>(TOPIC, "APACHE_KIE_DMN:motor-compartilhado:replica-1",
+                heartbeatJson("APACHE_KIE_DMN", "motor-compartilhado", "replica-1", 2, tNewest, 0L, "SHUTDOWN", "k8s-node-dmn-1"))).get();
+            await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                assertThat(mongoTemplate.findById("APACHE_KIE_DMN:motor-compartilhado:replica-1", RuntimeInstanceDocument.class))
+                    .isNull()
+            );
 
             mockMvc.perform(get("/api/v1/kie-engines/motor-compartilhado/instances"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.engineType").value("APACHE_KIE_DMN"))
-                .andExpect(jsonPath("$.onlineCount").value(1))
-                .andExpect(jsonPath("$.offlineCount").value(0));
+                .andExpect(jsonPath("$.onlineCount").value(0))
+                .andExpect(jsonPath("$.offlineCount").value(0))
+                .andExpect(jsonPath("$.totalExecutionsLastMinute").value(0));
 
             mockMvc.perform(get("/api/v1/kie-engines/inexistente/instances"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("KIE_ENGINE_NOT_FOUND"));
 
-            // DLT: JSON corrompido, engineKey inválido e engineType inválido
+            // DLT: JSON corrompido, engineKey inválido, engineType inválido, executionsLastMinute negativo e lifecycleState inválido
             producer.send(new ProducerRecord<>(TOPIC, "bad-key", "{corrupted-heartbeat-json")).get();
             producer.send(new ProducerRecord<>(TOPIC, "Chave_Invalida:bad-1",
                 heartbeatJson("NATIVE", "Chave_Invalida", "bad-1", 1, Instant.now()))).get();
             producer.send(new ProducerRecord<>(TOPIC, "BAD:motor-compartilhado:bad-2",
                 heartbeatJson("TIPO_INVALIDO", "motor-compartilhado", "bad-2", 1, Instant.now()))).get();
+            producer.send(new ProducerRecord<>(TOPIC, "NEG:motor-compartilhado:bad-3",
+                heartbeatJson("NATIVE", "motor-compartilhado", "bad-3", 1, Instant.now(), -1L, "RUNNING", null))).get();
+            producer.send(new ProducerRecord<>(TOPIC, "LIFE:motor-compartilhado:bad-4",
+                heartbeatJson("NATIVE", "motor-compartilhado", "bad-4", 1, Instant.now(), 0L, "DESCONHECIDO", null))).get();
 
             int[] dltSeen = {0};
             await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
@@ -275,7 +300,7 @@ class TopologyControlPlaneIT {
                 for (ConsumerRecord<String, String> ignored : records) {
                     dltSeen[0]++;
                 }
-                assertThat(dltSeen[0]).isGreaterThanOrEqualTo(3);
+                assertThat(dltSeen[0]).isGreaterThanOrEqualTo(5);
             });
         }
     }
@@ -287,7 +312,21 @@ class TopologyControlPlaneIT {
         Integer activeVersion,
         Instant timestamp
     ) {
+        return heartbeatJson(engineType, engineKey, instanceId, activeVersion, timestamp, 0L, "RUNNING", null);
+    }
+
+    private static String heartbeatJson(
+        String engineType,
+        String engineKey,
+        String instanceId,
+        Integer activeVersion,
+        Instant timestamp,
+        long executionsLastMinute,
+        String lifecycleState,
+        String nodeName
+    ) {
         String typeField = engineType == null ? "" : "\"engineType\": \"%s\",".formatted(engineType);
+        String nodeField = nodeName == null ? "" : "\"nodeName\": \"%s\",".formatted(nodeName);
         return """
             {
               "eventId": "%s",
@@ -299,9 +338,12 @@ class TopologyControlPlaneIT {
               "aggregateId": "%s",
               "payload": {
                 %s
+                %s
                 "engineKey": "%s",
                 "instanceId": "%s",
                 "activeVersion": %s,
+                "executionsLastMinute": %d,
+                "lifecycleState": "%s",
                 "startedAt": "%s",
                 "timestamp": "%s",
                 "hostAddress": "172.18.0.10"
@@ -313,9 +355,12 @@ class TopologyControlPlaneIT {
                 instanceId,
                 instanceId,
                 typeField,
+                nodeField,
                 engineKey,
                 instanceId,
                 activeVersion == null ? "null" : activeVersion.toString(),
+                executionsLastMinute,
+                lifecycleState,
                 timestamp.minusSeconds(60).toString(),
                 timestamp.toString()
             );

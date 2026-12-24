@@ -3,6 +3,7 @@ package com.plataformadecisao.controlplane.topology.domain.port.out;
 import com.plataformadecisao.controlplane.topology.domain.model.RuntimeInstanceRecord;
 import com.plataformadecisao.controlplane.topology.domain.model.TopologyEngineType;
 import com.plataformadecisao.core.engine.EngineKey;
+import java.time.Instant;
 import java.util.List;
 
 /**
@@ -11,6 +12,10 @@ import java.util.List;
 public interface RuntimeInstanceRepositoryPort {
 
     boolean upsertMonotonic(RuntimeInstanceRecord record);
+
+    default boolean deleteIfNotNewer(String id, Instant shutdownTimestamp) {
+        return false;
+    }
 
     List<RuntimeInstanceRecord> findAll();
 

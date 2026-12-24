@@ -58,7 +58,10 @@ public class KieEvaluationWebMapper {
             state.decisionCount(),
             state.compilationTimeMs(),
             state.loadedAt(),
-            state.startedAt()
+            state.startedAt(),
+            state.executionsLastMinute(),
+            state.nodeName(),
+            state.podNamespace()
         );
     }
 }

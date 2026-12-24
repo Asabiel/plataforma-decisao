@@ -74,6 +74,7 @@ describe('KieEngineDetailPageComponent', () => {
       onlineCount: 1,
       offlineCount: 0,
       outOfSyncCount: 0,
+      totalExecutionsLastMinute: 64,
       instances: [
         {
           instanceId: 'kie-credito-1',
@@ -84,6 +85,8 @@ describe('KieEngineDetailPageComponent', () => {
           syncStatus: 'SYNCHRONIZED',
           outdated: false,
           hostAddress: 'pd-kie-credito-1',
+          nodeName: 'k8s-node-dmn-1',
+          executionsLastMinute: 64,
           startedAt: '2026-12-21T14:00:00Z',
           lastHeartbeatAt: '2026-12-21T15:00:00Z',
         },
@@ -105,6 +108,9 @@ describe('KieEngineDetailPageComponent', () => {
     expect(el.textContent).toContain('Abrir no Editor DMN');
     expect(el.textContent).toContain('Instâncias DMN em Execução');
     expect(el.textContent).toContain('kie-credito-1');
+    expect(el.textContent).toContain('Últ. 1 min:');
+    expect(el.textContent).toContain('64');
+    expect(el.textContent).toContain('k8s-node-dmn-1');
     expect(el.querySelector('a[href="/kie-engines/credito-dmn/edit"]')).not.toBeNull();
     expect(el.querySelector('a[href="/kie-engines/credito-dmn/editor"]')).not.toBeNull();
     expect(el.querySelector('a[href="/kie-engines/credito-dmn/versions"]')).not.toBeNull();
@@ -125,6 +131,7 @@ describe('KieEngineDetailPageComponent', () => {
       onlineCount: 2,
       offlineCount: 0,
       outOfSyncCount: 0,
+      totalExecutionsLastMinute: 120,
       instances: [
         {
           instanceId: 'kie-credito-1',
@@ -135,6 +142,7 @@ describe('KieEngineDetailPageComponent', () => {
           syncStatus: 'SYNCHRONIZED',
           outdated: false,
           hostAddress: 'pd-kie-credito-1',
+          executionsLastMinute: 70,
           startedAt: '2026-12-21T14:00:00Z',
           lastHeartbeatAt: '2026-12-21T15:00:00Z',
         },
@@ -147,6 +155,7 @@ describe('KieEngineDetailPageComponent', () => {
           syncStatus: 'SYNCHRONIZED',
           outdated: false,
           hostAddress: 'pd-kie-credito-2',
+          executionsLastMinute: 50,
           startedAt: '2026-12-21T14:05:00Z',
           lastHeartbeatAt: '2026-12-21T15:00:05Z',
         },
@@ -218,6 +227,7 @@ describe('KieEngineDetailPageComponent', () => {
       onlineCount: 0,
       offlineCount: 0,
       outOfSyncCount: 0,
+      totalExecutionsLastMinute: 0,
       instances: [],
     });
     await Promise.resolve();

@@ -68,6 +68,10 @@ public class RuntimeStartupBootstrap {
         triggerBootstrap();
     }
 
+    public boolean isBootstrapCompleted() {
+        return !enabled || bootstrapCompleted.get();
+    }
+
     public synchronized boolean attemptBootstrap() {
         if (!enabled || bootstrapCompleted.get()) {
             return true;

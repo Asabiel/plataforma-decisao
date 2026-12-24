@@ -21,15 +21,17 @@ WORKDIR /app
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/* \
-    && groupadd --system app \
-    && useradd --system --gid app app
+    && groupadd --system --gid 10001 app \
+    && useradd --system --uid 10001 --gid app app
 
 COPY --from=build --chown=app:app /workspace/kie-engine-runtime/target/kie-engine-runtime-*.jar /app/app.jar
+
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75.0 -XX:InitialRAMPercentage=50.0 -XX:+ExitOnOutOfMemoryError -Djava.io.tmpdir=/tmp"
 
 USER app
 EXPOSE 8081
 
 HEALTHCHECK --interval=15s --timeout=3s --start-period=20s --retries=3 \
-    CMD curl -fsS http://localhost:${SERVER_PORT:-8081}/actuator/health || exit 1
+    CMD curl -fsS http://localhost:${SERVER_PORT:-8081}/actuator/health/readiness || exit 1
 
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

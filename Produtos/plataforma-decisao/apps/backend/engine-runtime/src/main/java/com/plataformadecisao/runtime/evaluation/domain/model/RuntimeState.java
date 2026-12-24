@@ -14,8 +14,23 @@ public record RuntimeState(
     Integer activeVersion,
     String checksumSha256,
     Instant loadedAt,
-    Instant startedAt
+    Instant startedAt,
+    long executionsLastMinute,
+    String nodeName,
+    String podNamespace
 ) {
+
+    public RuntimeState(
+        EngineKey engineKey,
+        String instanceId,
+        boolean snapshotLoaded,
+        Integer activeVersion,
+        String checksumSha256,
+        Instant loadedAt,
+        Instant startedAt
+    ) {
+        this(engineKey, instanceId, snapshotLoaded, activeVersion, checksumSha256, loadedAt, startedAt, 0L, null, null);
+    }
 
     public RuntimeState {
         Objects.requireNonNull(engineKey, "O engineKey do runtime é obrigatório.");
@@ -23,5 +38,10 @@ public record RuntimeState(
             throw new IllegalArgumentException("O instanceId do runtime é obrigatório.");
         }
         Objects.requireNonNull(startedAt, "O instante startedAt do runtime é obrigatório.");
+        if (executionsLastMinute < 0L) {
+            executionsLastMinute = 0L;
+        }
+        nodeName = (nodeName == null || nodeName.isBlank()) ? null : nodeName.trim();
+        podNamespace = (podNamespace == null || podNamespace.isBlank()) ? null : podNamespace.trim();
     }
 }

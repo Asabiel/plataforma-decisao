@@ -144,6 +144,9 @@ class KieDmnPublicationControlPlaneIT {
     private KieDmnPublicationOutboxRelay outboxRelay;
 
     @Autowired
+    private com.plataformadecisao.controlplane.kiedmn.domain.port.out.KiePublicationOutboxPort outboxPort;
+
+    @Autowired
     private JsonMapper jsonMapper;
 
     @BeforeEach
@@ -163,7 +166,7 @@ class KieDmnPublicationControlPlaneIT {
         assertThat(snapshotIndexes).contains(
             "idx_kie_snapshots_engine_version_unique",
             "idx_kie_snapshots_engine_version_desc",
-            "idx_kie_snapshots_outbox_pending"
+            "idx_kie_snapshots_outbox_pending_claim"
         );
         List<String> idempIndexes = mongoTemplate.indexOps("kie_idempotency_keys").getIndexInfo().stream()
             .map(IndexInfo::getName)
@@ -396,11 +399,27 @@ class KieDmnPublicationControlPlaneIT {
             kafkaContainer.getDockerClient().unpauseContainerCmd(kafkaContainer.getContainerId()).exec();
         }
 
+        // CT-06 (US-017): claim atômico impede dupla seleção no outbox DMN durante lease de 30s
+        var retryBefore = java.time.Instant.now().plusSeconds(60);
+        var firstClaim = outboxPort.findPendingForRelay(retryBefore, 10);
+        assertThat(firstClaim).extracting(s -> s.id()).containsExactly(snapshotId);
+        KieDmnSnapshotDocument claimedDoc = snapshotRepository.findById(snapshotId).orElseThrow();
+        assertThat(claimedDoc.getPublicationDispatch().getClaimUntil()).isNotNull();
+        assertThat(claimedDoc.getPublicationDispatch().getClaimOwner()).isNotBlank();
+        assertThat(outboxPort.findPendingForRelay(retryBefore, 10)).isEmpty();
+
+        outboxPort.markDispatchFailedAttempt(snapshotId, 2, java.time.Instant.now(), "retry-check", 5);
+        KieDmnSnapshotDocument releasedAfterFail = snapshotRepository.findById(snapshotId).orElseThrow();
+        assertThat(releasedAfterFail.getPublicationDispatch().getClaimUntil()).isNull();
+        assertThat(releasedAfterFail.getPublicationDispatch().getClaimOwner()).isNull();
+
         await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> {
             outboxRelay.relayPending();
             KieDmnSnapshotDocument updated = snapshotRepository.findById(snapshotId).orElseThrow();
             assertThat(updated.getPublicationDispatch().getStatus()).isEqualTo("SENT");
             assertThat(updated.getPublicationDispatch().getEventId()).isEqualTo(fixedEventId);
+            assertThat(updated.getPublicationDispatch().getClaimUntil()).isNull();
+            assertThat(updated.getPublicationDispatch().getClaimOwner()).isNull();
         });
 
         List<ConsumerRecord<String, String>> records = pollKafkaRecords(1);

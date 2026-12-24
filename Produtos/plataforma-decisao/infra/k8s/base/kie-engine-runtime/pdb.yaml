@@ -1,0 +1,11 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kie-engine-runtime-pdb
+  labels:
+    app.kubernetes.io/name: kie-engine-runtime
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kie-engine-runtime

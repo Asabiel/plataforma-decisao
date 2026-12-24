@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, inject, input, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ProblemDetailAlertComponent } from '../../../../shared/ui/problem-detail-alert/problem-detail-alert.component';
@@ -12,6 +12,7 @@ import { EngineStatusBadgeComponent } from '../../ui/engine-status-badge/engine-
   standalone: true,
   imports: [
     DatePipe,
+    DecimalPipe,
     RouterLink,
     ProblemDetailAlertComponent,
     EngineStatusBadgeComponent,

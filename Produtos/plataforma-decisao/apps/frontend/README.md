@@ -100,10 +100,11 @@ apps/frontend/
 
 ---
 
-## Qualidade Validada (Fase 5 — `US-001` a `US-014`)
+## Qualidade Validada (Fase 5 — `US-001` a `US-017`)
 
-- **Testes Unitários (`npm.cmd test` na `US-014`):** **`62` arquivos / `151` testes Vitest passando** (`0` falhas, `0` skips), incluindo `kie-topology.page.spec.ts` e as atualizações de `topology` e `kie-engine-detail.page.spec.ts`.
+- **Testes Unitários (`npm.cmd test` na `US-016`/`US-017`):** **`62` arquivos / `151` testes Vitest passando** (`0` falhas, `0` skips), cobrindo o card `Execuções (últ. 1 min)`, chip/coluna na topologia e telas de detalhe e exibição opcional de `nodeName`.
 - **Testes de Mutação (StrykerJS):**
+  - Rodada focada **`US-016`/`US-017`** (`topology-summary-cards.component.ts`, `engine-topology-group-card.component.ts`, `engine-detail.page.ts`): **`94,12%`** total / **`100,00%`** cobertos (`16` mortos, `0` sobreviventes, `1` sem cobertura — `engine-topology-group-card.component.ts` `100,00%`, `engine-detail.page.ts` `87,50%`).
   - Rodada focada nos `10` arquivos da **`US-014`** (`211` mutantes instrumentados): **`86,98%`** total / **`86,98%`** cobertos (`147` mortos, `0` timeout, `22` sobreviventes, **`0` sem cobertura**, `42` erros TS filtrados — `kie-topology.page.ts` **`100,00%`**, `topology-dashboard.page.ts` **`100,00%`**, `engine-topology-group-card.component.ts` **`100,00%`**, `topology-api.service.ts` **`100,00%`**, `kie-engine-detail.page.ts` **`88,89%`**, `instance-status-badge.component.ts` **`87,50%`**, `auto-refresh-controls.component.ts` **`85,00%`**, `topology.store.ts` **`76,06%`**).
   - Rodada focada nos `8` arquivos novos/alterados da **`US-012`** (`545` mutantes instrumentados): **`86,01%`** total / **`86,62%`** cobertos (`369` mortos, `57` sobreviventes, `3` sem cobertura, `116` erros TS filtrados — `kie-dmn-version.model.ts` `94,12%`, `kie-version-history-table.component.ts` `94,12%`, `kie-publish-version-dialog.component.ts` `86,84%`, `kie-versions-api.service.ts` `86,67%`, `kie-versions.store.ts` `85,07%`, `kie-version-snapshot-drawer.component.ts` `84,85%`, `dmn-visual-editor-host.component.ts` `84,21%`, `kie-versions-history.page.ts` `80,00%`).
   - Rodada focada nos `5` arquivos da **`US-011`** (`392` mutantes): **`78,26%`** (`234` mortos, `61` sobreviventes, `4` sem cobertura — `kie-dmn-sandbox-api.service.ts` `100,00%`, `kie-dmn-sandbox.store.ts` `92,31%`, `kie-dmn-sandbox.model.ts` `79,21%`, `kie-dmn-sandbox.page.ts` `69,39%` e `kie-dmn-simulation-result-panel.component.ts` `60,00%`).

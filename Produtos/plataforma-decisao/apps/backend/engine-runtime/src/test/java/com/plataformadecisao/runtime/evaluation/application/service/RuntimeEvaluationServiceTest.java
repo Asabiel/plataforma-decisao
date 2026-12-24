@@ -174,6 +174,31 @@ class RuntimeEvaluationServiceTest {
         });
     }
 
+    @Test
+    void shouldTrackExecutionsLastMinuteAndExposeNodeMetadata() {
+        snapshotStore.tryApplyMonotonic(RuntimeTestFixtures.activeCreditSnapshot(3), "evt-v3");
+        var tracker = new com.plataformadecisao.runtime.evaluation.adapter.out.memory.InMemoryExecutionRateTrackerAdapter(
+            java.time.Clock.fixed(RuntimeTestFixtures.FIXED_LOADED_AT, java.time.ZoneOffset.UTC)
+        );
+        RuntimeEvaluationService trackedService = new RuntimeEvaluationService(
+            RuntimeTestFixtures.creditIdentity(),
+            snapshotStore,
+            new DecisionTableEvaluator(),
+            metricsPort,
+            tracker,
+            " k8s-node-1 ",
+            " prod-ns "
+        );
+
+        trackedService.evaluate(Map.of("score", 750, "rendaMensal", new BigDecimal("3000.50")));
+        trackedService.evaluate(Map.of("score", 500, "rendaMensal", new BigDecimal("1500.00")));
+
+        RuntimeState state = trackedService.getState();
+        assertThat(state.executionsLastMinute()).isEqualTo(2L);
+        assertThat(state.nodeName()).isEqualTo("k8s-node-1");
+        assertThat(state.podNamespace()).isEqualTo("prod-ns");
+    }
+
     private record MetricRecord(String engineKey, boolean matched, boolean fallbackApplied, long durationMicros) {
     }
 

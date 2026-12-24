@@ -12,6 +12,7 @@ import com.plataformadecisao.kieruntime.evaluation.domain.port.in.EvaluateKieDmn
 import com.plataformadecisao.kieruntime.evaluation.domain.port.in.GetKieRuntimeInfoUseCase;
 import com.plataformadecisao.kieruntime.evaluation.domain.port.out.CompiledKieDmnEvaluatorPort;
 import com.plataformadecisao.kieruntime.evaluation.domain.port.out.CompiledKieSnapshotStorePort;
+import com.plataformadecisao.kieruntime.evaluation.domain.port.out.KieExecutionRateTrackerPort;
 import com.plataformadecisao.kieruntime.evaluation.domain.port.out.KieRuntimeMetricsPort;
 import java.util.Objects;
 import java.util.Optional;
@@ -30,6 +31,9 @@ public class KieRuntimeEvaluationService implements EvaluateKieDmnUseCase, GetKi
     private final CompiledKieSnapshotStorePort snapshotStore;
     private final CompiledKieDmnEvaluatorPort evaluatorPort;
     private final KieRuntimeMetricsPort metricsPort;
+    private final KieExecutionRateTrackerPort executionRateTracker;
+    private final String nodeName;
+    private final String podNamespace;
 
     public KieRuntimeEvaluationService(
         KieRuntimeIdentity identity,
@@ -37,10 +41,25 @@ public class KieRuntimeEvaluationService implements EvaluateKieDmnUseCase, GetKi
         CompiledKieDmnEvaluatorPort evaluatorPort,
         KieRuntimeMetricsPort metricsPort
     ) {
+        this(identity, snapshotStore, evaluatorPort, metricsPort, KieExecutionRateTrackerPort.NOOP, null, null);
+    }
+
+    public KieRuntimeEvaluationService(
+        KieRuntimeIdentity identity,
+        CompiledKieSnapshotStorePort snapshotStore,
+        CompiledKieDmnEvaluatorPort evaluatorPort,
+        KieRuntimeMetricsPort metricsPort,
+        KieExecutionRateTrackerPort executionRateTracker,
+        String nodeName,
+        String podNamespace
+    ) {
         this.identity = Objects.requireNonNull(identity);
         this.snapshotStore = Objects.requireNonNull(snapshotStore);
         this.evaluatorPort = Objects.requireNonNull(evaluatorPort);
         this.metricsPort = Objects.requireNonNull(metricsPort);
+        this.executionRateTracker = Objects.requireNonNull(executionRateTracker);
+        this.nodeName = (nodeName == null || nodeName.isBlank()) ? null : nodeName.trim();
+        this.podNamespace = (podNamespace == null || podNamespace.isBlank()) ? null : podNamespace.trim();
     }
 
     @Override
@@ -51,6 +70,7 @@ public class KieRuntimeEvaluationService implements EvaluateKieDmnUseCase, GetKi
 
         KieEvaluationResult result = evaluatorPort.evaluate(snapshot, command.input(), command.decisionNames());
         double evaluationTimeMs = Math.round((result.durationMicros() / 1_000.0) * 1000.0) / 1000.0;
+        executionRateTracker.recordExecution();
         CompiledKieSnapshotMetadata meta = snapshot.metadata();
 
         metricsPort.recordEvaluation(
@@ -86,6 +106,7 @@ public class KieRuntimeEvaluationService implements EvaluateKieDmnUseCase, GetKi
     @Override
     public KieRuntimeState getInfo() {
         Optional<CompiledKieSnapshot> current = snapshotStore.current();
+        long executionsLastMinute = executionRateTracker.countExecutionsLastMinute();
         if (current.isEmpty()) {
             return new KieRuntimeState(
                 identity.configuredEngineKey(),
@@ -99,7 +120,10 @@ public class KieRuntimeEvaluationService implements EvaluateKieDmnUseCase, GetKi
                 null,
                 null,
                 null,
-                identity.startedAt()
+                identity.startedAt(),
+                executionsLastMinute,
+                nodeName,
+                podNamespace
             );
         }
         CompiledKieSnapshotMetadata meta = current.get().metadata();
@@ -115,7 +139,10 @@ public class KieRuntimeEvaluationService implements EvaluateKieDmnUseCase, GetKi
             meta.decisionNames().size(),
             meta.compilationTimeMs(),
             meta.loadedAt(),
-            identity.startedAt()
+            identity.startedAt(),
+            executionsLastMinute,
+            nodeName,
+            podNamespace
         );
     }
 }

@@ -103,5 +103,34 @@ class TopologyStatusCalculatorTest {
         assertThat(custom.id()).isEqualTo("custom-id");
         assertThat(custom.engineType()).isEqualTo(TopologyEngineType.NATIVE);
         assertThat(custom.hostAddress()).isNull();
+        assertThat(custom.executionsLastMinute()).isZero();
+    }
+
+    @Test
+    void shouldZeroExecutionsLastMinuteWhenOfflineAndPreserveWhenOnlineWithNodeMetadata() {
+        EngineKey key = new EngineKey("credito-scorecard-dmn");
+        RuntimeInstanceRecord online = RuntimeInstanceRecord.fromHeartbeat(
+            TopologyEngineType.APACHE_KIE_DMN, key, "kie-1", 2, STARTED, NOW.minusSeconds(10),
+            "10.0.0.8", 88L, "k8s-node-a", "prod"
+        );
+        RuntimeInstanceRecord offline = RuntimeInstanceRecord.fromHeartbeat(
+            TopologyEngineType.APACHE_KIE_DMN, key, "kie-2", 2, STARTED, NOW.minusSeconds(40),
+            "10.0.0.9", 88L, "k8s-node-b", "prod"
+        );
+
+        InstanceTopologyView onlineView = calculator.toView(online, 2, NOW);
+        assertThat(onlineView.executionsLastMinute()).isEqualTo(88L);
+        assertThat(onlineView.nodeName()).isEqualTo("k8s-node-a");
+        assertThat(onlineView.podNamespace()).isEqualTo("prod");
+
+        InstanceTopologyView offlineView = calculator.toView(offline, 2, NOW);
+        assertThat(offlineView.connectivityStatus()).isEqualTo(ConnectivityStatus.OFFLINE);
+        assertThat(offlineView.executionsLastMinute()).isZero();
+        assertThat(offlineView.nodeName()).isEqualTo("k8s-node-b");
+
+        RuntimeInstanceRecord clamped = RuntimeInstanceRecord.fromHeartbeat(
+            TopologyEngineType.NATIVE, key, "pod-1", 1, STARTED, NOW, null, -1L, null, null
+        );
+        assertThat(clamped.executionsLastMinute()).isZero();
     }
 }

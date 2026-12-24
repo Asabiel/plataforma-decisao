@@ -34,6 +34,9 @@ public class RuntimeInstanceDocument {
     private Instant lastHeartbeatAt;
 
     private String hostAddress;
+    private Long executionsLastMinute;
+    private String nodeName;
+    private String podNamespace;
     private Instant updatedAt;
 
     public RuntimeInstanceDocument() {
@@ -101,6 +104,30 @@ public class RuntimeInstanceDocument {
 
     public void setHostAddress(String hostAddress) {
         this.hostAddress = hostAddress;
+    }
+
+    public Long getExecutionsLastMinute() {
+        return executionsLastMinute;
+    }
+
+    public void setExecutionsLastMinute(Long executionsLastMinute) {
+        this.executionsLastMinute = executionsLastMinute;
+    }
+
+    public String getNodeName() {
+        return nodeName;
+    }
+
+    public void setNodeName(String nodeName) {
+        this.nodeName = nodeName;
+    }
+
+    public String getPodNamespace() {
+        return podNamespace;
+    }
+
+    public void setPodNamespace(String podNamespace) {
+        this.podNamespace = podNamespace;
     }
 
     public Instant getUpdatedAt() {

@@ -75,6 +75,7 @@ public class TopologyQueryService implements GetTopologyUseCase, ListEngineInsta
         int totalOnline = 0;
         int totalOffline = 0;
         int totalOutOfSync = 0;
+        long totalExecutionsLastMinute = 0L;
 
         for (Map.Entry<EngineTopologyKey, List<RuntimeInstanceRecord>> entry : instancesByKey.entrySet()) {
             EngineTopologyKey key = entry.getKey();
@@ -93,6 +94,7 @@ public class TopologyQueryService implements GetTopologyUseCase, ListEngineInsta
             totalOnline += summary.onlineCount();
             totalOffline += summary.offlineCount();
             totalOutOfSync += summary.outOfSyncCount();
+            totalExecutionsLastMinute += summary.totalExecutionsLastMinute();
         }
 
         return new TopologySnapshot(
@@ -102,6 +104,7 @@ public class TopologyQueryService implements GetTopologyUseCase, ListEngineInsta
             totalOnline,
             totalOffline,
             totalOutOfSync,
+            totalExecutionsLastMinute,
             engineSummaries
         );
     }
@@ -154,6 +157,9 @@ public class TopologyQueryService implements GetTopologyUseCase, ListEngineInsta
             .count();
         int offlineCount = views.size() - onlineCount;
         int outOfSyncCount = (int) views.stream().filter(InstanceTopologyView::outdated).count();
+        long totalExecutionsLastMinute = views.stream()
+            .mapToLong(InstanceTopologyView::executionsLastMinute)
+            .sum();
 
         return new EngineTopologySummary(
             key.engineType(),
@@ -164,6 +170,7 @@ public class TopologyQueryService implements GetTopologyUseCase, ListEngineInsta
             onlineCount,
             offlineCount,
             outOfSyncCount,
+            totalExecutionsLastMinute,
             views
         );
     }

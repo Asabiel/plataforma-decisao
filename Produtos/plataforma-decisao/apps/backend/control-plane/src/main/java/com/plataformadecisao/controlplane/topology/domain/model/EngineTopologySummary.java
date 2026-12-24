@@ -15,12 +15,41 @@ public record EngineTopologySummary(
     int onlineCount,
     int offlineCount,
     int outOfSyncCount,
+    long totalExecutionsLastMinute,
     List<InstanceTopologyView> instances
 ) {
+
+    public EngineTopologySummary(
+        TopologyEngineType engineType,
+        String engineKey,
+        String engineName,
+        boolean registered,
+        Integer latestPublishedVersion,
+        int onlineCount,
+        int offlineCount,
+        int outOfSyncCount,
+        List<InstanceTopologyView> instances
+    ) {
+        this(
+            engineType,
+            engineKey,
+            engineName,
+            registered,
+            latestPublishedVersion,
+            onlineCount,
+            offlineCount,
+            outOfSyncCount,
+            0L,
+            instances
+        );
+    }
 
     public EngineTopologySummary {
         engineType = engineType == null ? TopologyEngineType.NATIVE : engineType;
         Objects.requireNonNull(engineKey);
+        if (totalExecutionsLastMinute < 0L) {
+            totalExecutionsLastMinute = 0L;
+        }
         instances = instances == null ? List.of() : List.copyOf(instances);
     }
 }
