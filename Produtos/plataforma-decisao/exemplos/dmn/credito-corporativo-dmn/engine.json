@@ -1,0 +1,7 @@
+{
+  "engineKey": "credito-corporativo-dmn",
+  "name": "Subscrição e Aprovação de Crédito Corporativo (DMN)",
+  "description": "Motor corporativo DMN 1.5 com DRD de 6 decisões encadeadas e 63 regras consistentes (Scorecard financeiro, garantias/cross-sell, risco setorial, rating AAA-D, decisão final e taxa mensal).",
+  "modelNamespace": "https://plataforma-decisao.local/dmn/credito-corporativo-dmn",
+  "modelName": "CreditoCorporativoDRD"
+}

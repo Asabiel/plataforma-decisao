@@ -1,0 +1,298 @@
+{
+  "engineKey": "credito-corporativo-dmn",
+  "cenarios": [
+    {
+      "id": "CORP-01",
+      "titulo": "Empresa AAA — Aprovação automática até 36m (taxa 1,15% a.m.)",
+      "input": {
+        "faturamentoAnual": 150000000,
+        "margemEbitdaPct": 24,
+        "indiceEndividamento": 1.1,
+        "tempoAtividadeAnos": 15,
+        "relacionamentoMeses": 48,
+        "garantiaTipo": "IMOVEL",
+        "coberturaGarantiaPct": 140,
+        "produtosAtivos": ["DOMICILIO_BANCARIO", "FOLHA_PAGAMENTO", "INVESTIMENTOS"],
+        "setorEconomico": "TECNOLOGIA",
+        "historicoInadimplencia12m": 0,
+        "restricoesCadastrais": false,
+        "valorSolicitado": 5000000,
+        "prazoMeses": 36
+      },
+      "decisionNames": [],
+      "expectedHttpStatus": 200,
+      "expectedHasErrors": false,
+      "expectedOutputs": {
+        "PontuacaoFinanceira": 680,
+        "ScoreRelacionamentoGarantias": 350,
+        "FatorRiscoSetorial": "BAIXO",
+        "RatingCreditoCorporativo": "AAA",
+        "DecisaoOperacaoCredito": "APROVADO_AUTOMATICO",
+        "TaxaJurosMensalPct": 1.15
+      }
+    },
+    {
+      "id": "CORP-02",
+      "titulo": "Empresa AA — Aprovação automática prazo longo 48m (taxa 1,54% a.m.)",
+      "input": {
+        "faturamentoAnual": 40000000,
+        "margemEbitdaPct": 16,
+        "indiceEndividamento": 2.0,
+        "tempoAtividadeAnos": 8,
+        "relacionamentoMeses": 40,
+        "garantiaTipo": "IMOVEL",
+        "coberturaGarantiaPct": 125,
+        "produtosAtivos": ["DOMICILIO_BANCARIO", "FOLHA_PAGAMENTO"],
+        "setorEconomico": "SERVICOS",
+        "historicoInadimplencia12m": 0,
+        "restricoesCadastrais": false,
+        "valorSolicitado": 3500000,
+        "prazoMeses": 48
+      },
+      "decisionNames": [],
+      "expectedHttpStatus": 200,
+      "expectedHasErrors": false,
+      "expectedOutputs": {
+        "PontuacaoFinanceira": 460,
+        "ScoreRelacionamentoGarantias": 305,
+        "FatorRiscoSetorial": "MEDIO",
+        "RatingCreditoCorporativo": "AA",
+        "DecisaoOperacaoCredito": "APROVADO_AUTOMATICO",
+        "TaxaJurosMensalPct": 1.54
+      }
+    },
+    {
+      "id": "CORP-03",
+      "titulo": "Empresa AAA — Acima do teto automático vai para Comitê (taxa 1,29% a.m.)",
+      "input": {
+        "faturamentoAnual": 150000000,
+        "margemEbitdaPct": 24,
+        "indiceEndividamento": 1.1,
+        "tempoAtividadeAnos": 15,
+        "relacionamentoMeses": 48,
+        "garantiaTipo": "IMOVEL",
+        "coberturaGarantiaPct": 140,
+        "produtosAtivos": ["DOMICILIO_BANCARIO", "FOLHA_PAGAMENTO", "INVESTIMENTOS"],
+        "setorEconomico": "TECNOLOGIA",
+        "historicoInadimplencia12m": 0,
+        "restricoesCadastrais": false,
+        "valorSolicitado": 15000000,
+        "prazoMeses": 60
+      },
+      "decisionNames": [],
+      "expectedHttpStatus": 200,
+      "expectedHasErrors": false,
+      "expectedOutputs": {
+        "PontuacaoFinanceira": 680,
+        "ScoreRelacionamentoGarantias": 350,
+        "FatorRiscoSetorial": "BAIXO",
+        "RatingCreditoCorporativo": "AAA",
+        "DecisaoOperacaoCredito": "COMITE_CREDITO",
+        "TaxaJurosMensalPct": 1.29
+      }
+    },
+    {
+      "id": "CORP-04",
+      "titulo": "Empresa BBB — Aprovação condicional no varejo (taxa 1,99% a.m.)",
+      "input": {
+        "faturamentoAnual": 12000000,
+        "margemEbitdaPct": 14,
+        "indiceEndividamento": 2.4,
+        "tempoAtividadeAnos": 6,
+        "relacionamentoMeses": 20,
+        "garantiaTipo": "RECEBIVEIS",
+        "coberturaGarantiaPct": 80,
+        "produtosAtivos": ["DOMICILIO_BANCARIO"],
+        "setorEconomico": "VAREJO",
+        "historicoInadimplencia12m": 0,
+        "restricoesCadastrais": false,
+        "valorSolicitado": 600000,
+        "prazoMeses": 24
+      },
+      "decisionNames": [],
+      "expectedHttpStatus": 200,
+      "expectedHasErrors": false,
+      "expectedOutputs": {
+        "PontuacaoFinanceira": 400,
+        "ScoreRelacionamentoGarantias": 160,
+        "FatorRiscoSetorial": "ALTO",
+        "RatingCreditoCorporativo": "BBB",
+        "DecisaoOperacaoCredito": "APROVADO_CONDICIONAL",
+        "TaxaJurosMensalPct": 1.99
+      }
+    },
+    {
+      "id": "CORP-05",
+      "titulo": "Empresa BB — Prazo estendido (36m) encaminhada ao Comitê (taxa 2,45% a.m.)",
+      "input": {
+        "faturamentoAnual": 8000000,
+        "margemEbitdaPct": 8,
+        "indiceEndividamento": 2.8,
+        "tempoAtividadeAnos": 3,
+        "relacionamentoMeses": 12,
+        "garantiaTipo": "RECEBIVEIS",
+        "coberturaGarantiaPct": 70,
+        "produtosAtivos": [],
+        "setorEconomico": "INDUSTRIA",
+        "historicoInadimplencia12m": 1,
+        "restricoesCadastrais": false,
+        "valorSolicitado": 250000,
+        "prazoMeses": 36
+      },
+      "decisionNames": [],
+      "expectedHttpStatus": 200,
+      "expectedHasErrors": false,
+      "expectedOutputs": {
+        "PontuacaoFinanceira": 300,
+        "ScoreRelacionamentoGarantias": 90,
+        "FatorRiscoSetorial": "MEDIO",
+        "RatingCreditoCorporativo": "BB",
+        "DecisaoOperacaoCredito": "COMITE_CREDITO",
+        "TaxaJurosMensalPct": 2.45
+      }
+    },
+    {
+      "id": "CORP-06",
+      "titulo": "Empresa B — Valor acima do teto do rating (negado)",
+      "input": {
+        "faturamentoAnual": 3000000,
+        "margemEbitdaPct": 9,
+        "indiceEndividamento": 2.5,
+        "tempoAtividadeAnos": 3,
+        "relacionamentoMeses": 10,
+        "garantiaTipo": "AVAL",
+        "coberturaGarantiaPct": 60,
+        "produtosAtivos": [],
+        "setorEconomico": "SERVICOS",
+        "historicoInadimplencia12m": 1,
+        "restricoesCadastrais": false,
+        "valorSolicitado": 500000,
+        "prazoMeses": 24
+      },
+      "decisionNames": [],
+      "expectedHttpStatus": 200,
+      "expectedHasErrors": false,
+      "expectedOutputs": {
+        "PontuacaoFinanceira": 240,
+        "ScoreRelacionamentoGarantias": 55,
+        "FatorRiscoSetorial": "MEDIO",
+        "RatingCreditoCorporativo": "B",
+        "DecisaoOperacaoCredito": "NEGADO_LIMITE_RATING",
+        "TaxaJurosMensalPct": 0
+      }
+    },
+    {
+      "id": "CORP-07",
+      "titulo": "Empresa com restrição cadastral ativa (negado imediatamente, taxa 0)",
+      "input": {
+        "faturamentoAnual": 150000000,
+        "margemEbitdaPct": 24,
+        "indiceEndividamento": 1.1,
+        "tempoAtividadeAnos": 15,
+        "relacionamentoMeses": 48,
+        "garantiaTipo": "IMOVEL",
+        "coberturaGarantiaPct": 140,
+        "produtosAtivos": ["DOMICILIO_BANCARIO", "FOLHA_PAGAMENTO", "INVESTIMENTOS"],
+        "setorEconomico": "TECNOLOGIA",
+        "historicoInadimplencia12m": 0,
+        "restricoesCadastrais": true,
+        "valorSolicitado": 5000000,
+        "prazoMeses": 36
+      },
+      "decisionNames": [],
+      "expectedHttpStatus": 200,
+      "expectedHasErrors": false,
+      "expectedOutputs": {
+        "FatorRiscoSetorial": "CRITICO",
+        "RatingCreditoCorporativo": "D",
+        "DecisaoOperacaoCredito": "NEGADO_RESTRICAO_CADASTRAL",
+        "TaxaJurosMensalPct": 0
+      }
+    },
+    {
+      "id": "CORP-08",
+      "titulo": "Empresa com 3 inadimplências em 12m (negado risco alto, taxa 0)",
+      "input": {
+        "faturamentoAnual": 40000000,
+        "margemEbitdaPct": 16,
+        "indiceEndividamento": 2.0,
+        "tempoAtividadeAnos": 8,
+        "relacionamentoMeses": 40,
+        "garantiaTipo": "IMOVEL",
+        "coberturaGarantiaPct": 125,
+        "produtosAtivos": ["DOMICILIO_BANCARIO", "FOLHA_PAGAMENTO"],
+        "setorEconomico": "SERVICOS",
+        "historicoInadimplencia12m": 3,
+        "restricoesCadastrais": false,
+        "valorSolicitado": 1000000,
+        "prazoMeses": 24
+      },
+      "decisionNames": [],
+      "expectedHttpStatus": 200,
+      "expectedHasErrors": false,
+      "expectedOutputs": {
+        "FatorRiscoSetorial": "CRITICO",
+        "RatingCreditoCorporativo": "D",
+        "DecisaoOperacaoCredito": "NEGADO_RISCO_ALTO",
+        "TaxaJurosMensalPct": 0
+      }
+    },
+    {
+      "id": "CORP-09",
+      "titulo": "Execução parcial filtrando PontuacaoFinanceira e RatingCreditoCorporativo",
+      "input": {
+        "faturamentoAnual": 150000000,
+        "margemEbitdaPct": 24,
+        "indiceEndividamento": 1.1,
+        "tempoAtividadeAnos": 15,
+        "relacionamentoMeses": 48,
+        "garantiaTipo": "IMOVEL",
+        "coberturaGarantiaPct": 140,
+        "produtosAtivos": ["DOMICILIO_BANCARIO", "FOLHA_PAGAMENTO", "INVESTIMENTOS"],
+        "setorEconomico": "TECNOLOGIA",
+        "historicoInadimplencia12m": 0,
+        "restricoesCadastrais": false,
+        "valorSolicitado": 5000000,
+        "prazoMeses": 36
+      },
+      "decisionNames": ["PontuacaoFinanceira", "RatingCreditoCorporativo"],
+      "expectedHttpStatus": 200,
+      "expectedHasErrors": false,
+      "expectedOutputs": {
+        "PontuacaoFinanceira": 680,
+        "RatingCreditoCorporativo": "AAA"
+      }
+    },
+    {
+      "id": "CORP-10",
+      "titulo": "Diagnóstico FEEL ao solicitar decisão inexistente",
+      "input": {
+        "faturamentoAnual": 40000000,
+        "margemEbitdaPct": 16,
+        "indiceEndividamento": 2.0,
+        "tempoAtividadeAnos": 8,
+        "relacionamentoMeses": 40,
+        "garantiaTipo": "IMOVEL",
+        "coberturaGarantiaPct": 125,
+        "produtosAtivos": ["DOMICILIO_BANCARIO"],
+        "setorEconomico": "SERVICOS",
+        "historicoInadimplencia12m": 0,
+        "restricoesCadastrais": false,
+        "valorSolicitado": 1000000,
+        "prazoMeses": 24
+      },
+      "decisionNames": ["DecisaoInexistente"],
+      "expectedHttpStatus": 200,
+      "expectedHasErrors": true,
+      "expectedOutputs": {}
+    },
+    {
+      "id": "CORP-11",
+      "titulo": "Erro negativo 400 VALIDATION_ERROR quando input é nulo",
+      "input": null,
+      "decisionNames": [],
+      "expectedHttpStatus": 400,
+      "expectedErrorCode": "VALIDATION_ERROR"
+    }
+  ]
+}

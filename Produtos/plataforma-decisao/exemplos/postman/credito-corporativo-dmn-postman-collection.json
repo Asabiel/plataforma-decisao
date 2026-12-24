@@ -1,0 +1,269 @@
+{
+  "info": {
+    "name": "Plataforma de Decisão — Crédito Corporativo DMN (63 Regras)",
+    "description": "Collection Postman v2.1 para testar o motor DMN 1.5 credito-corporativo-dmn (DRD com 6 decisões encadeadas e 63 regras consistentes) diretamente no kie-engine-runtime (:8094) e no Control Plane (:8080).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "controlPlaneUrl", "value": "http://localhost:8080", "type": "string" },
+    { "key": "kieRuntimeUrl", "value": "http://localhost:8094", "type": "string" },
+    { "key": "engineKey", "value": "credito-corporativo-dmn", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "1. KIE Engine Runtime (:8094)",
+      "item": [
+        {
+          "name": "Healthcheck Runtime",
+          "request": { "method": "GET", "url": "{{kieRuntimeUrl}}/actuator/health" }
+        },
+        {
+          "name": "Runtime Info (versão ativa e compilação)",
+          "request": { "method": "GET", "url": "{{kieRuntimeUrl}}/api/v1/runtime/info" }
+        },
+        {
+          "name": "Métricas Prometheus",
+          "request": { "method": "GET", "url": "{{kieRuntimeUrl}}/actuator/prometheus" }
+        },
+        {
+          "name": "CORP-01 — AAA Aprovado Automático (1.15%)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+            "const b = pm.response.json();",
+            "pm.test('Sem erros FEEL', () => pm.expect(b.hasErrors).to.eql(false));",
+            "pm.test('AAA / APROVADO_AUTOMATICO / 1.15', () => {",
+            "  pm.expect(b.outputs.PontuacaoFinanceira).to.eql(680);",
+            "  pm.expect(b.outputs.ScoreRelacionamentoGarantias).to.eql(350);",
+            "  pm.expect(b.outputs.FatorRiscoSetorial).to.eql('BAIXO');",
+            "  pm.expect(b.outputs.RatingCreditoCorporativo).to.eql('AAA');",
+            "  pm.expect(b.outputs.DecisaoOperacaoCredito).to.eql('APROVADO_AUTOMATICO');",
+            "  pm.expect(b.outputs.TaxaJurosMensalPct).to.eql(1.15);",
+            "});"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"input\": {\n    \"faturamentoAnual\": 150000000,\n    \"margemEbitdaPct\": 24,\n    \"indiceEndividamento\": 1.1,\n    \"tempoAtividadeAnos\": 15,\n    \"relacionamentoMeses\": 48,\n    \"garantiaTipo\": \"IMOVEL\",\n    \"coberturaGarantiaPct\": 140,\n    \"produtosAtivos\": [\"DOMICILIO_BANCARIO\", \"FOLHA_PAGAMENTO\", \"INVESTIMENTOS\"],\n    \"setorEconomico\": \"TECNOLOGIA\",\n    \"historicoInadimplencia12m\": 0,\n    \"restricoesCadastrais\": false,\n    \"valorSolicitado\": 5000000,\n    \"prazoMeses\": 36\n  },\n  \"decisionNames\": []\n}" },
+            "url": "{{kieRuntimeUrl}}/api/v1/evaluate"
+          }
+        },
+        {
+          "name": "CORP-02 — AA Aprovado Automático 48m (1.54%)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+            "const b = pm.response.json();",
+            "pm.test('AA / APROVADO_AUTOMATICO / 1.54', () => {",
+            "  pm.expect(b.outputs.RatingCreditoCorporativo).to.eql('AA');",
+            "  pm.expect(b.outputs.DecisaoOperacaoCredito).to.eql('APROVADO_AUTOMATICO');",
+            "  pm.expect(b.outputs.TaxaJurosMensalPct).to.eql(1.54);",
+            "});"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"input\": {\n    \"faturamentoAnual\": 40000000,\n    \"margemEbitdaPct\": 16,\n    \"indiceEndividamento\": 2.0,\n    \"tempoAtividadeAnos\": 8,\n    \"relacionamentoMeses\": 40,\n    \"garantiaTipo\": \"IMOVEL\",\n    \"coberturaGarantiaPct\": 125,\n    \"produtosAtivos\": [\"DOMICILIO_BANCARIO\", \"FOLHA_PAGAMENTO\"],\n    \"setorEconomico\": \"SERVICOS\",\n    \"historicoInadimplencia12m\": 0,\n    \"restricoesCadastrais\": false,\n    \"valorSolicitado\": 3500000,\n    \"prazoMeses\": 48\n  },\n  \"decisionNames\": []\n}" },
+            "url": "{{kieRuntimeUrl}}/api/v1/evaluate"
+          }
+        },
+        {
+          "name": "CORP-03 — AAA Acima do Teto -> Comitê (1.29%)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+            "const b = pm.response.json();",
+            "pm.test('AAA / COMITE_CREDITO / 1.29', () => {",
+            "  pm.expect(b.outputs.RatingCreditoCorporativo).to.eql('AAA');",
+            "  pm.expect(b.outputs.DecisaoOperacaoCredito).to.eql('COMITE_CREDITO');",
+            "  pm.expect(b.outputs.TaxaJurosMensalPct).to.eql(1.29);",
+            "});"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"input\": {\n    \"faturamentoAnual\": 150000000,\n    \"margemEbitdaPct\": 24,\n    \"indiceEndividamento\": 1.1,\n    \"tempoAtividadeAnos\": 15,\n    \"relacionamentoMeses\": 48,\n    \"garantiaTipo\": \"IMOVEL\",\n    \"coberturaGarantiaPct\": 140,\n    \"produtosAtivos\": [\"DOMICILIO_BANCARIO\", \"FOLHA_PAGAMENTO\", \"INVESTIMENTOS\"],\n    \"setorEconomico\": \"TECNOLOGIA\",\n    \"historicoInadimplencia12m\": 0,\n    \"restricoesCadastrais\": false,\n    \"valorSolicitado\": 15000000,\n    \"prazoMeses\": 60\n  },\n  \"decisionNames\": []\n}" },
+            "url": "{{kieRuntimeUrl}}/api/v1/evaluate"
+          }
+        },
+        {
+          "name": "CORP-04 — BBB Aprovado Condicional (1.99%)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+            "const b = pm.response.json();",
+            "pm.test('BBB / APROVADO_CONDICIONAL / 1.99', () => {",
+            "  pm.expect(b.outputs.RatingCreditoCorporativo).to.eql('BBB');",
+            "  pm.expect(b.outputs.DecisaoOperacaoCredito).to.eql('APROVADO_CONDICIONAL');",
+            "  pm.expect(b.outputs.TaxaJurosMensalPct).to.eql(1.99);",
+            "});"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"input\": {\n    \"faturamentoAnual\": 12000000,\n    \"margemEbitdaPct\": 14,\n    \"indiceEndividamento\": 2.4,\n    \"tempoAtividadeAnos\": 6,\n    \"relacionamentoMeses\": 20,\n    \"garantiaTipo\": \"RECEBIVEIS\",\n    \"coberturaGarantiaPct\": 80,\n    \"produtosAtivos\": [\"DOMICILIO_BANCARIO\"],\n    \"setorEconomico\": \"VAREJO\",\n    \"historicoInadimplencia12m\": 0,\n    \"restricoesCadastrais\": false,\n    \"valorSolicitado\": 600000,\n    \"prazoMeses\": 24\n  },\n  \"decisionNames\": []\n}" },
+            "url": "{{kieRuntimeUrl}}/api/v1/evaluate"
+          }
+        },
+        {
+          "name": "CORP-05 — BB Prazo Estendido -> Comitê (2.45%)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+            "const b = pm.response.json();",
+            "pm.test('BB / COMITE_CREDITO / 2.45', () => {",
+            "  pm.expect(b.outputs.RatingCreditoCorporativo).to.eql('BB');",
+            "  pm.expect(b.outputs.DecisaoOperacaoCredito).to.eql('COMITE_CREDITO');",
+            "  pm.expect(b.outputs.TaxaJurosMensalPct).to.eql(2.45);",
+            "});"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"input\": {\n    \"faturamentoAnual\": 8000000,\n    \"margemEbitdaPct\": 8,\n    \"indiceEndividamento\": 2.8,\n    \"tempoAtividadeAnos\": 3,\n    \"relacionamentoMeses\": 12,\n    \"garantiaTipo\": \"RECEBIVEIS\",\n    \"coberturaGarantiaPct\": 70,\n    \"produtosAtivos\": [],\n    \"setorEconomico\": \"INDUSTRIA\",\n    \"historicoInadimplencia12m\": 1,\n    \"restricoesCadastrais\": false,\n    \"valorSolicitado\": 250000,\n    \"prazoMeses\": 36\n  },\n  \"decisionNames\": []\n}" },
+            "url": "{{kieRuntimeUrl}}/api/v1/evaluate"
+          }
+        },
+        {
+          "name": "CORP-06 — B Acima do Limite -> Negado (0%)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+            "const b = pm.response.json();",
+            "pm.test('B / NEGADO_LIMITE_RATING / 0', () => {",
+            "  pm.expect(b.outputs.RatingCreditoCorporativo).to.eql('B');",
+            "  pm.expect(b.outputs.DecisaoOperacaoCredito).to.eql('NEGADO_LIMITE_RATING');",
+            "  pm.expect(b.outputs.TaxaJurosMensalPct).to.eql(0);",
+            "});"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"input\": {\n    \"faturamentoAnual\": 3000000,\n    \"margemEbitdaPct\": 9,\n    \"indiceEndividamento\": 2.5,\n    \"tempoAtividadeAnos\": 3,\n    \"relacionamentoMeses\": 10,\n    \"garantiaTipo\": \"AVAL\",\n    \"coberturaGarantiaPct\": 60,\n    \"produtosAtivos\": [],\n    \"setorEconomico\": \"SERVICOS\",\n    \"historicoInadimplencia12m\": 1,\n    \"restricoesCadastrais\": false,\n    \"valorSolicitado\": 500000,\n    \"prazoMeses\": 24\n  },\n  \"decisionNames\": []\n}" },
+            "url": "{{kieRuntimeUrl}}/api/v1/evaluate"
+          }
+        },
+        {
+          "name": "CORP-07 — Restrição Cadastral -> Negado (0%)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+            "const b = pm.response.json();",
+            "pm.test('D / NEGADO_RESTRICAO_CADASTRAL / 0', () => {",
+            "  pm.expect(b.outputs.RatingCreditoCorporativo).to.eql('D');",
+            "  pm.expect(b.outputs.DecisaoOperacaoCredito).to.eql('NEGADO_RESTRICAO_CADASTRAL');",
+            "  pm.expect(b.outputs.TaxaJurosMensalPct).to.eql(0);",
+            "});"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"input\": {\n    \"faturamentoAnual\": 150000000,\n    \"margemEbitdaPct\": 24,\n    \"indiceEndividamento\": 1.1,\n    \"tempoAtividadeAnos\": 15,\n    \"relacionamentoMeses\": 48,\n    \"garantiaTipo\": \"IMOVEL\",\n    \"coberturaGarantiaPct\": 140,\n    \"produtosAtivos\": [\"DOMICILIO_BANCARIO\", \"FOLHA_PAGAMENTO\", \"INVESTIMENTOS\"],\n    \"setorEconomico\": \"TECNOLOGIA\",\n    \"historicoInadimplencia12m\": 0,\n    \"restricoesCadastrais\": true,\n    \"valorSolicitado\": 5000000,\n    \"prazoMeses\": 36\n  },\n  \"decisionNames\": []\n}" },
+            "url": "{{kieRuntimeUrl}}/api/v1/evaluate"
+          }
+        },
+        {
+          "name": "CORP-08 — 3 Inadimplências -> Negado Risco Alto (0%)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+            "const b = pm.response.json();",
+            "pm.test('D / NEGADO_RISCO_ALTO / 0', () => {",
+            "  pm.expect(b.outputs.RatingCreditoCorporativo).to.eql('D');",
+            "  pm.expect(b.outputs.DecisaoOperacaoCredito).to.eql('NEGADO_RISCO_ALTO');",
+            "  pm.expect(b.outputs.TaxaJurosMensalPct).to.eql(0);",
+            "});"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"input\": {\n    \"faturamentoAnual\": 40000000,\n    \"margemEbitdaPct\": 16,\n    \"indiceEndividamento\": 2.0,\n    \"tempoAtividadeAnos\": 8,\n    \"relacionamentoMeses\": 40,\n    \"garantiaTipo\": \"IMOVEL\",\n    \"coberturaGarantiaPct\": 125,\n    \"produtosAtivos\": [\"DOMICILIO_BANCARIO\", \"FOLHA_PAGAMENTO\"],\n    \"setorEconomico\": \"SERVICOS\",\n    \"historicoInadimplencia12m\": 3,\n    \"restricoesCadastrais\": false,\n    \"valorSolicitado\": 1000000,\n    \"prazoMeses\": 24\n  },\n  \"decisionNames\": []\n}" },
+            "url": "{{kieRuntimeUrl}}/api/v1/evaluate"
+          }
+        },
+        {
+          "name": "CORP-09 — Execução Parcial (decisionNames)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+            "const b = pm.response.json();",
+            "pm.test('PontuacaoFinanceira 680 e Rating AAA', () => {",
+            "  pm.expect(b.outputs.PontuacaoFinanceira).to.eql(680);",
+            "  pm.expect(b.outputs.RatingCreditoCorporativo).to.eql('AAA');",
+            "});"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"input\": {\n    \"faturamentoAnual\": 150000000,\n    \"margemEbitdaPct\": 24,\n    \"indiceEndividamento\": 1.1,\n    \"tempoAtividadeAnos\": 15,\n    \"relacionamentoMeses\": 48,\n    \"garantiaTipo\": \"IMOVEL\",\n    \"coberturaGarantiaPct\": 140,\n    \"produtosAtivos\": [\"DOMICILIO_BANCARIO\", \"FOLHA_PAGAMENTO\", \"INVESTIMENTOS\"],\n    \"setorEconomico\": \"TECNOLOGIA\",\n    \"historicoInadimplencia12m\": 0,\n    \"restricoesCadastrais\": false,\n    \"valorSolicitado\": 5000000,\n    \"prazoMeses\": 36\n  },\n  \"decisionNames\": [\"PontuacaoFinanceira\", \"RatingCreditoCorporativo\"]\n}" },
+            "url": "{{kieRuntimeUrl}}/api/v1/evaluate"
+          }
+        },
+        {
+          "name": "CORP-10 — Diagnóstico FEEL (DecisaoInexistente)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('HTTP 200 com hasErrors=true', () => {",
+            "  pm.response.to.have.status(200);",
+            "  pm.expect(pm.response.json().hasErrors).to.eql(true);",
+            "});"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"input\": {\n    \"faturamentoAnual\": 40000000,\n    \"margemEbitdaPct\": 16,\n    \"indiceEndividamento\": 2.0,\n    \"tempoAtividadeAnos\": 8,\n    \"relacionamentoMeses\": 40,\n    \"garantiaTipo\": \"IMOVEL\",\n    \"coberturaGarantiaPct\": 125,\n    \"produtosAtivos\": [\"DOMICILIO_BANCARIO\"],\n    \"setorEconomico\": \"SERVICOS\",\n    \"historicoInadimplencia12m\": 0,\n    \"restricoesCadastrais\": false,\n    \"valorSolicitado\": 1000000,\n    \"prazoMeses\": 24\n  },\n  \"decisionNames\": [\"DecisaoInexistente\"]\n}" },
+            "url": "{{kieRuntimeUrl}}/api/v1/evaluate"
+          }
+        },
+        {
+          "name": "CORP-11 — Erro 400 VALIDATION_ERROR (input null)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('HTTP 400 VALIDATION_ERROR', () => {",
+            "  pm.response.to.have.status(400);",
+            "  pm.expect(pm.response.json().code).to.eql('VALIDATION_ERROR');",
+            "});"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"input\": null,\n  \"decisionNames\": []\n}" },
+            "url": "{{kieRuntimeUrl}}/api/v1/evaluate"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Control Plane (:8080)",
+      "item": [
+        {
+          "name": "Detalhes do Motor DMN",
+          "request": { "method": "GET", "url": "{{controlPlaneUrl}}/api/v1/kie-engines/{{engineKey}}" }
+        },
+        {
+          "name": "Consultar Rascunho (.dmn)",
+          "request": { "method": "GET", "url": "{{controlPlaneUrl}}/api/v1/kie-engines/{{engineKey}}/draft" }
+        },
+        {
+          "name": "Sandbox DRAFT — CORP-01",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"target\": \"DRAFT\",\n  \"input\": {\n    \"faturamentoAnual\": 150000000,\n    \"margemEbitdaPct\": 24,\n    \"indiceEndividamento\": 1.1,\n    \"tempoAtividadeAnos\": 15,\n    \"relacionamentoMeses\": 48,\n    \"garantiaTipo\": \"IMOVEL\",\n    \"coberturaGarantiaPct\": 140,\n    \"produtosAtivos\": [\"DOMICILIO_BANCARIO\", \"FOLHA_PAGAMENTO\", \"INVESTIMENTOS\"],\n    \"setorEconomico\": \"TECNOLOGIA\",\n    \"historicoInadimplencia12m\": 0,\n    \"restricoesCadastrais\": false,\n    \"valorSolicitado\": 5000000,\n    \"prazoMeses\": 36\n  },\n  \"decisionNames\": []\n}" },
+            "url": "{{controlPlaneUrl}}/api/v1/kie-engines/{{engineKey}}/simulate"
+          }
+        },
+        {
+          "name": "Sandbox PUBLISHED v1 — CORP-01",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"target\": \"PUBLISHED\",\n  \"version\": 1,\n  \"input\": {\n    \"faturamentoAnual\": 150000000,\n    \"margemEbitdaPct\": 24,\n    \"indiceEndividamento\": 1.1,\n    \"tempoAtividadeAnos\": 15,\n    \"relacionamentoMeses\": 48,\n    \"garantiaTipo\": \"IMOVEL\",\n    \"coberturaGarantiaPct\": 140,\n    \"produtosAtivos\": [\"DOMICILIO_BANCARIO\", \"FOLHA_PAGAMENTO\", \"INVESTIMENTOS\"],\n    \"setorEconomico\": \"TECNOLOGIA\",\n    \"historicoInadimplencia12m\": 0,\n    \"restricoesCadastrais\": false,\n    \"valorSolicitado\": 5000000,\n    \"prazoMeses\": 36\n  },\n  \"decisionNames\": []\n}" },
+            "url": "{{controlPlaneUrl}}/api/v1/kie-engines/{{engineKey}}/simulate"
+          }
+        },
+        {
+          "name": "Histórico de Versões Publicadas",
+          "request": { "method": "GET", "url": "{{controlPlaneUrl}}/api/v1/kie-engines/{{engineKey}}/versions" }
+        },
+        {
+          "name": "Instâncias DMN do Motor",
+          "request": { "method": "GET", "url": "{{controlPlaneUrl}}/api/v1/kie-engines/{{engineKey}}/instances" }
+        },
+        {
+          "name": "Topologia DMN (APACHE_KIE_DMN)",
+          "request": { "method": "GET", "url": "{{controlPlaneUrl}}/api/v1/topology?engineType=APACHE_KIE_DMN" }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,252 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/"
+                 xmlns:feel="https://www.omg.org/spec/DMN/20230324/FEEL/"
+                 xmlns:dmndi="https://www.omg.org/spec/DMN/20230324/DMNDI/"
+                 xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/"
+                 xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/"
+                 id="_def_credito_corporativo"
+                 name="CreditoCorporativoDRD"
+                 namespace="https://plataforma-decisao.local/dmn/credito-corporativo-dmn"
+                 expressionLanguage="https://www.omg.org/spec/DMN/20230324/FEEL/"
+                 typeLanguage="https://www.omg.org/spec/DMN/20230324/FEEL/">
+
+  <itemDefinition id="_t_lista_produtos_corp" name="tListaProdutos" isCollection="true">
+    <typeRef>string</typeRef>
+  </itemDefinition>
+
+  <!-- Entradas (13 InputData) -->
+  <inputData id="_in_faturamento" name="faturamentoAnual">
+    <variable id="_var_faturamento" name="faturamentoAnual" typeRef="number"/>
+  </inputData>
+  <inputData id="_in_margem" name="margemEbitdaPct">
+    <variable id="_var_margem" name="margemEbitdaPct" typeRef="number"/>
+  </inputData>
+  <inputData id="_in_endiv" name="indiceEndividamento">
+    <variable id="_var_endiv" name="indiceEndividamento" typeRef="number"/>
+  </inputData>
+  <inputData id="_in_tempo" name="tempoAtividadeAnos">
+    <variable id="_var_tempo" name="tempoAtividadeAnos" typeRef="number"/>
+  </inputData>
+  <inputData id="_in_rel" name="relacionamentoMeses">
+    <variable id="_var_rel" name="relacionamentoMeses" typeRef="number"/>
+  </inputData>
+  <inputData id="_in_gar_tipo" name="garantiaTipo">
+    <variable id="_var_gar_tipo" name="garantiaTipo" typeRef="string"/>
+  </inputData>
+  <inputData id="_in_gar_cob" name="coberturaGarantiaPct">
+    <variable id="_var_gar_cob" name="coberturaGarantiaPct" typeRef="number"/>
+  </inputData>
+  <inputData id="_in_produtos" name="produtosAtivos">
+    <variable id="_var_produtos" name="produtosAtivos" typeRef="tListaProdutos"/>
+  </inputData>
+  <inputData id="_in_setor" name="setorEconomico">
+    <variable id="_var_setor" name="setorEconomico" typeRef="string"/>
+  </inputData>
+  <inputData id="_in_inad" name="historicoInadimplencia12m">
+    <variable id="_var_inad" name="historicoInadimplencia12m" typeRef="number"/>
+  </inputData>
+  <inputData id="_in_restr" name="restricoesCadastrais">
+    <variable id="_var_restr" name="restricoesCadastrais" typeRef="boolean"/>
+  </inputData>
+  <inputData id="_in_valor" name="valorSolicitado">
+    <variable id="_var_valor" name="valorSolicitado" typeRef="number"/>
+  </inputData>
+  <inputData id="_in_prazo" name="prazoMeses">
+    <variable id="_var_prazo" name="prazoMeses" typeRef="number"/>
+  </inputData>
+
+  <!-- Decisão 1: PontuacaoFinanceira (COLLECT SUM — 14 regras) -->
+  <decision id="_dec_pf" name="PontuacaoFinanceira">
+    <variable id="_var_pf" name="PontuacaoFinanceira" typeRef="number"/>
+    <informationRequirement id="_ir_pf_fat"><requiredInput href="#_in_faturamento"/></informationRequirement>
+    <informationRequirement id="_ir_pf_mrg"><requiredInput href="#_in_margem"/></informationRequirement>
+    <informationRequirement id="_ir_pf_end"><requiredInput href="#_in_endiv"/></informationRequirement>
+    <informationRequirement id="_ir_pf_tmp"><requiredInput href="#_in_tempo"/></informationRequirement>
+    <decisionTable id="_dt_pf" hitPolicy="COLLECT" aggregation="SUM" outputLabel="PontuacaoFinanceira">
+      <input id="_pf_c1"><inputExpression id="_pf_ie1" typeRef="number"><text>faturamentoAnual</text></inputExpression></input>
+      <input id="_pf_c2"><inputExpression id="_pf_ie2" typeRef="number"><text>margemEbitdaPct</text></inputExpression></input>
+      <input id="_pf_c3"><inputExpression id="_pf_ie3" typeRef="number"><text>indiceEndividamento</text></inputExpression></input>
+      <input id="_pf_c4"><inputExpression id="_pf_ie4" typeRef="number"><text>tempoAtividadeAnos</text></inputExpression></input>
+      <output id="_pf_out" typeRef="number"/>
+      <rule id="_pf_fat_1"><inputEntry id="_pf_f1_1"><text>[1000000..4999999]</text></inputEntry><inputEntry id="_pf_f1_2"><text>-</text></inputEntry><inputEntry id="_pf_f1_3"><text>-</text></inputEntry><inputEntry id="_pf_f1_4"><text>-</text></inputEntry><outputEntry id="_pf_f1_o"><text>60</text></outputEntry></rule>
+      <rule id="_pf_fat_2"><inputEntry id="_pf_f2_1"><text>[5000000..19999999]</text></inputEntry><inputEntry id="_pf_f2_2"><text>-</text></inputEntry><inputEntry id="_pf_f2_3"><text>-</text></inputEntry><inputEntry id="_pf_f2_4"><text>-</text></inputEntry><outputEntry id="_pf_f2_o"><text>120</text></outputEntry></rule>
+      <rule id="_pf_fat_3"><inputEntry id="_pf_f3_1"><text>[20000000..99999999]</text></inputEntry><inputEntry id="_pf_f3_2"><text>-</text></inputEntry><inputEntry id="_pf_f3_3"><text>-</text></inputEntry><inputEntry id="_pf_f3_4"><text>-</text></inputEntry><outputEntry id="_pf_f3_o"><text>180</text></outputEntry></rule>
+      <rule id="_pf_fat_4"><inputEntry id="_pf_f4_1"><text>&gt;= 100000000</text></inputEntry><inputEntry id="_pf_f4_2"><text>-</text></inputEntry><inputEntry id="_pf_f4_3"><text>-</text></inputEntry><inputEntry id="_pf_f4_4"><text>-</text></inputEntry><outputEntry id="_pf_f4_o"><text>240</text></outputEntry></rule>
+      <rule id="_pf_mrg_1"><inputEntry id="_pf_m1_1"><text>-</text></inputEntry><inputEntry id="_pf_m1_2"><text>[5..11.99]</text></inputEntry><inputEntry id="_pf_m1_3"><text>-</text></inputEntry><inputEntry id="_pf_m1_4"><text>-</text></inputEntry><outputEntry id="_pf_m1_o"><text>50</text></outputEntry></rule>
+      <rule id="_pf_mrg_2"><inputEntry id="_pf_m2_1"><text>-</text></inputEntry><inputEntry id="_pf_m2_2"><text>[12..19.99]</text></inputEntry><inputEntry id="_pf_m2_3"><text>-</text></inputEntry><inputEntry id="_pf_m2_4"><text>-</text></inputEntry><outputEntry id="_pf_m2_o"><text>110</text></outputEntry></rule>
+      <rule id="_pf_mrg_3"><inputEntry id="_pf_m3_1"><text>-</text></inputEntry><inputEntry id="_pf_m3_2"><text>&gt;= 20</text></inputEntry><inputEntry id="_pf_m3_3"><text>-</text></inputEntry><inputEntry id="_pf_m3_4"><text>-</text></inputEntry><outputEntry id="_pf_m3_o"><text>170</text></outputEntry></rule>
+      <rule id="_pf_end_1"><inputEntry id="_pf_e1_1"><text>-</text></inputEntry><inputEntry id="_pf_e1_2"><text>-</text></inputEntry><inputEntry id="_pf_e1_3"><text>&lt;= 1.5</text></inputEntry><inputEntry id="_pf_e1_4"><text>-</text></inputEntry><outputEntry id="_pf_e1_o"><text>150</text></outputEntry></rule>
+      <rule id="_pf_end_2"><inputEntry id="_pf_e2_1"><text>-</text></inputEntry><inputEntry id="_pf_e2_2"><text>-</text></inputEntry><inputEntry id="_pf_e2_3"><text>(1.5..3.0]</text></inputEntry><inputEntry id="_pf_e2_4"><text>-</text></inputEntry><outputEntry id="_pf_e2_o"><text>90</text></outputEntry></rule>
+      <rule id="_pf_end_3"><inputEntry id="_pf_e3_1"><text>-</text></inputEntry><inputEntry id="_pf_e3_2"><text>-</text></inputEntry><inputEntry id="_pf_e3_3"><text>(3.0..4.5]</text></inputEntry><inputEntry id="_pf_e3_4"><text>-</text></inputEntry><outputEntry id="_pf_e3_o"><text>30</text></outputEntry></rule>
+      <rule id="_pf_tmp_1"><inputEntry id="_pf_t1_1"><text>-</text></inputEntry><inputEntry id="_pf_t1_2"><text>-</text></inputEntry><inputEntry id="_pf_t1_3"><text>-</text></inputEntry><inputEntry id="_pf_t1_4"><text>[2..4]</text></inputEntry><outputEntry id="_pf_t1_o"><text>40</text></outputEntry></rule>
+      <rule id="_pf_tmp_2"><inputEntry id="_pf_t2_1"><text>-</text></inputEntry><inputEntry id="_pf_t2_2"><text>-</text></inputEntry><inputEntry id="_pf_t2_3"><text>-</text></inputEntry><inputEntry id="_pf_t2_4"><text>[5..9]</text></inputEntry><outputEntry id="_pf_t2_o"><text>80</text></outputEntry></rule>
+      <rule id="_pf_tmp_3"><inputEntry id="_pf_t3_1"><text>-</text></inputEntry><inputEntry id="_pf_t3_2"><text>-</text></inputEntry><inputEntry id="_pf_t3_3"><text>-</text></inputEntry><inputEntry id="_pf_t3_4"><text>&gt;= 10</text></inputEntry><outputEntry id="_pf_t3_o"><text>120</text></outputEntry></rule>
+      <rule id="_pf_base"><inputEntry id="_pf_b_1"><text>-</text></inputEntry><inputEntry id="_pf_b_2"><text>-</text></inputEntry><inputEntry id="_pf_b_3"><text>-</text></inputEntry><inputEntry id="_pf_b_4"><text>-</text></inputEntry><outputEntry id="_pf_b_o"><text>0</text></outputEntry></rule>
+    </decisionTable>
+  </decision>
+
+  <!-- Decisão 2: ScoreRelacionamentoGarantias (COLLECT SUM — 13 regras) -->
+  <decision id="_dec_sg" name="ScoreRelacionamentoGarantias">
+    <variable id="_var_sg" name="ScoreRelacionamentoGarantias" typeRef="number"/>
+    <informationRequirement id="_ir_sg_rel"><requiredInput href="#_in_rel"/></informationRequirement>
+    <informationRequirement id="_ir_sg_gt"><requiredInput href="#_in_gar_tipo"/></informationRequirement>
+    <informationRequirement id="_ir_sg_gc"><requiredInput href="#_in_gar_cob"/></informationRequirement>
+    <informationRequirement id="_ir_sg_prd"><requiredInput href="#_in_produtos"/></informationRequirement>
+    <decisionTable id="_dt_sg" hitPolicy="COLLECT" aggregation="SUM" outputLabel="ScoreRelacionamentoGarantias">
+      <input id="_sg_c1"><inputExpression id="_sg_ie1" typeRef="number"><text>relacionamentoMeses</text></inputExpression></input>
+      <input id="_sg_c2"><inputExpression id="_sg_ie2" typeRef="string"><text>garantiaTipo</text></inputExpression></input>
+      <input id="_sg_c3"><inputExpression id="_sg_ie3" typeRef="number"><text>coberturaGarantiaPct</text></inputExpression></input>
+      <input id="_sg_c4"><inputExpression id="_sg_ie4" typeRef="boolean"><text>list contains(produtosAtivos, "DOMICILIO_BANCARIO")</text></inputExpression></input>
+      <input id="_sg_c5"><inputExpression id="_sg_ie5" typeRef="boolean"><text>list contains(produtosAtivos, "FOLHA_PAGAMENTO")</text></inputExpression></input>
+      <input id="_sg_c6"><inputExpression id="_sg_ie6" typeRef="boolean"><text>list contains(produtosAtivos, "INVESTIMENTOS")</text></inputExpression></input>
+      <output id="_sg_out" typeRef="number"/>
+      <rule id="_sg_rel_1"><inputEntry id="_sr1_1"><text>[6..17]</text></inputEntry><inputEntry id="_sr1_2"><text>-</text></inputEntry><inputEntry id="_sr1_3"><text>-</text></inputEntry><inputEntry id="_sr1_4"><text>-</text></inputEntry><inputEntry id="_sr1_5"><text>-</text></inputEntry><inputEntry id="_sr1_6"><text>-</text></inputEntry><outputEntry id="_sr1_o"><text>30</text></outputEntry></rule>
+      <rule id="_sg_rel_2"><inputEntry id="_sr2_1"><text>[18..35]</text></inputEntry><inputEntry id="_sr2_2"><text>-</text></inputEntry><inputEntry id="_sr2_3"><text>-</text></inputEntry><inputEntry id="_sr2_4"><text>-</text></inputEntry><inputEntry id="_sr2_5"><text>-</text></inputEntry><inputEntry id="_sr2_6"><text>-</text></inputEntry><outputEntry id="_sr2_o"><text>65</text></outputEntry></rule>
+      <rule id="_sg_rel_3"><inputEntry id="_sr3_1"><text>&gt;= 36</text></inputEntry><inputEntry id="_sr3_2"><text>-</text></inputEntry><inputEntry id="_sr3_3"><text>-</text></inputEntry><inputEntry id="_sr3_4"><text>-</text></inputEntry><inputEntry id="_sr3_5"><text>-</text></inputEntry><inputEntry id="_sr3_6"><text>-</text></inputEntry><outputEntry id="_sr3_o"><text>100</text></outputEntry></rule>
+      <rule id="_sg_gar_1"><inputEntry id="_sg1_1"><text>-</text></inputEntry><inputEntry id="_sg1_2"><text>"IMOVEL"</text></inputEntry><inputEntry id="_sg1_3"><text>&gt;= 120</text></inputEntry><inputEntry id="_sg1_4"><text>-</text></inputEntry><inputEntry id="_sg1_5"><text>-</text></inputEntry><inputEntry id="_sg1_6"><text>-</text></inputEntry><outputEntry id="_sg1_o"><text>140</text></outputEntry></rule>
+      <rule id="_sg_gar_2"><inputEntry id="_sg2_1"><text>-</text></inputEntry><inputEntry id="_sg2_2"><text>"IMOVEL"</text></inputEntry><inputEntry id="_sg2_3"><text>[80..119.99]</text></inputEntry><inputEntry id="_sg2_4"><text>-</text></inputEntry><inputEntry id="_sg2_5"><text>-</text></inputEntry><inputEntry id="_sg2_6"><text>-</text></inputEntry><outputEntry id="_sg2_o"><text>100</text></outputEntry></rule>
+      <rule id="_sg_gar_3"><inputEntry id="_sg3_1"><text>-</text></inputEntry><inputEntry id="_sg3_2"><text>"RECEBIVEIS"</text></inputEntry><inputEntry id="_sg3_3"><text>&gt;= 100</text></inputEntry><inputEntry id="_sg3_4"><text>-</text></inputEntry><inputEntry id="_sg3_5"><text>-</text></inputEntry><inputEntry id="_sg3_6"><text>-</text></inputEntry><outputEntry id="_sg3_o"><text>95</text></outputEntry></rule>
+      <rule id="_sg_gar_4"><inputEntry id="_sg4_1"><text>-</text></inputEntry><inputEntry id="_sg4_2"><text>"RECEBIVEIS"</text></inputEntry><inputEntry id="_sg4_3"><text>[60..99.99]</text></inputEntry><inputEntry id="_sg4_4"><text>-</text></inputEntry><inputEntry id="_sg4_5"><text>-</text></inputEntry><inputEntry id="_sg4_6"><text>-</text></inputEntry><outputEntry id="_sg4_o"><text>60</text></outputEntry></rule>
+      <rule id="_sg_gar_5"><inputEntry id="_sg5_1"><text>-</text></inputEntry><inputEntry id="_sg5_2"><text>"AVAL"</text></inputEntry><inputEntry id="_sg5_3"><text>&gt;= 100</text></inputEntry><inputEntry id="_sg5_4"><text>-</text></inputEntry><inputEntry id="_sg5_5"><text>-</text></inputEntry><inputEntry id="_sg5_6"><text>-</text></inputEntry><outputEntry id="_sg5_o"><text>45</text></outputEntry></rule>
+      <rule id="_sg_gar_6"><inputEntry id="_sg6_1"><text>-</text></inputEntry><inputEntry id="_sg6_2"><text>"AVAL"</text></inputEntry><inputEntry id="_sg6_3"><text>[50..99.99]</text></inputEntry><inputEntry id="_sg6_4"><text>-</text></inputEntry><inputEntry id="_sg6_5"><text>-</text></inputEntry><inputEntry id="_sg6_6"><text>-</text></inputEntry><outputEntry id="_sg6_o"><text>25</text></outputEntry></rule>
+      <rule id="_sg_prd_1"><inputEntry id="_sp1_1"><text>-</text></inputEntry><inputEntry id="_sp1_2"><text>-</text></inputEntry><inputEntry id="_sp1_3"><text>-</text></inputEntry><inputEntry id="_sp1_4"><text>true</text></inputEntry><inputEntry id="_sp1_5"><text>-</text></inputEntry><inputEntry id="_sp1_6"><text>-</text></inputEntry><outputEntry id="_sp1_o"><text>35</text></outputEntry></rule>
+      <rule id="_sg_prd_2"><inputEntry id="_sp2_1"><text>-</text></inputEntry><inputEntry id="_sp2_2"><text>-</text></inputEntry><inputEntry id="_sp2_3"><text>-</text></inputEntry><inputEntry id="_sp2_4"><text>-</text></inputEntry><inputEntry id="_sp2_5"><text>true</text></inputEntry><inputEntry id="_sp2_6"><text>-</text></inputEntry><outputEntry id="_sp2_o"><text>30</text></outputEntry></rule>
+      <rule id="_sg_prd_3"><inputEntry id="_sp3_1"><text>-</text></inputEntry><inputEntry id="_sp3_2"><text>-</text></inputEntry><inputEntry id="_sp3_3"><text>-</text></inputEntry><inputEntry id="_sp3_4"><text>-</text></inputEntry><inputEntry id="_sp3_5"><text>-</text></inputEntry><inputEntry id="_sp3_6"><text>true</text></inputEntry><outputEntry id="_sp3_o"><text>45</text></outputEntry></rule>
+      <rule id="_sg_base"><inputEntry id="_sb_1"><text>-</text></inputEntry><inputEntry id="_sb_2"><text>-</text></inputEntry><inputEntry id="_sb_3"><text>-</text></inputEntry><inputEntry id="_sb_4"><text>-</text></inputEntry><inputEntry id="_sb_5"><text>-</text></inputEntry><inputEntry id="_sb_6"><text>-</text></inputEntry><outputEntry id="_sb_o"><text>0</text></outputEntry></rule>
+    </decisionTable>
+  </decision>
+
+  <!-- Decisão 3: FatorRiscoSetorial (FIRST — 9 regras) -->
+  <decision id="_dec_risco" name="FatorRiscoSetorial">
+    <variable id="_var_risco" name="FatorRiscoSetorial" typeRef="string"/>
+    <informationRequirement id="_ir_rs_restr"><requiredInput href="#_in_restr"/></informationRequirement>
+    <informationRequirement id="_ir_rs_inad"><requiredInput href="#_in_inad"/></informationRequirement>
+    <informationRequirement id="_ir_rs_setor"><requiredInput href="#_in_setor"/></informationRequirement>
+    <decisionTable id="_dt_risco" hitPolicy="FIRST" outputLabel="FatorRiscoSetorial">
+      <input id="_rs_c1"><inputExpression id="_rs_ie1" typeRef="boolean"><text>restricoesCadastrais</text></inputExpression></input>
+      <input id="_rs_c2"><inputExpression id="_rs_ie2" typeRef="number"><text>historicoInadimplencia12m</text></inputExpression></input>
+      <input id="_rs_c3"><inputExpression id="_rs_ie3" typeRef="string"><text>setorEconomico</text></inputExpression></input>
+      <output id="_rs_out" typeRef="string"/>
+      <rule id="_rs_1"><inputEntry id="_r1_1"><text>true</text></inputEntry><inputEntry id="_r1_2"><text>-</text></inputEntry><inputEntry id="_r1_3"><text>-</text></inputEntry><outputEntry id="_r1_o"><text>"CRITICO"</text></outputEntry></rule>
+      <rule id="_rs_2"><inputEntry id="_r2_1"><text>-</text></inputEntry><inputEntry id="_r2_2"><text>&gt;= 3</text></inputEntry><inputEntry id="_r2_3"><text>-</text></inputEntry><outputEntry id="_r2_o"><text>"CRITICO"</text></outputEntry></rule>
+      <rule id="_rs_3"><inputEntry id="_r3_1"><text>-</text></inputEntry><inputEntry id="_r3_2"><text>[1..2]</text></inputEntry><inputEntry id="_r3_3"><text>"CONSTRUCAO", "ENTRETENIMENTO", "VAREJO"</text></inputEntry><outputEntry id="_r3_o"><text>"ALTO"</text></outputEntry></rule>
+      <rule id="_rs_4"><inputEntry id="_r4_1"><text>-</text></inputEntry><inputEntry id="_r4_2"><text>[1..2]</text></inputEntry><inputEntry id="_r4_3"><text>-</text></inputEntry><outputEntry id="_r4_o"><text>"MEDIO"</text></outputEntry></rule>
+      <rule id="_rs_5"><inputEntry id="_r5_1"><text>false</text></inputEntry><inputEntry id="_r5_2"><text>0</text></inputEntry><inputEntry id="_r5_3"><text>"SAUDE", "TECNOLOGIA"</text></inputEntry><outputEntry id="_r5_o"><text>"BAIXO"</text></outputEntry></rule>
+      <rule id="_rs_6"><inputEntry id="_r6_1"><text>false</text></inputEntry><inputEntry id="_r6_2"><text>0</text></inputEntry><inputEntry id="_r6_3"><text>"AGRONEGOCIO", "INDUSTRIA"</text></inputEntry><outputEntry id="_r6_o"><text>"BAIXO"</text></outputEntry></rule>
+      <rule id="_rs_7"><inputEntry id="_r7_1"><text>false</text></inputEntry><inputEntry id="_r7_2"><text>0</text></inputEntry><inputEntry id="_r7_3"><text>"SERVICOS"</text></inputEntry><outputEntry id="_r7_o"><text>"MEDIO"</text></outputEntry></rule>
+      <rule id="_rs_8"><inputEntry id="_r8_1"><text>false</text></inputEntry><inputEntry id="_r8_2"><text>0</text></inputEntry><inputEntry id="_r8_3"><text>"VAREJO", "CONSTRUCAO", "ENTRETENIMENTO"</text></inputEntry><outputEntry id="_r8_o"><text>"ALTO"</text></outputEntry></rule>
+      <rule id="_rs_9"><inputEntry id="_r9_1"><text>-</text></inputEntry><inputEntry id="_r9_2"><text>-</text></inputEntry><inputEntry id="_r9_3"><text>-</text></inputEntry><outputEntry id="_r9_o"><text>"MEDIO"</text></outputEntry></rule>
+    </decisionTable>
+  </decision>
+
+  <!-- Decisão 4: RatingCreditoCorporativo (FIRST — 8 regras) -->
+  <decision id="_dec_rating" name="RatingCreditoCorporativo">
+    <variable id="_var_rating" name="RatingCreditoCorporativo" typeRef="string"/>
+    <informationRequirement id="_ir_rt_pf"><requiredDecision href="#_dec_pf"/></informationRequirement>
+    <informationRequirement id="_ir_rt_sg"><requiredDecision href="#_dec_sg"/></informationRequirement>
+    <informationRequirement id="_ir_rt_rs"><requiredDecision href="#_dec_risco"/></informationRequirement>
+    <decisionTable id="_dt_rating" hitPolicy="FIRST" outputLabel="RatingCreditoCorporativo">
+      <input id="_rt_c1"><inputExpression id="_rt_ie1" typeRef="number"><text>PontuacaoFinanceira + ScoreRelacionamentoGarantias</text></inputExpression></input>
+      <input id="_rt_c2"><inputExpression id="_rt_ie2" typeRef="string"><text>FatorRiscoSetorial</text></inputExpression></input>
+      <output id="_rt_out" typeRef="string"/>
+      <rule id="_rt_1"><inputEntry id="_rt1_1"><text>-</text></inputEntry><inputEntry id="_rt1_2"><text>"CRITICO"</text></inputEntry><outputEntry id="_rt1_o"><text>"D"</text></outputEntry></rule>
+      <rule id="_rt_2"><inputEntry id="_rt2_1"><text>&gt;= 820</text></inputEntry><inputEntry id="_rt2_2"><text>"BAIXO"</text></inputEntry><outputEntry id="_rt2_o"><text>"AAA"</text></outputEntry></rule>
+      <rule id="_rt_3"><inputEntry id="_rt3_1"><text>&gt;= 720</text></inputEntry><inputEntry id="_rt3_2"><text>"BAIXO", "MEDIO"</text></inputEntry><outputEntry id="_rt3_o"><text>"AA"</text></outputEntry></rule>
+      <rule id="_rt_4"><inputEntry id="_rt4_1"><text>&gt;= 620</text></inputEntry><inputEntry id="_rt4_2"><text>"BAIXO", "MEDIO", "ALTO"</text></inputEntry><outputEntry id="_rt4_o"><text>"A"</text></outputEntry></rule>
+      <rule id="_rt_5"><inputEntry id="_rt5_1"><text>&gt;= 500</text></inputEntry><inputEntry id="_rt5_2"><text>"BAIXO", "MEDIO", "ALTO"</text></inputEntry><outputEntry id="_rt5_o"><text>"BBB"</text></outputEntry></rule>
+      <rule id="_rt_6"><inputEntry id="_rt6_1"><text>&gt;= 380</text></inputEntry><inputEntry id="_rt6_2"><text>"BAIXO", "MEDIO", "ALTO"</text></inputEntry><outputEntry id="_rt6_o"><text>"BB"</text></outputEntry></rule>
+      <rule id="_rt_7"><inputEntry id="_rt7_1"><text>&gt;= 260</text></inputEntry><inputEntry id="_rt7_2"><text>-</text></inputEntry><outputEntry id="_rt7_o"><text>"B"</text></outputEntry></rule>
+      <rule id="_rt_8"><inputEntry id="_rt8_1"><text>-</text></inputEntry><inputEntry id="_rt8_2"><text>-</text></inputEntry><outputEntry id="_rt8_o"><text>"C"</text></outputEntry></rule>
+    </decisionTable>
+  </decision>
+
+  <!-- Decisão 5: DecisaoOperacaoCredito (FIRST — 11 regras) -->
+  <decision id="_dec_op" name="DecisaoOperacaoCredito">
+    <variable id="_var_op" name="DecisaoOperacaoCredito" typeRef="string"/>
+    <informationRequirement id="_ir_op_restr"><requiredInput href="#_in_restr"/></informationRequirement>
+    <informationRequirement id="_ir_op_rt"><requiredDecision href="#_dec_rating"/></informationRequirement>
+    <informationRequirement id="_ir_op_val"><requiredInput href="#_in_valor"/></informationRequirement>
+    <informationRequirement id="_ir_op_prz"><requiredInput href="#_in_prazo"/></informationRequirement>
+    <decisionTable id="_dt_op" hitPolicy="FIRST" outputLabel="DecisaoOperacaoCredito">
+      <input id="_op_c1"><inputExpression id="_op_ie1" typeRef="boolean"><text>restricoesCadastrais</text></inputExpression></input>
+      <input id="_op_c2"><inputExpression id="_op_ie2" typeRef="string"><text>RatingCreditoCorporativo</text></inputExpression></input>
+      <input id="_op_c3"><inputExpression id="_op_ie3" typeRef="number"><text>valorSolicitado</text></inputExpression></input>
+      <input id="_op_c4"><inputExpression id="_op_ie4" typeRef="number"><text>prazoMeses</text></inputExpression></input>
+      <output id="_op_out" typeRef="string"/>
+      <rule id="_op_1"><inputEntry id="_o1_1"><text>true</text></inputEntry><inputEntry id="_o1_2"><text>-</text></inputEntry><inputEntry id="_o1_3"><text>-</text></inputEntry><inputEntry id="_o1_4"><text>-</text></inputEntry><outputEntry id="_o1_o"><text>"NEGADO_RESTRICAO_CADASTRAL"</text></outputEntry></rule>
+      <rule id="_op_2"><inputEntry id="_o2_1"><text>false</text></inputEntry><inputEntry id="_o2_2"><text>"D", "C"</text></inputEntry><inputEntry id="_o2_3"><text>-</text></inputEntry><inputEntry id="_o2_4"><text>-</text></inputEntry><outputEntry id="_o2_o"><text>"NEGADO_RISCO_ALTO"</text></outputEntry></rule>
+      <rule id="_op_3"><inputEntry id="_o3_1"><text>false</text></inputEntry><inputEntry id="_o3_2"><text>"B"</text></inputEntry><inputEntry id="_o3_3"><text>&gt; 200000</text></inputEntry><inputEntry id="_o3_4"><text>-</text></inputEntry><outputEntry id="_o3_o"><text>"NEGADO_LIMITE_RATING"</text></outputEntry></rule>
+      <rule id="_op_4"><inputEntry id="_o4_1"><text>false</text></inputEntry><inputEntry id="_o4_2"><text>"AAA"</text></inputEntry><inputEntry id="_o4_3"><text>&lt;= 10000000</text></inputEntry><inputEntry id="_o4_4"><text>&lt;= 60</text></inputEntry><outputEntry id="_o4_o"><text>"APROVADO_AUTOMATICO"</text></outputEntry></rule>
+      <rule id="_op_5"><inputEntry id="_o5_1"><text>false</text></inputEntry><inputEntry id="_o5_2"><text>"AA"</text></inputEntry><inputEntry id="_o5_3"><text>&lt;= 5000000</text></inputEntry><inputEntry id="_o5_4"><text>&lt;= 48</text></inputEntry><outputEntry id="_o5_o"><text>"APROVADO_AUTOMATICO"</text></outputEntry></rule>
+      <rule id="_op_6"><inputEntry id="_o6_1"><text>false</text></inputEntry><inputEntry id="_o6_2"><text>"A"</text></inputEntry><inputEntry id="_o6_3"><text>&lt;= 2000000</text></inputEntry><inputEntry id="_o6_4"><text>&lt;= 36</text></inputEntry><outputEntry id="_o6_o"><text>"APROVADO_AUTOMATICO"</text></outputEntry></rule>
+      <rule id="_op_7"><inputEntry id="_o7_1"><text>false</text></inputEntry><inputEntry id="_o7_2"><text>"BBB"</text></inputEntry><inputEntry id="_o7_3"><text>&lt;= 800000</text></inputEntry><inputEntry id="_o7_4"><text>&lt;= 24</text></inputEntry><outputEntry id="_o7_o"><text>"APROVADO_CONDICIONAL"</text></outputEntry></rule>
+      <rule id="_op_8"><inputEntry id="_o8_1"><text>false</text></inputEntry><inputEntry id="_o8_2"><text>"BB"</text></inputEntry><inputEntry id="_o8_3"><text>&lt;= 300000</text></inputEntry><inputEntry id="_o8_4"><text>&lt;= 18</text></inputEntry><outputEntry id="_o8_o"><text>"APROVADO_CONDICIONAL"</text></outputEntry></rule>
+      <rule id="_op_9"><inputEntry id="_o9_1"><text>false</text></inputEntry><inputEntry id="_o9_2"><text>"AAA", "AA", "A"</text></inputEntry><inputEntry id="_o9_3"><text>&gt; 2000000</text></inputEntry><inputEntry id="_o9_4"><text>-</text></inputEntry><outputEntry id="_o9_o"><text>"COMITE_CREDITO"</text></outputEntry></rule>
+      <rule id="_op_10"><inputEntry id="_o10_1"><text>false</text></inputEntry><inputEntry id="_o10_2"><text>"AAA", "AA", "A", "BBB", "BB", "B"</text></inputEntry><inputEntry id="_o10_3"><text>-</text></inputEntry><inputEntry id="_o10_4"><text>-</text></inputEntry><outputEntry id="_o10_o"><text>"COMITE_CREDITO"</text></outputEntry></rule>
+      <rule id="_op_11"><inputEntry id="_o11_1"><text>-</text></inputEntry><inputEntry id="_o11_2"><text>-</text></inputEntry><inputEntry id="_o11_3"><text>-</text></inputEntry><inputEntry id="_o11_4"><text>-</text></inputEntry><outputEntry id="_o11_o"><text>"NEGADO_POLITICA"</text></outputEntry></rule>
+    </decisionTable>
+  </decision>
+
+  <!-- Decisão 6: TaxaJurosMensalPct (FIRST — 8 regras) -->
+  <decision id="_dec_taxa" name="TaxaJurosMensalPct">
+    <variable id="_var_taxa" name="TaxaJurosMensalPct" typeRef="number"/>
+    <informationRequirement id="_ir_tx_op"><requiredDecision href="#_dec_op"/></informationRequirement>
+    <informationRequirement id="_ir_tx_rt"><requiredDecision href="#_dec_rating"/></informationRequirement>
+    <informationRequirement id="_ir_tx_prz"><requiredInput href="#_in_prazo"/></informationRequirement>
+    <decisionTable id="_dt_taxa" hitPolicy="FIRST" outputLabel="TaxaJurosMensalPct">
+      <input id="_tx_c1"><inputExpression id="_tx_ie1" typeRef="string"><text>DecisaoOperacaoCredito</text></inputExpression></input>
+      <input id="_tx_c2"><inputExpression id="_tx_ie2" typeRef="string"><text>RatingCreditoCorporativo</text></inputExpression></input>
+      <input id="_tx_c3"><inputExpression id="_tx_ie3" typeRef="number"><text>prazoMeses</text></inputExpression></input>
+      <output id="_tx_out" typeRef="number"/>
+      <rule id="_tx_1"><inputEntry id="_t1_1"><text>"NEGADO_RESTRICAO_CADASTRAL", "NEGADO_RISCO_ALTO", "NEGADO_LIMITE_RATING", "NEGADO_POLITICA"</text></inputEntry><inputEntry id="_t1_2"><text>-</text></inputEntry><inputEntry id="_t1_3"><text>-</text></inputEntry><outputEntry id="_t1_o"><text>0</text></outputEntry></rule>
+      <rule id="_tx_2"><inputEntry id="_t2_1"><text>-</text></inputEntry><inputEntry id="_t2_2"><text>"AAA"</text></inputEntry><inputEntry id="_t2_3"><text>&lt;= 36</text></inputEntry><outputEntry id="_t2_o"><text>1.15</text></outputEntry></rule>
+      <rule id="_tx_3"><inputEntry id="_t3_1"><text>-</text></inputEntry><inputEntry id="_t3_2"><text>"AAA"</text></inputEntry><inputEntry id="_t3_3"><text>&gt; 36</text></inputEntry><outputEntry id="_t3_o"><text>1.29</text></outputEntry></rule>
+      <rule id="_tx_4"><inputEntry id="_t4_1"><text>-</text></inputEntry><inputEntry id="_t4_2"><text>"AA"</text></inputEntry><inputEntry id="_t4_3"><text>&lt;= 36</text></inputEntry><outputEntry id="_t4_o"><text>1.39</text></outputEntry></rule>
+      <rule id="_tx_5"><inputEntry id="_t5_1"><text>-</text></inputEntry><inputEntry id="_t5_2"><text>"AA"</text></inputEntry><inputEntry id="_t5_3"><text>&gt; 36</text></inputEntry><outputEntry id="_t5_o"><text>1.54</text></outputEntry></rule>
+      <rule id="_tx_6"><inputEntry id="_t6_1"><text>-</text></inputEntry><inputEntry id="_t6_2"><text>"A"</text></inputEntry><inputEntry id="_t6_3"><text>-</text></inputEntry><outputEntry id="_t6_o"><text>1.69</text></outputEntry></rule>
+      <rule id="_tx_7"><inputEntry id="_t7_1"><text>-</text></inputEntry><inputEntry id="_t7_2"><text>"BBB"</text></inputEntry><inputEntry id="_t7_3"><text>-</text></inputEntry><outputEntry id="_t7_o"><text>1.99</text></outputEntry></rule>
+      <rule id="_tx_8"><inputEntry id="_t8_1"><text>-</text></inputEntry><inputEntry id="_t8_2"><text>-</text></inputEntry><inputEntry id="_t8_3"><text>-</text></inputEntry><outputEntry id="_t8_o"><text>2.45</text></outputEntry></rule>
+    </decisionTable>
+  </decision>
+
+  <!-- Layout Visual DRD (DMNDI) para o Decision Modeler do Portal -->
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="_diag_corp" name="CreditoCorporativoDRD">
+      <!-- Camada Topo (Decisão Final de Precificação) -->
+      <dmndi:DMNShape id="_sh_taxa" dmnElementRef="_dec_taxa"><dc:Bounds x="760" y="60" width="230" height="72"/></dmndi:DMNShape>
+      <!-- Camada 2 (Decisão da Operação) -->
+      <dmndi:DMNShape id="_sh_op" dmnElementRef="_dec_op"><dc:Bounds x="760" y="190" width="230" height="72"/></dmndi:DMNShape>
+      <!-- Camada 3 (Rating Consolidado) -->
+      <dmndi:DMNShape id="_sh_rating" dmnElementRef="_dec_rating"><dc:Bounds x="520" y="320" width="240" height="72"/></dmndi:DMNShape>
+      <!-- Camada 4 (Sub-decisões) -->
+      <dmndi:DMNShape id="_sh_pf" dmnElementRef="_dec_pf"><dc:Bounds x="160" y="460" width="230" height="72"/></dmndi:DMNShape>
+      <dmndi:DMNShape id="_sh_sg" dmnElementRef="_dec_sg"><dc:Bounds x="520" y="460" width="250" height="72"/></dmndi:DMNShape>
+      <dmndi:DMNShape id="_sh_risco" dmnElementRef="_dec_risco"><dc:Bounds x="900" y="460" width="220" height="72"/></dmndi:DMNShape>
+      <!-- Camada Base (13 InputData sem sobreposição) -->
+      <dmndi:DMNShape id="_sh_fat" dmnElementRef="_in_faturamento"><dc:Bounds x="40" y="620" width="140" height="46"/></dmndi:DMNShape>
+      <dmndi:DMNShape id="_sh_mrg" dmnElementRef="_in_margem"><dc:Bounds x="195" y="620" width="140" height="46"/></dmndi:DMNShape>
+      <dmndi:DMNShape id="_sh_end" dmnElementRef="_in_endiv"><dc:Bounds x="350" y="620" width="140" height="46"/></dmndi:DMNShape>
+      <dmndi:DMNShape id="_sh_tmp" dmnElementRef="_in_tempo"><dc:Bounds x="505" y="620" width="145" height="46"/></dmndi:DMNShape>
+      <dmndi:DMNShape id="_sh_rel" dmnElementRef="_in_rel"><dc:Bounds x="665" y="620" width="150" height="46"/></dmndi:DMNShape>
+      <dmndi:DMNShape id="_sh_gt" dmnElementRef="_in_gar_tipo"><dc:Bounds x="830" y="620" width="125" height="46"/></dmndi:DMNShape>
+      <dmndi:DMNShape id="_sh_gc" dmnElementRef="_in_gar_cob"><dc:Bounds x="970" y="620" width="155" height="46"/></dmndi:DMNShape>
+      <dmndi:DMNShape id="_sh_prd" dmnElementRef="_in_produtos"><dc:Bounds x="1140" y="620" width="130" height="46"/></dmndi:DMNShape>
+      <dmndi:DMNShape id="_sh_setor" dmnElementRef="_in_setor"><dc:Bounds x="760" y="700" width="140" height="46"/></dmndi:DMNShape>
+      <dmndi:DMNShape id="_sh_inad" dmnElementRef="_in_inad"><dc:Bounds x="920" y="700" width="180" height="46"/></dmndi:DMNShape>
+      <dmndi:DMNShape id="_sh_restr" dmnElementRef="_in_restr"><dc:Bounds x="1120" y="700" width="160" height="46"/></dmndi:DMNShape>
+      <dmndi:DMNShape id="_sh_valor" dmnElementRef="_in_valor"><dc:Bounds x="1110" y="200" width="140" height="46"/></dmndi:DMNShape>
+      <dmndi:DMNShape id="_sh_prazo" dmnElementRef="_in_prazo"><dc:Bounds x="1110" y="100" width="130" height="46"/></dmndi:DMNShape>
+
+      <!-- Arestas DRD (principais entre decisões) -->
+      <dmndi:DMNEdge id="_ed_tx_op" dmnElementRef="_ir_tx_op"><di:waypoint x="875" y="190"/><di:waypoint x="875" y="132"/></dmndi:DMNEdge>
+      <dmndi:DMNEdge id="_ed_tx_rt" dmnElementRef="_ir_tx_rt"><di:waypoint x="640" y="320"/><di:waypoint x="790" y="132"/></dmndi:DMNEdge>
+      <dmndi:DMNEdge id="_ed_op_rt" dmnElementRef="_ir_op_rt"><di:waypoint x="680" y="320"/><di:waypoint x="840" y="262"/></dmndi:DMNEdge>
+      <dmndi:DMNEdge id="_ed_rt_pf" dmnElementRef="_ir_rt_pf"><di:waypoint x="275" y="460"/><di:waypoint x="570" y="392"/></dmndi:DMNEdge>
+      <dmndi:DMNEdge id="_ed_rt_sg" dmnElementRef="_ir_rt_sg"><di:waypoint x="645" y="460"/><di:waypoint x="640" y="392"/></dmndi:DMNEdge>
+      <dmndi:DMNEdge id="_ed_rt_rs" dmnElementRef="_ir_rt_rs"><di:waypoint x="1010" y="460"/><di:waypoint x="710" y="392"/></dmndi:DMNEdge>
+      <dmndi:DMNEdge id="_ed_op_val" dmnElementRef="_ir_op_val"><di:waypoint x="1110" y="223"/><di:waypoint x="990" y="226"/></dmndi:DMNEdge>
+      <dmndi:DMNEdge id="_ed_tx_prz" dmnElementRef="_ir_tx_prz"><di:waypoint x="1110" y="123"/><di:waypoint x="990" y="96"/></dmndi:DMNEdge>
+      <dmndi:DMNEdge id="_ed_op_prz" dmnElementRef="_ir_op_prz"><di:waypoint x="1110" y="146"/><di:waypoint x="990" y="205"/></dmndi:DMNEdge>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>
