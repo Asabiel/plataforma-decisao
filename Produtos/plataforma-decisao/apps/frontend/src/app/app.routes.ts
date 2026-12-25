@@ -38,6 +38,26 @@ export const routes: Routes = [
         loadChildren: () => import('./features/connectors/connectors.routes').then((m) => m.CONNECTORS_ROUTES),
         title: 'Conectores de Enriquecimento — Plataforma de Decisão',
       },
+      {
+        path: 'ml-models',
+        loadChildren: () => import('./features/ml-models/ml-models.routes').then((m) => m.ML_MODELS_ROUTES),
+        title: 'Modelos ML (PMML/ONNX) — Plataforma de Decisão',
+      },
+      {
+        path: 'promotions',
+        loadChildren: () => import('./features/promotions/promotions.routes').then((m) => m.PROMOTIONS_ROUTES),
+        title: 'Promoções Multi-Ambiente — Plataforma de Decisão',
+      },
+      {
+        path: 'tenants',
+        loadChildren: () => import('./features/tenants/tenants.routes').then((m) => m.TENANTS_ROUTES),
+        title: 'Tenants — Plataforma de Decisão',
+      },
+      {
+        path: 'gitops',
+        loadChildren: () => import('./features/gitops/gitops.routes').then((m) => m.GITOPS_ROUTES),
+        title: 'GitOps — Plataforma de Decisão',
+      },
     ],
   },
   {

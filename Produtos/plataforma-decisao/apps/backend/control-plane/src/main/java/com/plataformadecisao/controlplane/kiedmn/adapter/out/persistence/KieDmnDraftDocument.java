@@ -14,13 +14,15 @@ import org.springframework.data.mongodb.core.mapping.Document;
  * Documento MongoDB que persiste o rascunho (.dmn) único de um motor DMN na coleção {@code kie_drafts}.
  */
 @Document(collection = "kie_drafts")
+@CompoundIndex(name = "idx_kie_drafts_tenant_engine_key_unique", def = "{'tenantId': 1, 'engineKey': 1}", unique = true)
 @CompoundIndex(name = "idx_kie_drafts_updated_at_desc", def = "{'updatedAt': -1}")
 public class KieDmnDraftDocument {
 
     @Id
     private String id;
 
-    @Indexed(name = "idx_kie_drafts_engine_key_unique", unique = true)
+    private String tenantId = "default";
+
     private String engineKey;
 
     private String dmnXml;
@@ -48,6 +50,14 @@ public class KieDmnDraftDocument {
 
     public void setId(String id) {
         this.id = id;
+    }
+
+    public String getTenantId() {
+        return tenantId;
+    }
+
+    public void setTenantId(String tenantId) {
+        this.tenantId = tenantId;
     }
 
     public String getEngineKey() {

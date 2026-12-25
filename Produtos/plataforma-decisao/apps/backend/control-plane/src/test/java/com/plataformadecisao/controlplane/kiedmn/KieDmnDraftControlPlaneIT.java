@@ -114,8 +114,8 @@ class KieDmnDraftControlPlaneIT {
         Map<String, IndexInfo> byName = indexes.stream()
             .collect(Collectors.toMap(IndexInfo::getName, index -> index));
 
-        assertThat(byName).containsKeys("idx_kie_drafts_engine_key_unique", "idx_kie_drafts_updated_at_desc");
-        assertThat(byName.get("idx_kie_drafts_engine_key_unique").isUnique()).isTrue();
+        assertThat(byName).containsKeys("idx_kie_drafts_tenant_engine_key_unique", "idx_kie_drafts_updated_at_desc");
+        assertThat(byName.get("idx_kie_drafts_tenant_engine_key_unique").isUnique()).isTrue();
     }
 
     @Test

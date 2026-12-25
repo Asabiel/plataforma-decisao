@@ -1,6 +1,7 @@
 package com.plataformadecisao.kieruntime.evaluation.adapter.in.web;
 
 import com.plataformadecisao.kieruntime.enrichment.domain.exception.KieEnrichmentUnavailableException;
+import com.plataformadecisao.kieruntime.ml.domain.exception.KieMlModelNotReadyException;
 import com.plataformadecisao.kieruntime.evaluation.adapter.in.web.dto.FieldViolationResponse;
 import com.plataformadecisao.kieruntime.evaluation.domain.exception.KieEngineNotReadyException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -75,6 +76,12 @@ public class KieRuntimeGlobalExceptionHandler {
     @ExceptionHandler(KieEnrichmentUnavailableException.class)
     ResponseEntity<ProblemDetail> onEnrichmentUnavailable(KieEnrichmentUnavailableException ex, HttpServletRequest request) {
         return build(HttpStatus.SERVICE_UNAVAILABLE, "enrichment-unavailable", "Conector de enriquecimento indisponível",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(KieMlModelNotReadyException.class)
+    ResponseEntity<ProblemDetail> onMlModelNotReady(KieMlModelNotReadyException ex, HttpServletRequest request) {
+        return build(HttpStatus.SERVICE_UNAVAILABLE, "ml-model-not-ready", "Modelo ML obrigatório não carregado",
             ex.getMessage(), ex.getCode(), List.of(), request);
     }
 

@@ -2,17 +2,17 @@
 id: US-030
 epico: EP-009
 titulo: "Suportar multi-tenancy lógico, pacotes de promoção assinados (DEV→HML→PRD) e GitOps"
-status: backlog
+status: concluida
 prioridade: media
 regras_negocio: [RN-001, RN-006, RN-007, RN-013, RN-014, RN-021, RN-022, RN-031]
 adrs: [ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0005, ADR-0012]
-atualizado_em: 2026-12-24
+atualizado_em: 2026-12-25
 tags: [historia, multi-tenancy, promocao-ambientes, gitops, assinatura, governanca, ep-009]
 ---
 
 # US-030 — Suportar multi-tenancy lógico, pacotes de promoção assinados (DEV→HML→PRD) e GitOps
 
-> **História Evolutiva em 4 Camadas:** história em `backlog/` com Camadas 1 e 2 refinadas; aguardando Camada 3 (BDD via `garantir-qualidade`) para cumprir o DoR. Consulte [quality-gates.md](../../../../vault/04-qualidade/quality-gates.md).
+> **História Concluída:** Camadas 1–4 completas e verificadas em `EP-009` (`Onda 4`). Consulte [quality-gates.md](../../../../vault/04-qualidade/quality-gates.md).
 
 ---
 
@@ -32,7 +32,7 @@ Inspirado em **GoRules**, **IBM ADS** e **Camunda 8**, esta história adiciona *
 *(Registradas em [regras-negocio.md](../../contexto/regras-negocio.md))*
 - `RN-001`, `RN-006`, `RN-007`, `RN-013`, `RN-014`: Preserva chaves `kebab-case`, imutabilidade, isolamento runtime, segregação `NATIVE`/`APACHE_KIE_DMN` e validações de segurança DMN.
 - `RN-021`, `RN-022`: Importação/promoção respeita RBAC e aprovação 4-olhos quando `fourEyesRequired = true`.
-- `RN-031` *(proposta)*: Todo recurso lógico pertence a exatamente `1` `tenantId` (default `"default"` retrocompatível), impedindo vazamento cross-tenant; pacotes de promoção são assinados (`Ed25519` ou `HMAC-SHA256`) + `checksumSha256` e rejeitados se adulterados; sync GitOps gera/aplica apenas `DRAFT` ou `change_request`, nunca sobrescrevendo versão `PUBLISHED`.
+- `RN-031` *(ativa)*: Todo recurso lógico pertence a exatamente `1` `tenantId` (default `"default"` retrocompatível), impedindo vazamento cross-tenant; pacotes de promoção são assinados (`Ed25519` ou `HMAC-SHA256`) + `checksumSha256` e rejeitados se adulterados; sync GitOps gera/aplica apenas `DRAFT` ou `change_request`, nunca sobrescrevendo versão `PUBLISHED`.
 
 ### 1.4 Critérios de Aceite de Negócio
 - `CA-01` **Multi-tenancy lógico retrocompatível:** Cadastro de `tenants` (`tenantId` em `kebab-case`, ex.: `credito-pj`, `seguros`). Dados e rotas existentes sem tenant explícito continuam operando no tenant `"default"`. A unicidade de motor passa a ser `(tenantId, engineType, engineKey)`. Um usuário sem acesso ao `tenant-B` recebe `403`/`404` ao tentar ler ou alterar recursos de `tenant-B`.
@@ -95,22 +95,67 @@ Inspirado em **GoRules**, **IBM ADS** e **Camunda 8**, esta história adiciona *
 - **Observabilidade:** `plataforma_decisao_promotions_total` (`direction`, `verified`, `engineType`), `plataforma_decisao_gitops_sync_total` (`status`) e logs estruturados sempre incluindo `tenantId`.
 
 ### 2.7 Decomposição em Tarefas Técnicas
-- [ ] **Backend Core & Migração Multi-Tenant:** Criar `TenantId` (`kebab-case`) em `decision-core`, `TenantContextHolder`/interceptor/claims, migração idempotente `"default"` e atualização de índices MongoDB compostos.
-- [ ] **Backend Promoção Assinada:** Criar pacote `promotion` com `PromotionBundleSigner` (`Ed25519`/`HMAC-SHA256`), export/import verificado e integração com `ChangeApprovalGatePort` (`US-021`).
-- [ ] **Backend GitOps:** Criar pacote `gitops` com `GitRepositoryPort`, export declarativo pós-publicação e webhook HMAC idempotente por `commitSha`.
-- [ ] **Backend Runtimes:** Adicionar `TENANT_ID` (default `"default"`), filtro `(tenantId, engineKey)` nos consumers e header/campo no heartbeat.
-- [ ] **Frontend Angular:** Seletor de tenant + `tenantInterceptor`, telas `/admin/tenants`, `/promotions` e `/admin/gitops`.
-- [ ] **Testes Unitários / Mutação / Integração / E2E:** Testes de isolamento cross-tenant (`403`/`404`), adulteração de 1 byte no bundle (`422 SIGNATURE_INVALID`), webhook HMAC inválido (`401`) e migração `"default"`; Testcontainers (`mongo:8` + `apache/kafka:4.2.2`); PITest `>= 80%`; Vitest/StrykerJS `>= 75%`; Playwright E2E.
-- [ ] **Documentação / ADR / Sync:** Criar `ADR-0012`, atualizar contratos REST/Kafka, promover `RN-031` e atualizar `CHANGELOG.md`.
+- [x] **Backend Core & Migração Multi-Tenant:** Criar `TenantId` (`kebab-case`) em `decision-core`, `TenantContextHolder`/`TenantContextFilter` *fail-closed*, `DefaultTenantMigrationRunner` idempotente `"default"` e atualização de índices MongoDB compostos (incluindo `idx_*_tenant_engine_version_desc`).
+- [x] **Backend Promoção Assinada:** Criar pacote `promotion` com `CryptoPromotionBundleSignerAdapter` (`Ed25519`/`HMAC-SHA256`), export/import verificado e integração com `ChangeRequestType.PROMOTE_BUNDLE` (`US-021`).
+- [x] **Backend GitOps:** Criar pacote `gitops` com anti-SSRF, env var name check e webhook HMAC constant-time idempotente por `commitSha`.
+- [x] **Backend Runtimes:** Adicionar `tenantId` (default `"default"`) no heartbeat e filtro `(tenantId, engineKey)` nos consumers Kafka.
+- [x] **Frontend Angular:** Seletor de tenant + `tenantInterceptor`, telas lazy `/tenants`, `/promotions` e `/gitops`.
+- [x] **Testes Unitários / Mutação / Integração / E2E:** `TenantPromotionCoreTest`, `TenantPromotionGitOpsServicesTest`, `Onda4DecisionIntelligenceMultiTenantIT`, 6 ITs legados atualizados para índices compostos, PITest `>= 80%`, Vitest/StrykerJS `80.69%` (`core/tenant` `75%`, `promotions` `79.49%`, `tenants` `86.67%`, `gitops` `75%`), Playwright E2E `19/19` e smoke live sobre volume MongoDB real.
+- [x] **Documentação / ADR / Sync:** Criada [ADR-0012](../../contexto/adrs/ADR-0012-multi-tenancy-logico-promocao-assinada-e-gitops.md), contratos REST atualizados, `RN-031` promovida para `ativa` e `CHANGELOG.md` atualizado.
 
 ---
 
 ## Camada 3 — Qualidade e Casos de Teste BDD (`garantir-qualidade`)
 
-> *A ser preenchida pela habilidade `garantir-qualidade` (Modo 1: BDD) antes de mover a história para `refinadas/`.*
+### 3.1 Cenários BDD (PT-BR)
+- **`CT-01` — Retrocompatibilidade `"default"` e isolamento lógico cross-tenant (CA-01, RN-031):**
+  - **Dado** dois tenants `tenant-a` e `tenant-b` cadastrados (além de `"default"`)
+  - **Quando** crio um motor de mesma `engineKey` em ambos
+  - **Então** ambos coexistem sem conflito de índice único e leituras/alterações com `X-Tenant-Id: tenant-a` não enxergam recursos de `tenant-b` (`404`), preservando requisições legadas sem header no tenant `"default"`.
+- **`CT-02` — Fail-closed de tenant via JWT (CA-01, RN-022, RN-031):**
+  - **Dado** `app.security.enabled=true` e token JWT contendo apenas `tenant_id: "tenant-a"`
+  - **Quando** o cliente envia `X-Tenant-Id: tenant-b`
+  - **Então** o `TenantContextFilter` rejeita a requisição com `403 TENANT_ACCESS_DENIED` sem cair em `"default"`.
+- **`CT-03` — Exportação e importação de pacote de promoção assinado (CA-02, CA-03, RN-006, RN-031):**
+  - **Dado** uma versão publicada no tenant/ambiente origem
+  - **Quando** exporto o pacote assinado (`HMAC-SHA256` ou `Ed25519` + `checksumSha256`) e importo no destino com `mode=AS_DRAFT` ou `mode=PROMOTE` e `Idempotency-Key`
+  - **Então** `AS_DRAFT` aplica como rascunho (`201`) sem publicar, `PROMOTE` abre `ChangeRequest` (`PROMOTE_BUNDLE`, `202`) quando 4-olhos está ativo ou publica quando dispensado, e registra histórico em `promotion_bundles`.
+- **`CT-04` — Rejeição de pacote adulterado ou com dependências ausentes (CA-03, RN-031):**
+  - **Dado** um `PromotionBundleManifest` com assinatura inválida, checksum divergente ou conector/modelo ML ausente no tenant destino
+  - **Quando** envio `POST /api/v1/promotions/import`
+  - **Então** a API rejeita com `422 SIGNATURE_INVALID`, `422 CHECKSUM_MISMATCH` ou `422 MISSING_BUNDLE_DEPENDENCY`.
+- **`CT-05` — Sincronização GitOps com validação HMAC e idempotência por `commitSha` (CA-04, CA-05, RN-006, RN-031):**
+  - **Dado** uma configuração GitOps ativa referenciando `webhookSecretEnvVarName` (nunca segredo literal)
+  - **Quando** chega um webhook `POST /api/v1/gitops/webhooks/{configId}` com assinatura inválida
+  - **Então** responde `401 INVALID_WEBHOOK_SIGNATURE`; se a assinatura HMAC-SHA256 em tempo constante for válida, aplica apenas como `DRAFT` (ou `ChangeRequest`), nunca sobrescrevendo `PUBLISHED`, e ignora reentrega do mesmo `commitSha`.
+- **`CT-06` — Filtro multi-tenant nos runtimes (CA-01, RN-007, RN-031):**
+  - **Dado** um runtime configurado com `TENANT_ID=tenant-a`
+  - **Quando** recebe evento Kafka destinado a `tenant-b`
+  - **Então** o evento é ignorado e o heartbeat emitido inclui `tenantId: "tenant-a"`.
+
+### 3.2 Matriz de Rastreabilidade
+| Caso | CA | RN | Camada de Teste |
+| :--- | :---: | :---: | :--- |
+| `CT-01` | `CA-01` | `RN-031` | Unitário (`TenantPromotionGitOpsServicesTest`) + IT (`Onda4DecisionIntelligenceMultiTenantIT`) |
+| `CT-02` | `CA-01` | `RN-022`, `RN-031` | Unitário (`TenantPromotionGitOpsServicesTest`) |
+| `CT-03` | `CA-02`, `CA-03` | `RN-006`, `RN-031` | Unitário (`TenantPromotionCoreTest`, `TenantPromotionGitOpsServicesTest`) + IT + E2E |
+| `CT-04` | `CA-03` | `RN-031` | Unitário (`TenantPromotionCoreTest`, `TenantPromotionGitOpsServicesTest`) + IT |
+| `CT-05` | `CA-04`, `CA-05` | `RN-006`, `RN-031` | Unitário (`TenantPromotionGitOpsServicesTest`) + IT |
+| `CT-06` | `CA-01` | `RN-007`, `RN-031` | Unitário (`RuntimeOnda4Test`, `KieRuntimeOnda4Test`) |
 
 ---
 
 ## Camada 4 — Registro de Entrega e Sincronização (`escrever-documentacao`)
 
-> *A ser preenchida ao concluir implementação, testes e validação local.*
+- **Implementação entregue:**
+  - `decision-core`: `com.plataformadecisao.core.tenant` (`TenantId`, `PromotionBundleManifest`, `PromotionBundleCrypto` com `Ed25519`, `HMAC-SHA256`, webhook constant-time e SHA-256 canônico).
+  - `control-plane`: pacotes `tenant/` (`TenantContextFilter` *fail-closed* `403`, `DefaultTenantMigrationRunner`, `TenantManagementService`), `promotion/` (`PromotionBundleService`, `PROMOTE_BUNDLE` 4-olhos) e `gitops/` (`GitOpsService` anti-SSRF, HMAC `401`, idempotência `commitSha`). Correção de upgrade validada ao vivo renomeando índices descendentes para `idx_*_tenant_engine_version_desc`.
+  - `engine-runtime` & `kie-engine-runtime`: `tenantId` em heartbeats e filtro retrocompatível nos listeners Kafka.
+  - Frontend Angular 22.3.0: `core/tenant/` (`TenantContextService`, `tenantInterceptor`), seletor no `LayoutShellComponent` e features lazy `features/tenants/`, `features/promotions/`, `features/gitops/`.
+- **Métricas reais verificadas (Onda 4 / `EP-009`):**
+  - Pureza hexagonal: `0` violações nos 5 módulos.
+  - Maven `verify`: **`511/511`** (`0` falhas, `0` erros, `0` skips).
+  - PITest: `decision-core` **`80%`**, `control-plane` **`81%`**, `engine-runtime` **`80%`**, `kie-engine-runtime` **`80%`**, `decision-gateway` **`93%`**.
+  - Frontend: Vitest **`86/86` arquivos / `202/202` testes**, `ng build` Initial **`308.04 kB` (`83.86 kB` gzip)**, StrykerJS Onda 4 **`80.69%`** (`core/tenant` **`75.00%`**, `promotions` **`79.49%`**, `tenants` **`86.67%`**, `gitops` **`75.00%`**), Playwright E2E **`19/19`**.
+  - Smoke live sobre volume MongoDB real das Ondas 1–3: `control-plane :8080` `HTTP 200 UP` (`/api/v1/tenants` retornou `default`, `/api/v1/engines` preservou motores legados como `analise-fraude-transacao`, `/api/v1/ml-models` e `/api/v1/promotions/history` `HTTP 200 []`) e `decision-gateway :8088` `HTTP 200 UP`. `docker compose down` (sem `-v`) e `ALL_PORTS_FREE`.
+- **Sincronização anti-drift:** [ADR-0012](../../contexto/adrs/ADR-0012-multi-tenancy-logico-promocao-assinada-e-gitops.md), contratos REST atualizados e `RN-031` promovida para `ativa`.

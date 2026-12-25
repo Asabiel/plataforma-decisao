@@ -79,11 +79,11 @@ class KieEngineControlPlaneIT {
             .collect(Collectors.toMap(IndexInfo::getName, index -> index));
 
         assertThat(byName).containsKeys(
-            "idx_kie_engines_engine_key_unique",
+            "idx_kie_engines_tenant_engine_key_unique",
             "idx_kie_engines_created_at_desc",
             "idx_kie_engines_name"
         );
-        assertThat(byName.get("idx_kie_engines_engine_key_unique").isUnique()).isTrue();
+        assertThat(byName.get("idx_kie_engines_tenant_engine_key_unique").isUnique()).isTrue();
     }
 
     @Test

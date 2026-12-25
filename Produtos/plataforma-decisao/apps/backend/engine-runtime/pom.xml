@@ -103,11 +103,13 @@
                         <param>com.plataformadecisao.runtime.heartbeat.application.*</param>
                         <param>com.plataformadecisao.runtime.enrichment.application.*</param>
                         <param>com.plataformadecisao.runtime.async.application.*</param>
+                        <param>com.plataformadecisao.runtime.ml.application.*</param>
                     </targetClasses>
                     <targetTests>
                         <param>com.plataformadecisao.runtime.evaluation.*Test</param>
                         <param>com.plataformadecisao.runtime.heartbeat.*Test</param>
                         <param>com.plataformadecisao.runtime.onda3.*Test</param>
+                        <param>com.plataformadecisao.runtime.onda4.*Test</param>
                     </targetTests>
                     <mutators>
                         <mutator>DEFAULTS</mutator>

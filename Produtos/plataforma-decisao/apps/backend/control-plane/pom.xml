@@ -160,6 +160,16 @@
                         <param>com.plataformadecisao.controlplane.analytics.application.*</param>
                         <param>com.plataformadecisao.controlplane.connector.domain.*</param>
                         <param>com.plataformadecisao.controlplane.connector.application.*</param>
+                        <param>com.plataformadecisao.controlplane.mlregistry.domain.*</param>
+                        <param>com.plataformadecisao.controlplane.mlregistry.application.*</param>
+                        <param>com.plataformadecisao.controlplane.ai.domain.*</param>
+                        <param>com.plataformadecisao.controlplane.ai.application.*</param>
+                        <param>com.plataformadecisao.controlplane.tenant.domain.*</param>
+                        <param>com.plataformadecisao.controlplane.tenant.application.*</param>
+                        <param>com.plataformadecisao.controlplane.promotion.domain.*</param>
+                        <param>com.plataformadecisao.controlplane.promotion.application.*</param>
+                        <param>com.plataformadecisao.controlplane.gitops.domain.*</param>
+                        <param>com.plataformadecisao.controlplane.gitops.application.*</param>
                     </targetClasses>
                     <targetTests>
                         <param>com.plataformadecisao.controlplane.engine.*Test</param>
@@ -176,6 +186,11 @@
                         <param>com.plataformadecisao.controlplane.backtest.*Test</param>
                         <param>com.plataformadecisao.controlplane.analytics.*Test</param>
                         <param>com.plataformadecisao.controlplane.connector.*Test</param>
+                        <param>com.plataformadecisao.controlplane.mlregistry.*Test</param>
+                        <param>com.plataformadecisao.controlplane.ai.*Test</param>
+                        <param>com.plataformadecisao.controlplane.tenant.*Test</param>
+                        <param>com.plataformadecisao.controlplane.promotion.*Test</param>
+                        <param>com.plataformadecisao.controlplane.gitops.*Test</param>
                     </targetTests>
                     <mutators>
                         <mutator>DEFAULTS</mutator>

@@ -23,11 +23,12 @@ import {
   tryParseJsonInput,
 } from '../../models/sandbox.model';
 import { SimulationResultPanelComponent } from '../../ui/simulation-result-panel/simulation-result-panel.component';
+import { CounterfactualPanelComponent } from '../../../ai-assistant/counterfactual-panel.component';
 
 @Component({
   selector: 'app-sandbox-page',
   standalone: true,
-  imports: [RouterLink, ProblemDetailAlertComponent, SimulationResultPanelComponent],
+  imports: [RouterLink, ProblemDetailAlertComponent, SimulationResultPanelComponent, CounterfactualPanelComponent],
   templateUrl: './sandbox.page.html',
   styleUrl: './sandbox.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,6 +42,14 @@ export class SandboxPageComponent {
 
   protected readonly savingScenario = signal(false);
   protected readonly savedScenarioFeedback = signal<string | null>(null);
+  protected readonly showCounterfactual = signal(false);
+
+  protected readonly currentInputPayload = computed<Record<string, unknown>>(() => {
+    const parsedJson = tryParseJsonInput(this.jsonText());
+    return this.store.inputMode() === 'JSON'
+      ? (parsedJson.ok ? parsedJson.value : {})
+      : serializeFormToPayload(this.formValues(), this.inputFields());
+  });
 
   protected async onSaveAsScenario(): Promise<void> {
     const res = this.store.result();

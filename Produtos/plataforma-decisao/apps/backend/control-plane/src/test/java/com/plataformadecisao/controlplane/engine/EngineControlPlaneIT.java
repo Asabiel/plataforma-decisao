@@ -105,8 +105,8 @@ class EngineControlPlaneIT {
             .collect(Collectors.toMap(IndexInfo::getName, index -> index));
 
         assertThat(byName).containsKeys(
-            "idx_engines_engine_key_unique", "idx_engines_created_at_desc", "idx_engines_name");
-        assertThat(byName.get("idx_engines_engine_key_unique").isUnique()).isTrue();
+            "idx_engines_tenant_engine_key_unique", "idx_engines_created_at_desc", "idx_engines_name");
+        assertThat(byName.get("idx_engines_tenant_engine_key_unique").isUnique()).isTrue();
     }
 
     @Test

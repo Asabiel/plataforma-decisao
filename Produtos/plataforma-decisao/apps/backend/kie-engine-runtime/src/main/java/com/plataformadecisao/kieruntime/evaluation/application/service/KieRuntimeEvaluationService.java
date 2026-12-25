@@ -5,6 +5,7 @@ import com.plataformadecisao.core.audit.DecisionAuditRecord;
 import com.plataformadecisao.core.audit.PiiMasker;
 import com.plataformadecisao.core.enrichment.EnrichmentOutcome;
 import com.plataformadecisao.kieruntime.enrichment.application.service.KieEnrichmentService;
+import com.plataformadecisao.kieruntime.ml.application.service.KieMlModelExecutionService;
 import com.plataformadecisao.core.experiment.DecisionVariant;
 import com.plataformadecisao.core.experiment.DeterministicTrafficSplitter;
 import com.plataformadecisao.core.experiment.ExperimentMode;
@@ -60,6 +61,7 @@ public class KieRuntimeEvaluationService implements EvaluateKieDmnUseCase, GetKi
     private String maskingSalt = "";
     private boolean includeTrace = true;
     private KieEnrichmentService enrichmentService = KieEnrichmentService.NOOP;
+    private KieMlModelExecutionService mlModelService = KieMlModelExecutionService.NOOP;
 
     public KieRuntimeEvaluationService(
         KieRuntimeIdentity identity,
@@ -106,6 +108,10 @@ public class KieRuntimeEvaluationService implements EvaluateKieDmnUseCase, GetKi
         this.enrichmentService = enrichmentService == null ? KieEnrichmentService.NOOP : enrichmentService;
     }
 
+    public void configureMlModels(KieMlModelExecutionService mlModelService) {
+        this.mlModelService = mlModelService == null ? KieMlModelExecutionService.NOOP : mlModelService;
+    }
+
     @Override
     public KieEvaluationOutcome evaluate(KieEvaluationCommand command) {
         Objects.requireNonNull(command, "KieEvaluationCommand é obrigatório.");
@@ -133,7 +139,8 @@ public class KieRuntimeEvaluationService implements EvaluateKieDmnUseCase, GetKi
         }
 
         EnrichmentOutcome enrichment = enrichmentService.enrich(command.input());
-        Map<String, Object> effectiveInput = enrichment.enrichedInput();
+        KieMlModelExecutionService.MlExecutionOutcome mlOutcome = mlModelService.execute(enrichment.enrichedInput());
+        Map<String, Object> effectiveInput = mlOutcome.enrichedInput();
 
         KieEvaluationResult result = evaluatorPort.evaluate(snapshot, effectiveInput, command.decisionNames());
         double evaluationTimeMs = Math.round((result.durationMicros() / 1_000.0) * 1000.0) / 1000.0;
@@ -188,7 +195,8 @@ public class KieRuntimeEvaluationService implements EvaluateKieDmnUseCase, GetKi
             result.messages(),
             decisionId,
             variant.name(),
-            enrichment.warnings()
+            enrichment.warnings(),
+            mlOutcome.appliedModels()
         );
     }
 

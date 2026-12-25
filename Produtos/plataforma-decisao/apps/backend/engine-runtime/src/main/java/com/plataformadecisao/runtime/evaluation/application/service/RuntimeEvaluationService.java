@@ -5,6 +5,7 @@ import com.plataformadecisao.core.audit.DecisionAuditRecord;
 import com.plataformadecisao.core.audit.PiiMasker;
 import com.plataformadecisao.core.enrichment.EnrichmentOutcome;
 import com.plataformadecisao.runtime.enrichment.application.service.EnrichmentService;
+import com.plataformadecisao.runtime.ml.application.service.MlModelExecutionService;
 import com.plataformadecisao.core.evaluation.EvaluationResult;
 import com.plataformadecisao.core.evaluation.RuleEvaluator;
 import com.plataformadecisao.core.experiment.DecisionVariant;
@@ -58,6 +59,7 @@ public class RuntimeEvaluationService implements EvaluateDecisionUseCase, GetRun
     private String maskingSalt = "";
     private boolean includeTrace = true;
     private EnrichmentService enrichmentService = EnrichmentService.NOOP;
+    private MlModelExecutionService mlModelService = MlModelExecutionService.NOOP;
 
     public RuntimeEvaluationService(
         RuntimeIdentity identity,
@@ -104,6 +106,10 @@ public class RuntimeEvaluationService implements EvaluateDecisionUseCase, GetRun
         this.enrichmentService = enrichmentService == null ? EnrichmentService.NOOP : enrichmentService;
     }
 
+    public void configureMlModels(MlModelExecutionService mlModelService) {
+        this.mlModelService = mlModelService == null ? MlModelExecutionService.NOOP : mlModelService;
+    }
+
     @Override
     public RuntimeEvaluationOutcome evaluate(Map<String, Object> rawInput) {
         return evaluate(rawInput, null, null);
@@ -135,7 +141,8 @@ public class RuntimeEvaluationService implements EvaluateDecisionUseCase, GetRun
         }
 
         EnrichmentOutcome enrichment = enrichmentService.enrich(rawInput);
-        Map<String, Object> effectiveInput = enrichment.enrichedInput();
+        MlModelExecutionService.MlExecutionOutcome mlOutcome = mlModelService.execute(enrichment.enrichedInput());
+        Map<String, Object> effectiveInput = mlOutcome.enrichedInput();
 
         EvaluationResult result = ruleEvaluator.evaluate(
             snapshot.ruleDefinition(),
@@ -192,7 +199,8 @@ public class RuntimeEvaluationService implements EvaluateDecisionUseCase, GetRun
             identity.instanceId(),
             decisionId,
             variant.name(),
-            enrichment.warnings()
+            enrichment.warnings(),
+            mlOutcome.appliedModels()
         );
     }
 

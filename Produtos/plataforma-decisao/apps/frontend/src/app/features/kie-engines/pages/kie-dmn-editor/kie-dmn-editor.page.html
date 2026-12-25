@@ -16,6 +16,9 @@
       </div>
 
       <div class="row-actions">
+        <button type="button" class="btn btn--secondary" (click)="showAiDrawer.set(!showAiDrawer())" data-testid="kie-toggle-ai-drawer-btn">
+          {{ showAiDrawer() ? 'Fechar IA' : 'Assistente IA' }}
+        </button>
         <button type="button" class="btn btn--secondary" (click)="onAnalyzeDraft()" [disabled]="analyzing() || !editorInitialized()">
           {{ analyzing() ? 'Analisando...' : 'Analisar regras' }}
         </button>
@@ -60,6 +63,14 @@
     />
 
     <app-static-analysis-panel [report]="analysisReport()" />
+
+    @if (showAiDrawer() && engineKey(); as key) {
+      <app-ai-draft-drawer
+        engineType="APACHE_KIE_DMN"
+        [engineKey]="key"
+        (applyDraft)="onApplyAiDraft($event)"
+      />
+    }
 
     @if (saveFeedback(); as feedback) {
       <div class="status-banner" role="status" aria-live="polite">

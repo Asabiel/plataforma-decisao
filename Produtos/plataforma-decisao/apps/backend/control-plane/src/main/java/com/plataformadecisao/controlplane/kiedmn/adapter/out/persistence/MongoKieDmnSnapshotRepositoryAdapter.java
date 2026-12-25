@@ -6,6 +6,7 @@ import com.plataformadecisao.controlplane.kiedmn.domain.model.KiePublicationDisp
 import com.plataformadecisao.controlplane.kiedmn.domain.model.PublishedKieVersionsPage;
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieDmnSnapshotRepositoryPort;
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KiePublicationOutboxPort;
+import com.plataformadecisao.controlplane.tenant.application.service.TenantContextHolder;
 import com.plataformadecisao.core.engine.EngineKey;
 import java.time.Duration;
 import java.time.Instant;
@@ -59,7 +60,9 @@ public class MongoKieDmnSnapshotRepositoryAdapter implements KieDmnSnapshotRepos
     @Override
     public KieDmnSnapshot save(KieDmnSnapshot snapshot) {
         try {
-            KieDmnSnapshotDocument inserted = mongoTemplate.insert(mapper.toDocument(snapshot));
+            KieDmnSnapshotDocument doc = mapper.toDocument(snapshot);
+            doc.setTenantId(TenantContextHolder.currentId());
+            KieDmnSnapshotDocument inserted = mongoTemplate.insert(doc);
             return mapper.toDomain(inserted);
         } catch (DuplicateKeyException ex) {
             throw new IllegalStateException(
@@ -77,20 +80,21 @@ public class MongoKieDmnSnapshotRepositoryAdapter implements KieDmnSnapshotRepos
 
     @Override
     public Optional<KieDmnSnapshot> findLatestByEngineKey(EngineKey engineKey) {
-        return repository.findTopByEngineKeyOrderByVersionNumberDesc(engineKey.value())
+        return repository.findTopByTenantIdAndEngineKeyOrderByVersionNumberDesc(TenantContextHolder.currentId(), engineKey.value())
             .map(mapper::toDomain);
     }
 
     @Override
     public Optional<KieDmnSnapshot> findByEngineKeyAndVersion(EngineKey engineKey, int versionNumber) {
-        return repository.findByEngineKeyAndVersionNumber(engineKey.value(), versionNumber)
+        return repository.findByTenantIdAndEngineKeyAndVersionNumber(TenantContextHolder.currentId(), engineKey.value(), versionNumber)
             .map(mapper::toDomain);
     }
 
     @Override
     public PublishedKieVersionsPage findPageByEngineKeyOrderByVersionDesc(EngineKey engineKey, int page, int size) {
         PageRequest pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "versionNumber"));
-        Page<KieDmnSnapshotDocument> result = repository.findSummariesByEngineKeyOrderByVersionNumberDesc(
+        Page<KieDmnSnapshotDocument> result = repository.findSummariesByTenantIdAndEngineKeyOrderByVersionNumberDesc(
+            TenantContextHolder.currentId(),
             engineKey.value(),
             pageable
         );

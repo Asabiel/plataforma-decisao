@@ -7,6 +7,7 @@ import com.plataformadecisao.controlplane.connector.domain.port.ConnectorReposit
 import com.plataformadecisao.controlplane.engine.adapter.out.persistence.EngineDocument;
 import com.plataformadecisao.controlplane.engine.adapter.out.persistence.EngineDocument.ConnectorBindingSubdocument;
 import com.plataformadecisao.controlplane.kiedmn.adapter.out.persistence.KieEngineDocument;
+import com.plataformadecisao.controlplane.tenant.application.service.TenantContextHolder;
 import com.plataformadecisao.core.enrichment.ConnectorAuthType;
 import com.plataformadecisao.core.enrichment.ConnectorBinding;
 import com.plataformadecisao.core.enrichment.ConnectorDefinition;
@@ -52,20 +53,20 @@ public class MongoConnectorRepositoryAdapter implements ConnectorRepositoryPort 
     @Override
     public Optional<ManagedConnector> findByKey(String connectorKey) {
         ConnectorDocument doc = mongoTemplate.findOne(
-                Query.query(Criteria.where("connectorKey").is(connectorKey)), ConnectorDocument.class);
+                Query.query(tenantCriteria().and("connectorKey").is(connectorKey)), ConnectorDocument.class);
         return doc == null ? Optional.empty() : Optional.of(toDomain(doc));
     }
 
     @Override
     public boolean existsByKey(String connectorKey) {
         return mongoTemplate.exists(
-                Query.query(Criteria.where("connectorKey").is(connectorKey)), ConnectorDocument.class);
+                Query.query(tenantCriteria().and("connectorKey").is(connectorKey)), ConnectorDocument.class);
     }
 
     @Override
     public void deleteByKey(String connectorKey) {
         mongoTemplate.remove(
-                Query.query(Criteria.where("connectorKey").is(connectorKey)), ConnectorDocument.class);
+                Query.query(tenantCriteria().and("connectorKey").is(connectorKey)), ConnectorDocument.class);
     }
 
     @Override
@@ -134,13 +135,13 @@ public class MongoConnectorRepositoryAdapter implements ConnectorRepositoryPort 
 
     @Override
     public boolean isConnectorInUse(String connectorKey) {
-        Query q = Query.query(Criteria.where("connectorBindings.connectorKey").is(connectorKey));
+        Query q = Query.query(tenantCriteria().and("connectorBindings.connectorKey").is(connectorKey));
         return mongoTemplate.exists(q, EngineDocument.class) || mongoTemplate.exists(q, KieEngineDocument.class);
     }
 
     @Override
     public boolean engineExists(String engineType, String engineKey) {
-        Query q = Query.query(Criteria.where("engineKey").is(engineKey));
+        Query q = Query.query(tenantCriteria().and("engineKey").is(engineKey));
         return "APACHE_KIE_DMN".equalsIgnoreCase(engineType)
                 ? mongoTemplate.exists(q, KieEngineDocument.class)
                 : mongoTemplate.exists(q, EngineDocument.class);
@@ -148,7 +149,7 @@ public class MongoConnectorRepositoryAdapter implements ConnectorRepositoryPort 
 
     @Override
     public List<ConnectorBinding> getEngineBindings(String engineType, String engineKey) {
-        Query q = Query.query(Criteria.where("engineKey").is(engineKey));
+        Query q = Query.query(tenantCriteria().and("engineKey").is(engineKey));
         List<ConnectorBindingSubdocument> subs;
         if ("APACHE_KIE_DMN".equalsIgnoreCase(engineType)) {
             KieEngineDocument doc = mongoTemplate.findOne(q, KieEngineDocument.class);
@@ -174,7 +175,7 @@ public class MongoConnectorRepositoryAdapter implements ConnectorRepositoryPort 
         List<ConnectorBindingSubdocument> subs = bindings.stream()
                 .map(b -> new ConnectorBindingSubdocument(b.connectorKey(), b.order(), b.enabled(), b.fieldMappings()))
                 .toList();
-        Query q = Query.query(Criteria.where("engineKey").is(engineKey));
+        Query q = Query.query(tenantCriteria().and("engineKey").is(engineKey));
         Update u = new Update().set("connectorBindings", subs);
         if ("APACHE_KIE_DMN".equalsIgnoreCase(engineType)) {
             mongoTemplate.updateFirst(q, u, KieEngineDocument.class);
@@ -186,7 +187,7 @@ public class MongoConnectorRepositoryAdapter implements ConnectorRepositoryPort 
     @Override
     public Set<String> findNativeInputFieldNames(String engineKey) {
         EngineDocument doc = mongoTemplate.findOne(
-                Query.query(Criteria.where("engineKey").is(engineKey)), EngineDocument.class);
+                Query.query(tenantCriteria().and("engineKey").is(engineKey)), EngineDocument.class);
         if (doc == null || doc.getInputFields() == null) {
             return Set.of();
         }
@@ -199,12 +200,17 @@ public class MongoConnectorRepositoryAdapter implements ConnectorRepositoryPort 
         return Set.copyOf(names);
     }
 
+    private Criteria tenantCriteria() {
+        return Criteria.where("tenantId").is(TenantContextHolder.currentId());
+    }
+
     private Criteria buildSearchCriteria(String search) {
+        Criteria base = tenantCriteria();
         if (search == null || search.isBlank()) {
-            return new Criteria();
+            return base;
         }
         Pattern pattern = Pattern.compile(Pattern.quote(search.trim()), Pattern.CASE_INSENSITIVE);
-        return new Criteria().orOperator(
+        return base.orOperator(
                 Criteria.where("connectorKey").regex(pattern),
                 Criteria.where("name").regex(pattern)
         );
@@ -214,6 +220,7 @@ public class MongoConnectorRepositoryAdapter implements ConnectorRepositoryPort 
         ConnectorDefinition d = c.definition();
         ConnectorDocument doc = new ConnectorDocument();
         doc.setId(c.id());
+        doc.setTenantId(TenantContextHolder.currentId());
         doc.setConnectorKey(d.connectorKey());
         doc.setName(d.name());
         doc.setBaseUrl(d.baseUrl());

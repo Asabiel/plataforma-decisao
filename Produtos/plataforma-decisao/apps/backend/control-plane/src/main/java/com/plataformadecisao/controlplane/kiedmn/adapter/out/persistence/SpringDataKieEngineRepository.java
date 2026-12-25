@@ -22,4 +22,23 @@ public interface SpringDataKieEngineRepository extends MongoRepository<KieEngine
             String modelNameTerm,
             Pageable pageable
         );
+
+    boolean existsByTenantIdAndEngineKey(String tenantId, String engineKey);
+
+    Optional<KieEngineDocument> findByTenantIdAndEngineKey(String tenantId, String engineKey);
+
+    Page<KieEngineDocument> findByTenantId(String tenantId, Pageable pageable);
+
+    Page<KieEngineDocument>
+        findByTenantIdAndEngineKeyContainingIgnoreCaseOrTenantIdAndNameContainingIgnoreCaseOrTenantIdAndDescriptionContainingIgnoreCaseOrTenantIdAndModelNameContainingIgnoreCase(
+            String tenantId1,
+            String engineKeyTerm,
+            String tenantId2,
+            String nameTerm,
+            String tenantId3,
+            String descriptionTerm,
+            String tenantId4,
+            String modelNameTerm,
+            Pageable pageable
+        );
 }

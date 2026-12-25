@@ -91,10 +91,10 @@ class RuleDraftControlPlaneIT {
             .collect(Collectors.toMap(IndexInfo::getName, idx -> idx));
 
         assertThat(byName).containsKeys(
-            "idx_rule_drafts_engine_key_unique",
+            "idx_rule_drafts_tenant_engine_key_unique",
             "idx_rule_drafts_updated_at_desc"
         );
-        assertThat(byName.get("idx_rule_drafts_engine_key_unique").isUnique()).isTrue();
+        assertThat(byName.get("idx_rule_drafts_tenant_engine_key_unique").isUnique()).isTrue();
     }
 
     @Test

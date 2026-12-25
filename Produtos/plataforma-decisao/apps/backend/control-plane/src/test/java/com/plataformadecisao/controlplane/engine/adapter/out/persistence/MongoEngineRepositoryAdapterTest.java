@@ -48,7 +48,7 @@ class MongoEngineRepositoryAdapterTest {
 
     @Test
     void shouldDelegateExistenceCheckUsingRawKey() {
-        when(springRepository.existsByEngineKey(ENGINE_KEY)).thenReturn(true);
+        when(springRepository.existsByTenantIdAndEngineKey("default", ENGINE_KEY)).thenReturn(true);
 
         assertThat(adapter.existsByEngineKey(KEY)).isTrue();
         assertThat(adapter.existsByEngineKey(new EngineKey("outro-motor"))).isFalse();
@@ -104,8 +104,8 @@ class MongoEngineRepositoryAdapterTest {
     @Test
     void shouldFindByKeyOrReturnEmpty() {
         EngineDocument document = mapper.toDocument(persistedEngine(0L, null));
-        when(springRepository.findByEngineKey(ENGINE_KEY)).thenReturn(Optional.of(document));
-        when(springRepository.findByEngineKey("inexistente")).thenReturn(Optional.empty());
+        when(springRepository.findByTenantIdAndEngineKey("default", ENGINE_KEY)).thenReturn(Optional.of(document));
+        when(springRepository.findByTenantIdAndEngineKey("default", "inexistente")).thenReturn(Optional.empty());
 
         assertThat(adapter.findByEngineKey(KEY)).contains(persistedEngine(0L, null));
         assertThat(adapter.findByEngineKey(new EngineKey("inexistente"))).isEmpty();
@@ -115,13 +115,13 @@ class MongoEngineRepositoryAdapterTest {
     void shouldListWithoutSearchUsingAscendingSort() {
         ListEnginesQuery query = new ListEnginesQuery(1, 10, EngineSortField.NAME, SortDirection.ASC, null);
         EngineDocument document = mapper.toDocument(persistedEngine(0L, null));
-        when(springRepository.findAll(any(Pageable.class)))
+        when(springRepository.findByTenantId(eq("default"), any(Pageable.class)))
             .thenReturn(new PageImpl<>(List.of(document), PageRequest.of(1, 10), 11));
 
         EnginePage page = adapter.findAll(query);
 
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-        verify(springRepository).findAll(captor.capture());
+        verify(springRepository).findByTenantId(eq("default"), captor.capture());
         assertThat(captor.getValue().getPageNumber()).isEqualTo(1);
         assertThat(captor.getValue().getPageSize()).isEqualTo(10);
         assertThat(captor.getValue().getSort()).isEqualTo(Sort.by(Sort.Direction.ASC, "name"));
@@ -135,16 +135,16 @@ class MongoEngineRepositoryAdapterTest {
     @Test
     void shouldListWithSearchUsingDescendingSort() {
         ListEnginesQuery query = new ListEnginesQuery(0, 20, null, null, "cred");
-        when(springRepository.findByEngineKeyContainingIgnoreCaseOrNameContainingIgnoreCase(
-            eq("cred"), eq("cred"), any(Pageable.class)))
+        when(springRepository.findByTenantIdAndEngineKeyContainingIgnoreCaseOrTenantIdAndNameContainingIgnoreCase(
+            eq("default"), eq("cred"), eq("default"), eq("cred"), any(Pageable.class)))
             .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
 
         EnginePage page = adapter.findAll(query);
 
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-        verify(springRepository).findByEngineKeyContainingIgnoreCaseOrNameContainingIgnoreCase(
-            eq("cred"), eq("cred"), captor.capture());
-        verify(springRepository, never()).findAll(any(Pageable.class));
+        verify(springRepository).findByTenantIdAndEngineKeyContainingIgnoreCaseOrTenantIdAndNameContainingIgnoreCase(
+            eq("default"), eq("cred"), eq("default"), eq("cred"), captor.capture());
+        verify(springRepository, never()).findByTenantId(eq("default"), any(Pageable.class));
         assertThat(captor.getValue().getSort()).isEqualTo(Sort.by(Sort.Direction.DESC, "createdAt"));
         assertThat(page.items()).isEmpty();
         assertThat(page.totalElements()).isZero();

@@ -15,6 +15,7 @@ import com.plataformadecisao.controlplane.kiedmn.domain.model.PublishKieDmnComma
 import com.plataformadecisao.controlplane.kiedmn.domain.port.in.PublishKieDmnVersionUseCase;
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieDmnDraftRepositoryPort;
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieEngineRepositoryPort;
+import com.plataformadecisao.controlplane.promotion.application.service.PromotionBundleService;
 import com.plataformadecisao.controlplane.publication.application.service.RollbackRuleVersionService;
 import com.plataformadecisao.controlplane.publication.domain.model.PublishRuleCommand;
 import com.plataformadecisao.controlplane.publication.domain.port.in.PublishRuleVersionUseCase;
@@ -45,6 +46,7 @@ public class ControlPlaneChangeRequestExecutorAdapter implements ChangeRequestEx
     private final RollbackRuleVersionService rollbackRuleService;
     private final RollbackKieDmnVersionService rollbackKieService;
     private final ObjectProvider<ExperimentManagementService> experimentServiceProvider;
+    private final ObjectProvider<PromotionBundleService> promotionServiceProvider;
 
     public ControlPlaneChangeRequestExecutorAdapter(
         EngineRepositoryPort engineRepository,
@@ -55,7 +57,8 @@ public class ControlPlaneChangeRequestExecutorAdapter implements ChangeRequestEx
         PublishKieDmnVersionUseCase publishKieUseCase,
         RollbackRuleVersionService rollbackRuleService,
         RollbackKieDmnVersionService rollbackKieService,
-        ObjectProvider<ExperimentManagementService> experimentServiceProvider
+        ObjectProvider<ExperimentManagementService> experimentServiceProvider,
+        ObjectProvider<PromotionBundleService> promotionServiceProvider
     ) {
         this.engineRepository = engineRepository;
         this.draftRepository = draftRepository;
@@ -66,6 +69,7 @@ public class ControlPlaneChangeRequestExecutorAdapter implements ChangeRequestEx
         this.rollbackRuleService = rollbackRuleService;
         this.rollbackKieService = rollbackKieService;
         this.experimentServiceProvider = experimentServiceProvider;
+        this.promotionServiceProvider = promotionServiceProvider;
     }
 
     @Override
@@ -114,7 +118,9 @@ public class ControlPlaneChangeRequestExecutorAdapter implements ChangeRequestEx
                 Experiment exp = expSvc.requireByEngine(request.engineType(), request.engineKey(), expId);
                 yield exp.status() == ExperimentStatus.ACTIVE;
             }
-            default -> true;
+            case PROMOTE_BUNDLE -> promotionServiceProvider.getIfAvailable() != null
+                && request.targetChecksumSha256() != null
+                && !request.targetChecksumSha256().isBlank();
         };
     }
 
@@ -194,7 +200,7 @@ public class ControlPlaneChangeRequestExecutorAdapter implements ChangeRequestEx
                 );
                 yield promoted.promotedVersionNumber();
             }
-            default -> throw new IllegalStateException("Tipo de mudança ainda não suportado para execução automática: " + request.type());
+            case PROMOTE_BUNDLE -> promotionServiceProvider.getObject().executeApprovedBundlePromotion(request, approver, correlationId);
         };
     }
 }

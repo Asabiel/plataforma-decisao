@@ -24,7 +24,8 @@ public class EvaluationWebMapper {
             outcome.instanceId(),
             outcome.decisionId(),
             outcome.variant(),
-            outcome.enrichmentWarnings()
+            outcome.enrichmentWarnings(),
+            outcome.appliedModels()
         );
     }
 

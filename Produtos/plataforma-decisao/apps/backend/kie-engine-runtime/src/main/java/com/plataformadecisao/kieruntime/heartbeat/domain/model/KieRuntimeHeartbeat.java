@@ -20,7 +20,8 @@ public record KieRuntimeHeartbeat(
     long executionsLastMinute,
     String lifecycleState,
     String nodeName,
-    String podNamespace
+    String podNamespace,
+    String tenantId
 ) {
 
     public static final int MAX_INSTANCE_ID_LENGTH = 120;
@@ -38,18 +39,28 @@ public record KieRuntimeHeartbeat(
         Double compilationTimeMs
     ) {
         this(
-            engineType,
-            engineKey,
-            instanceId,
-            activeVersion,
-            startedAt,
-            timestamp,
-            hostAddress,
-            compilationTimeMs,
-            0L,
-            LIFECYCLE_RUNNING,
-            null,
-            null
+            engineType, engineKey, instanceId, activeVersion, startedAt, timestamp,
+            hostAddress, compilationTimeMs, 0L, LIFECYCLE_RUNNING, null, null, "default"
+        );
+    }
+
+    public KieRuntimeHeartbeat(
+        String engineType,
+        EngineKey engineKey,
+        String instanceId,
+        Integer activeVersion,
+        Instant startedAt,
+        Instant timestamp,
+        String hostAddress,
+        Double compilationTimeMs,
+        long executionsLastMinute,
+        String lifecycleState,
+        String nodeName,
+        String podNamespace
+    ) {
+        this(
+            engineType, engineKey, instanceId, activeVersion, startedAt, timestamp,
+            hostAddress, compilationTimeMs, executionsLastMinute, lifecycleState, nodeName, podNamespace, "default"
         );
     }
 
@@ -85,6 +96,7 @@ public record KieRuntimeHeartbeat(
         }
         nodeName = (nodeName == null || nodeName.isBlank()) ? null : nodeName.trim();
         podNamespace = (podNamespace == null || podNamespace.isBlank()) ? null : podNamespace.trim();
+        tenantId = (tenantId == null || tenantId.isBlank()) ? "default" : tenantId.trim();
     }
 
     public String partitionKey() {

@@ -58,7 +58,13 @@ public class OidcSecurityConfig {
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/actuator/health/**", "/actuator/prometheus", "/api/v1/auth/config").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/gitops/webhooks/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/auth/me").authenticated()
+                .requestMatchers("/api/v1/tenants/**", "/api/v1/gitops/configs/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.POST, "/api/v1/promotions/**").hasAnyRole("OPERATOR", "APPROVER", "ADMIN")
+                .requestMatchers(HttpMethod.POST, "/api/v1/engines/*/versions/*/export-bundle", "/api/v1/kie-engines/*/versions/*/export-bundle").hasAnyRole("OPERATOR", "APPROVER", "ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/v1/promotions/**").hasAnyRole("VIEWER", "AUTHOR", "APPROVER", "OPERATOR", "ADMIN")
+                .requestMatchers(HttpMethod.POST, "/api/v1/engines/*/sandbox/counterfactual", "/api/v1/kie-engines/*/sandbox/counterfactual").hasAnyRole("VIEWER", "AUTHOR", "APPROVER", "OPERATOR", "ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/v1/change-requests/**").hasAnyRole("VIEWER", "AUTHOR", "APPROVER", "OPERATOR", "ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/v1/change-requests/*/approve", "/api/v1/change-requests/*/reject").hasAnyRole("APPROVER", "ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/v1/change-requests/*/cancel").hasAnyRole("AUTHOR", "ADMIN")

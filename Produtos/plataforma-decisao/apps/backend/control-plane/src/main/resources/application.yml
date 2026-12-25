@@ -9,8 +9,8 @@ spring:
       enabled: true
   servlet:
     multipart:
-      max-file-size: 25MB
-      max-request-size: 25MB
+      max-file-size: 55MB
+      max-request-size: 55MB
   lifecycle:
     timeout-per-shutdown-phase: ${SHUTDOWN_TIMEOUT:30s}
   data:
@@ -69,6 +69,7 @@ app:
       decisions-audit: ${APP_KAFKA_TOPICS_DECISIONS_AUDIT:plataforma-decisao.decisions.audit.v1}
       decisions-audit-dlt: ${APP_KAFKA_TOPICS_DECISIONS_AUDIT_DLT:plataforma-decisao.decisions.audit.v1-dlt}
       connectors-updated: ${APP_KAFKA_TOPICS_CONNECTORS_UPDATED:plataforma-decisao.connectors.updated.v1}
+      ml-models-published: ${APP_KAFKA_TOPICS_ML_MODELS_PUBLISHED:plataforma-decisao.ml.models.published.v1}
   topology:
     heartbeat-timeout-seconds: ${TOPOLOGY_HEARTBEAT_TIMEOUT_SECONDS:30}
     instance-ttl-seconds: ${TOPOLOGY_INSTANCE_TTL_SECONDS:86400}
@@ -129,3 +130,26 @@ app:
     relay:
       enabled: ${APP_CONNECTORS_RELAY_ENABLED:true}
       fixed-delay-ms: ${APP_CONNECTORS_RELAY_FIXED_DELAY_MS:15000}
+  ml:
+    max-artifact-bytes: ${APP_ML_MAX_ARTIFACT_BYTES:52428800}
+    relay:
+      enabled: ${APP_ML_RELAY_ENABLED:true}
+      fixed-delay-ms: ${APP_ML_RELAY_FIXED_DELAY_MS:15000}
+  ai:
+    enabled: ${APP_AI_ENABLED:false}
+    provider-url: ${APP_AI_PROVIDER_URL:}
+    api-key-env-var: ${APP_AI_API_KEY_ENV_VAR:AI_PROVIDER_API_KEY}
+    model: ${APP_AI_MODEL:gpt-4o-mini}
+    timeout-ms: ${APP_AI_TIMEOUT_MS:15000}
+    rate-limit-per-minute: ${APP_AI_RATE_LIMIT_PER_MINUTE:10}
+    audit-ttl-days: ${APP_AI_AUDIT_TTL_DAYS:180}
+  promotion:
+    environment-name: ${APP_ENVIRONMENT_NAME:DEV}
+    signature-algorithm: ${APP_PROMOTION_SIGNATURE_ALGORITHM:HMAC_SHA256}
+    hmac-secret: ${APP_PROMOTION_HMAC_SECRET:local-dev-promotion-signing-secret}
+    ed25519-private-key-base64: ${APP_PROMOTION_ED25519_PRIVATE_KEY:}
+    ed25519-public-key-base64: ${APP_PROMOTION_ED25519_PUBLIC_KEY:}
+    signing-key-id: ${APP_PROMOTION_SIGNING_KEY_ID:default-v1}
+  tenant:
+    default-tenant-id: ${APP_DEFAULT_TENANT_ID:default}
+    strict-jwt-claim: ${APP_TENANT_STRICT_JWT_CLAIM:true}

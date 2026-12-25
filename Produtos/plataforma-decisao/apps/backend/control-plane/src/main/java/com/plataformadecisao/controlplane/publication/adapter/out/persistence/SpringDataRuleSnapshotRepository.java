@@ -15,4 +15,10 @@ public interface SpringDataRuleSnapshotRepository extends MongoRepository<RuleSn
     Optional<RuleSnapshotDocument> findByEngineKeyAndVersionNumber(String engineKey, int versionNumber);
 
     Page<RuleSnapshotDocument> findByEngineKeyOrderByVersionNumberDesc(String engineKey, Pageable pageable);
+
+    Optional<RuleSnapshotDocument> findTopByTenantIdAndEngineKeyOrderByVersionNumberDesc(String tenantId, String engineKey);
+
+    Optional<RuleSnapshotDocument> findByTenantIdAndEngineKeyAndVersionNumber(String tenantId, String engineKey, int versionNumber);
+
+    Page<RuleSnapshotDocument> findByTenantIdAndEngineKeyOrderByVersionNumberDesc(String tenantId, String engineKey, Pageable pageable);
 }

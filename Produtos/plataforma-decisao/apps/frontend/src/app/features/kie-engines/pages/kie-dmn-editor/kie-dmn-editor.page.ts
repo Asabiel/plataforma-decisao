@@ -26,6 +26,8 @@ import {
   getUtf8ByteLength,
 } from '../../models/kie-dmn-draft.model';
 import { DmnVisualEditorHostComponent } from '../../ui/dmn-visual-editor-host/dmn-visual-editor-host.component';
+import { AiDraftSuggestion } from '../../../ai-assistant/ai-assistant-api.service';
+import { AiDraftDrawerComponent } from '../../../ai-assistant/ai-draft-drawer.component';
 
 type EditorTab = 'visual' | 'xml';
 
@@ -40,6 +42,7 @@ type EditorTab = 'visual' | 'xml';
     ProblemDetailAlertComponent,
     StaticAnalysisPanelComponent,
     DmnVisualEditorHostComponent,
+    AiDraftDrawerComponent,
   ],
   templateUrl: './kie-dmn-editor.page.html',
   styleUrl: './kie-dmn-editor.page.scss',
@@ -54,6 +57,21 @@ export class KieDmnEditorPageComponent {
 
   protected readonly analyzing = signal(false);
   protected readonly analysisReport = signal<StaticAnalysisReportResponse | null>(null);
+  protected readonly showAiDrawer = signal(false);
+
+  protected async onApplyAiDraft(suggestion: AiDraftSuggestion): Promise<void> {
+    const xml = suggestion.suggestedDmnXml;
+    if (!xml || xml.trim().length === 0) {
+      return;
+    }
+    this.xmlContent.set(xml);
+    this.editorInitialized.set(true);
+    this.saveFeedback.set('Rascunho DMN sugerido pela IA aplicado localmente. Revise e clique em Salvar rascunho.');
+    if (this.activeTab() === 'visual' && this.visualHost()) {
+      await this.visualHost()?.syncExternalXml(xml);
+    }
+    this.showAiDrawer.set(false);
+  }
 
   protected async onAnalyzeDraft(): Promise<void> {
     const key = this.engineKey();

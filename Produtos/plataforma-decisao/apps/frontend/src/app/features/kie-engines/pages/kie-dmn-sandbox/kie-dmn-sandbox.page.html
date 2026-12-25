@@ -196,6 +196,14 @@
 
         <div class="form-actions">
           <button
+            type="button"
+            class="btn btn--secondary"
+            (click)="showCounterfactual.set(!showCounterfactual())"
+            data-testid="kie-toggle-counterfactual-btn"
+          >
+            {{ showCounterfactual() ? 'Ocultar contrafactual' : 'Análise contrafactual' }}
+          </button>
+          <button
             type="submit"
             class="btn btn--primary"
             [disabled]="!store.canSimulate() || jsonSyntaxError() !== null"
@@ -223,6 +231,14 @@
         </button>
       </div>
       <app-kie-dmn-simulation-result-panel [result]="simulationResult" />
+    }
+
+    @if (showCounterfactual()) {
+      <app-counterfactual-panel
+        engineType="APACHE_KIE_DMN"
+        [engineKey]="engineKey()"
+        [currentInput]="currentInputPayload()"
+      />
     }
   }
 </section>

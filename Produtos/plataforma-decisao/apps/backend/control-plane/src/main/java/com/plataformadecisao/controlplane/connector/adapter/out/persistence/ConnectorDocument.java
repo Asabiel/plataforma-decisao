@@ -12,13 +12,15 @@ import java.time.Instant;
 import java.util.Map;
 
 @Document(collection = "data_connectors")
+@CompoundIndex(name = "idx_data_connectors_tenant_key_unique", def = "{'tenantId': 1, 'connectorKey': 1}", unique = true)
 @CompoundIndex(name = "idx_data_connectors_dispatch", def = "{'dispatchStatus': 1, 'claimUntil': 1}")
 public class ConnectorDocument {
 
     @Id
     private String id;
 
-    @Indexed(name = "idx_data_connectors_key_unique", unique = true)
+    private String tenantId = "default";
+
     private String connectorKey;
 
     private String name;
@@ -53,6 +55,8 @@ public class ConnectorDocument {
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
+    public String getTenantId() { return tenantId; }
+    public void setTenantId(String tenantId) { this.tenantId = tenantId; }
     public String getConnectorKey() { return connectorKey; }
     public void setConnectorKey(String connectorKey) { this.connectorKey = connectorKey; }
     public String getName() { return name; }

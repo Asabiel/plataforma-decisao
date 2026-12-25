@@ -56,7 +56,47 @@
       >
         Conectores
       </a>
+      <a
+        class="main-nav__link"
+        routerLink="/ml-models"
+        routerLinkActive="main-nav__link--active"
+      >
+        Modelos ML
+      </a>
+      <a
+        class="main-nav__link"
+        routerLink="/promotions"
+        routerLinkActive="main-nav__link--active"
+      >
+        Promoções
+      </a>
+      <a
+        class="main-nav__link"
+        routerLink="/tenants"
+        routerLinkActive="main-nav__link--active"
+      >
+        Tenants
+      </a>
+      <a
+        class="main-nav__link"
+        routerLink="/gitops"
+        routerLinkActive="main-nav__link--active"
+      >
+        GitOps
+      </a>
     </nav>
+
+    <label class="tenant-switch" aria-label="Tenant ativo">
+      <select
+        data-testid="tenant-selector"
+        [value]="tenant.activeTenantId()"
+        (change)="onTenantChange($event)"
+      >
+        @for (t of tenant.availableTenants(); track t) {
+          <option [value]="t">{{ t }}</option>
+        }
+      </select>
+    </label>
   </div>
 </header>
 

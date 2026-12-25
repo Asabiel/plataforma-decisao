@@ -321,3 +321,56 @@ Na resposta de topologia (`GET /api/v1/topology` e `/instances`), cada grupo de 
 | `404 Not Found` | `DRIFT_ALERT_NOT_FOUND` / `CONNECTOR_NOT_FOUND` | Alerta ou conector inexistente. |
 | `409 Conflict` | `CONNECTOR_ALREADY_EXISTS` / `CONNECTOR_IN_USE` / `OPTIMISTIC_LOCK_CONFLICT` / `INVALID_STATE` | Duplicidade, conector em uso por motor, versão desatualizada ou transição inválida. |
 | `422 Unprocessable Entity` | `INVALID_DRIFT_POLICY` / `SSRF_POLICY_VIOLATION` / `INVALID_CONNECTOR` / `INVALID_BINDING` | Campo PII em `driftPolicy`, URL fora da allowlist/IP reservado, segredo fora do padrão env var ou vínculo violando `RN-003`. |
+
+---
+
+## 7. Decision Intelligence Híbrida & Ciclo Multi-Ambiente (Onda 4 — `EP-009`)
+
+### 7.1 Cabeçalhos Transversais
+- `X-Tenant-Id`: identifica o tenant lógico (default `"default"` quando omitido em modo local; validado *fail-closed* contra claims JWT quando `app.security.enabled=true` -> `403 TENANT_ACCESS_DENIED`).
+- `X-Hub-Signature-256`: assinatura hexadecimal `sha256=<hex>` verificada em tempo constante no webhook GitOps (`401 INVALID_WEBHOOK_SIGNATURE`).
+- `Idempotency-Key`: idempotência opcional em `POST /api/v1/promotions/import` e uploads de versão ML.
+
+### 7.2 Endpoints Onda 4 (`US-028`, `US-029` e `US-030`)
+
+| Método | Caminho | Retorno | Descrição |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/ml-models` | `201 Created` | Cadastra modelo ML (`modelKey` kebab-case, `format`: `PMML` \| `ONNX`). |
+| `GET` | `/api/v1/ml-models` | `200 OK` | Lista modelos ML do tenant atual. |
+| `GET` | `/api/v1/ml-models/{modelKey}` | `200 OK` | Consulta metadados de modelo ML. |
+| `POST` | `/api/v1/ml-models/{modelKey}/versions` | `201 Created` | Upload multipart (`<= 50 MB`) para GridFS com validação anti-XXE/Protobuf, SHA-256 e outbox Kafka. |
+| `GET` | `/api/v1/ml-models/{modelKey}/versions` | `200 OK` | Lista versões imutáveis do modelo ML. |
+| `GET` | `/api/v1/ml-models/{modelKey}/versions/{version}/artifact` | `200 OK` | Download binário do artefato com verificação SHA-256. |
+| `DELETE` | `/api/v1/ml-models/{modelKey}` | `200 OK` | Deprecia modelo sem vínculos ativos (`409 ML_MODEL_IN_USE` caso vinculado). |
+| `GET` / `PUT` | `/api/v1/{engines\|kie-engines}/{engineKey}/ml-bindings` | `200 OK` | Consulta ou substitui vínculos ML (`PMML` restrito a `APACHE_KIE_DMN`). |
+| `POST` | `/api/v1/{engines\|kie-engines}/{engineKey}/ai/generate-draft` | `200 OK` | Sugere rascunho `DRAFT` sanitizado (sem PII) e validado deterministicamente (`RN-030`). |
+| `POST` | `/api/v1/{engines\|kie-engines}/{engineKey}/ai/generate-scenarios` | `200 OK` | Sugere cenários de regressão sem gravar automaticamente. |
+| `GET` | `/api/v1/ai/audit?engineKey&page&size` | `200 OK` | Lista trilha sanitizada de autoria IA (`ai_authoring_audit`, TTL `180d`). |
+| `POST` | `/api/v1/{engines\|kie-engines}/{engineKey}/sandbox/counterfactual` | `200 OK` | Análise contrafactual determinística *read-only* (`CounterfactualSolver`). |
+| `GET` / `POST` | `/api/v1/tenants` | `200 OK` / `201 Created` | Lista ou cadastra tenants lógicos (`ADMIN`). |
+| `GET` | `/api/v1/tenants/{tenantId}` | `200 OK` | Consulta tenant por ID. |
+| `PATCH` | `/api/v1/tenants/{tenantId}/status` | `200 OK` | Ativa ou desativa tenant (proibido desativar `"default"`). |
+| `POST` | `/api/v1/{engines\|kie-engines}/{engineKey}/versions/{versionNumber}/export-bundle` | `200 OK` | Exporta pacote assinado (`Ed25519` ou `HMAC-SHA256` + `checksumSha256`). |
+| `POST` | `/api/v1/promotions/import` | `201 Created` / `202 Accepted` | Verifica assinatura, checksum e dependências; importa como `DRAFT` ou abre `ChangeRequest` (`PROMOTE_BUNDLE`) se 4-olhos ativo. |
+| `GET` | `/api/v1/promotions/history?engineKey&page&size` | `200 OK` | Lista histórico de promoções do tenant. |
+| `GET` / `PUT` | `/api/v1/gitops/configs/{tenantId}` | `200 OK` | Consulta ou salva config GitOps (`ADMIN`, apenas nome da env var do segredo + anti-SSRF). |
+| `GET` | `/api/v1/gitops/configs/{tenantId}/runs` | `200 OK` | Lista histórico de sincronizações GitOps. |
+| `POST` | `/api/v1/gitops/webhooks/{configId}` | `202 Accepted` | Recebe webhook GitOps com HMAC constant-time e idempotência por `commitSha` (`DRAFT`/`ChangeRequest`). |
+
+### 7.3 Tópicos Kafka & Coleções MongoDB da Onda 4
+- **Novo tópico ML:** `plataforma-decisao.ml.models.published.v1` (metadados leves + `checksumSha256`, sem binário).
+- **Coleções MongoDB:** `tenants`, `ml_models`, `ml_model_versions`, `ml_model_outbox`, `ml_bindings`, `ai_authoring_audit` (TTL `180d`), `promotion_bundles`, `gitops_sync_configs`, `gitops_sync_runs` + GridFS `ml_artifacts.*`.
+- **Migração retrocompatível:** `DefaultTenantMigrationRunner` cria tenant `"default"` e backfilla `tenantId="default"` com índices compostos únicos nas coleções legadas.
+
+### 7.4 Códigos de Erro (`ProblemDetail`) da Onda 4
+
+| Status HTTP | `code` | Gatilho |
+| :--- | :--- | :--- |
+| `401 Unauthorized` | `INVALID_WEBHOOK_SIGNATURE` | Assinatura HMAC-SHA256 ausente ou inválida no webhook GitOps. |
+| `403 Forbidden` | `TENANT_ACCESS_DENIED` | Header `X-Tenant-Id` não autorizado nas claims JWT (`fail-closed`). |
+| `404 Not Found` | `ML_MODEL_NOT_FOUND` / `TENANT_NOT_FOUND` / `GITOPS_CONFIG_NOT_FOUND` / `PROMOTION_BUNDLE_NOT_FOUND` | Recurso inexistente no tenant atual. |
+| `409 Conflict` | `ML_MODEL_ALREADY_EXISTS` / `ML_MODEL_IN_USE` / `TENANT_ALREADY_EXISTS` | Duplicidade ou tentativa de depreciar modelo ML vinculado. |
+| `413 Content Too Large` | `MODEL_ARTIFACT_TOO_LARGE` | Artefato ML acima do limite (`50 MB`). |
+| `422 Unprocessable Entity` | `INVALID_ML_ARTIFACT` / `INVALID_ML_BINDING` / `INVALID_COUNTERFACTUAL_REQUEST` / `INVALID_TENANT_ID` / `CHECKSUM_MISMATCH` / `SIGNATURE_INVALID` / `MISSING_BUNDLE_DEPENDENCY` / `INVALID_GITOPS_CONFIG` | Violação de formato/XXE, `PMML` em `NATIVE`, bundle adulterado, dependência ausente ou config GitOps inválida. |
+| `429 Too Many Requests` | `AI_RATE_LIMIT_EXCEEDED` | Excedeu cota por minuto do assistente de IA. |
+| `503 Service Unavailable` | `AI_PROVIDER_DISABLED` / `AI_PROVIDER_UNAVAILABLE` | Assistente IA desabilitado (`app.ai.enabled=false`) ou provedor indisponível. |

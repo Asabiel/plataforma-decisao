@@ -196,7 +196,14 @@ Respostas de erro usam `Content-Type: application/problem+json` com `type`, `tit
 | :--- | :--- | :--- |
 | `400 Bad Request` | `VALIDATION_ERROR` | JSON ausente/malformado, campo `input` ausente/nulo ou corpo excedendo `65.536` bytes (`64 KB`). |
 | `503 Service Unavailable` | `ENGINE_NOT_READY` | Instância saudável (`UP`), mas ainda sem snapshot DMN válido pré-compilado em memória. |
+| `503 Service Unavailable` | `ML_MODEL_NOT_READY` | Modelo ML obrigatório (`failClosed=true`) ausente ou com `checksumSha256` divergente no cache em memória (`RN-029`). |
 | `500 Internal Server Error` | `INTERNAL_ERROR` | Falha interna inesperada durante a avaliação DMN. |
+
+### 4.1 Extensões Onda 4 (`EP-009` — Execução Híbrida PMML/ONNX & Multi-Tenancy)
+- **Ordem determinística de execução:** `1. Enriquecimento (US-027) -> 2. Modelos ML pré-executados PMML/ONNX (US-028) -> 3. Avaliação DMN`.
+- **`EvaluateKieDmnResponse`:** inclui campo aditivo `appliedModels[]` (`modelKey`, `modelVersion`, `format`, `latencyMs`, `fallbackUsed`).
+- **Tópico ML consumido (opcional via `autoStartup`):** `plataforma-decisao.ml.models.published.v1`.
+- **Multi-tenancy (`US-030`):** heartbeat inclui `tenantId` (default `"default"`) e `KieRulePublishedKafkaListener` filtra eventos por `(tenantId, engineKey)` mantendo retrocompatibilidade com envelopes legados sem `tenantId`.
 
 ---
 

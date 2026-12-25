@@ -17,4 +17,11 @@ public interface SpringDataKieDmnSnapshotRepository extends MongoRepository<KieD
 
     @Query(value = "{'engineKey': ?0}", fields = "{'dmnXml': 0}")
     Page<KieDmnSnapshotDocument> findSummariesByEngineKeyOrderByVersionNumberDesc(String engineKey, Pageable pageable);
+
+    Optional<KieDmnSnapshotDocument> findTopByTenantIdAndEngineKeyOrderByVersionNumberDesc(String tenantId, String engineKey);
+
+    Optional<KieDmnSnapshotDocument> findByTenantIdAndEngineKeyAndVersionNumber(String tenantId, String engineKey, int versionNumber);
+
+    @Query(value = "{'tenantId': ?0, 'engineKey': ?1}", fields = "{'dmnXml': 0}")
+    Page<KieDmnSnapshotDocument> findSummariesByTenantIdAndEngineKeyOrderByVersionNumberDesc(String tenantId, String engineKey, Pageable pageable);
 }

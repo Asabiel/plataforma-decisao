@@ -19,4 +19,18 @@ public interface SpringDataEngineRepository extends MongoRepository<EngineDocume
         String nameTerm,
         Pageable pageable
     );
+
+    boolean existsByTenantIdAndEngineKey(String tenantId, String engineKey);
+
+    Optional<EngineDocument> findByTenantIdAndEngineKey(String tenantId, String engineKey);
+
+    Page<EngineDocument> findByTenantId(String tenantId, Pageable pageable);
+
+    Page<EngineDocument> findByTenantIdAndEngineKeyContainingIgnoreCaseOrTenantIdAndNameContainingIgnoreCase(
+        String tenantId1,
+        String engineKeyTerm,
+        String tenantId2,
+        String nameTerm,
+        Pageable pageable
+    );
 }

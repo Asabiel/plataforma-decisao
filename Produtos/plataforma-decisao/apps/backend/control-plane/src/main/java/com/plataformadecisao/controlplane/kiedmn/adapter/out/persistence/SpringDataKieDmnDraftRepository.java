@@ -9,4 +9,6 @@ import org.springframework.data.mongodb.repository.MongoRepository;
 public interface SpringDataKieDmnDraftRepository extends MongoRepository<KieDmnDraftDocument, String> {
 
     Optional<KieDmnDraftDocument> findByEngineKey(String engineKey);
+
+    Optional<KieDmnDraftDocument> findByTenantIdAndEngineKey(String tenantId, String engineKey);
 }

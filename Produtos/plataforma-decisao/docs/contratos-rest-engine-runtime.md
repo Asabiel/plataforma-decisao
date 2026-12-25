@@ -177,7 +177,14 @@ Respostas de erro utilizam `Content-Type: application/problem+json` com `type`, 
 | `400 Bad Request` | `VALIDATION_ERROR` | Corpo JSON ausente/malformado, campo `input` ausente/nulo ou payload superior a `65.536` bytes (`64 KB`). |
 | `422 Unprocessable Entity` | `INVALID_EVALUATION_INPUT` | `input` viola o `EngineContract` ativo (campo obrigatório ausente ou tipo incompatível com `FieldType`, com lista `errors[{field, message}]`). |
 | `503 Service Unavailable` | `ENGINE_NOT_READY` | A instância está saudável (`UP`), porém ainda não carregou nenhum snapshot publicado ativo em memória. |
+| `503 Service Unavailable` | `ML_MODEL_NOT_READY` | Modelo ML obrigatório (`failClosed=true`) ausente ou com `checksumSha256` divergente no cache em memória (`RN-029`). |
 | `500 Internal Server Error` | `INTERNAL_ERROR` | Falha interna inesperada na avaliação. |
+
+### 4.1 Extensões Onda 4 (`EP-009` — Execução Híbrida ML & Multi-Tenancy)
+- **Ordem determinística de execução:** `1. Enriquecimento (US-027) -> 2. Modelos ML pré-executados ONNX (US-028) -> 3. Tabela de Decisão`.
+- **`EvaluateResponse`:** inclui campo aditivo `appliedModels[]` (`modelKey`, `modelVersion`, `format`, `latencyMs`, `fallbackUsed`).
+- **Tópico ML consumido (opcional via `autoStartup`):** `plataforma-decisao.ml.models.published.v1`.
+- **Multi-tenancy (`US-030`):** heartbeat inclui `tenantId` (default `"default"`) e `RulePublishedKafkaListener` filtra eventos por `(tenantId, engineKey)` mantendo retrocompatibilidade com envelopes legados sem `tenantId`.
 
 ---
 

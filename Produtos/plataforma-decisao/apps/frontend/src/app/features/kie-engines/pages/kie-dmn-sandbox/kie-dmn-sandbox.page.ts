@@ -22,11 +22,12 @@ import {
   serializeFormInputsToPayload,
 } from '../../models/kie-dmn-sandbox.model';
 import { KieDmnSimulationResultPanelComponent } from '../../ui/kie-dmn-simulation-result-panel/kie-dmn-simulation-result-panel.component';
+import { CounterfactualPanelComponent } from '../../../ai-assistant/counterfactual-panel.component';
 
 @Component({
   selector: 'app-kie-dmn-sandbox-page',
   standalone: true,
-  imports: [RouterLink, ProblemDetailAlertComponent, KieDmnSimulationResultPanelComponent],
+  imports: [RouterLink, ProblemDetailAlertComponent, KieDmnSimulationResultPanelComponent, CounterfactualPanelComponent],
   templateUrl: './kie-dmn-sandbox.page.html',
   styleUrl: './kie-dmn-sandbox.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +41,14 @@ export class KieDmnSandboxPageComponent {
 
   protected readonly savingScenario = signal(false);
   protected readonly savedScenarioFeedback = signal<string | null>(null);
+  protected readonly showCounterfactual = signal(false);
+
+  protected readonly currentInputPayload = computed<Record<string, unknown>>(() => {
+    const parsedJson = parseJsonObjectPayload(this.jsonText());
+    return this.store.inputMode() === 'JSON'
+      ? (parsedJson.ok ? parsedJson.value : {})
+      : serializeFormInputsToPayload(this.formValues(), this.inputDataNames());
+  });
 
   protected async onSaveAsScenario(): Promise<void> {
     const res = this.store.result();

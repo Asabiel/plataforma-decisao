@@ -36,6 +36,8 @@ import {
   resolveInputFieldType,
 } from '../../models/rule-draft.model';
 import { HitPolicySelectorComponent } from '../../ui/hit-policy-selector/hit-policy-selector.component';
+import { AiDraftSuggestion } from '../../../ai-assistant/ai-assistant-api.service';
+import { AiDraftDrawerComponent } from '../../../ai-assistant/ai-draft-drawer.component';
 
 export interface EditableConditionRow {
   readonly uid: string;
@@ -57,7 +59,7 @@ export interface EditableRuleRow {
 @Component({
   selector: 'app-decision-table-editor-page',
   standalone: true,
-  imports: [RouterLink, ProblemDetailAlertComponent, HitPolicySelectorComponent, StaticAnalysisPanelComponent],
+  imports: [RouterLink, ProblemDetailAlertComponent, HitPolicySelectorComponent, StaticAnalysisPanelComponent, AiDraftDrawerComponent],
   templateUrl: './decision-table-editor.page.html',
   styleUrl: './decision-table-editor.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -70,6 +72,30 @@ export class DecisionTableEditorPageComponent {
 
   protected readonly analyzing = signal(false);
   protected readonly analysisReport = signal<StaticAnalysisReportResponse | null>(null);
+  protected readonly showAiDrawer = signal(false);
+
+  protected onApplyAiDraft(suggestion: AiDraftSuggestion): void {
+    const raw = suggestion.suggestedNativeRules;
+    if (!raw) {
+      return;
+    }
+    const candidate = raw as Partial<RuleDraftResponse>;
+    this.applyDraftToEditor({
+      id: this.store.draft()?.id ?? 'ai-draft',
+      engineKey: this.engineKey(),
+      ruleType: 'DECISION_TABLE',
+      hitPolicy: candidate.hitPolicy ?? this.hitPolicy(),
+      rules: candidate.rules ?? [],
+      defaultOutput: candidate.defaultOutput ?? {},
+      basedOnVersion: this.store.draft()?.basedOnVersion ?? null,
+      version: this.editingVersion() ?? 0,
+      updatedBy: 'ai-draft',
+      createdAt: this.store.draft()?.createdAt ?? new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+    this.store.markDirty();
+    this.showAiDrawer.set(false);
+  }
 
   protected async onAnalyzeRules(): Promise<void> {
     this.analyzing.set(true);

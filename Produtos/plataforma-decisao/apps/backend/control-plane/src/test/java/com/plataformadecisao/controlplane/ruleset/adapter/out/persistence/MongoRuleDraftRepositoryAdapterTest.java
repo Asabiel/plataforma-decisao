@@ -72,7 +72,7 @@ class MongoRuleDraftRepositoryAdapterTest {
             .isInstanceOf(Decimal128.class);
 
         when(repository.save(any(RuleDraftDocument.class))).thenReturn(document);
-        when(repository.findByEngineKey("elegibilidade-credito")).thenReturn(Optional.of(document));
+        when(repository.findByTenantIdAndEngineKey("default", "elegibilidade-credito")).thenReturn(Optional.of(document));
 
         RuleDraft saved = adapter.save(draft);
         assertThat(saved.ruleDefinition().rules().get(0).conditions().get(0).value())

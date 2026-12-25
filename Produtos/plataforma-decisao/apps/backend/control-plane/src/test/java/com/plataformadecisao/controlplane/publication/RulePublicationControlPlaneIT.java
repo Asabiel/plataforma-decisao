@@ -144,8 +144,8 @@ class RulePublicationControlPlaneIT {
             .map(IndexInfo::getName)
             .toList();
         assertThat(snapshotIndexes).contains(
-            "idx_rule_snapshots_engine_version_unique",
-            "idx_rule_snapshots_engine_version_desc",
+            "idx_rule_snapshots_tenant_engine_version_unique",
+            "idx_rule_snapshots_tenant_engine_version_desc",
             "idx_rule_snapshots_outbox_pending_claim"
         );
         List<String> idempIndexes = mongoTemplate.indexOps("idempotency_keys").getIndexInfo().stream()

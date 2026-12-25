@@ -15,13 +15,13 @@ import org.springframework.data.mongodb.core.mapping.Document;
 @Document(collection = "kie_snapshots")
 @CompoundIndexes({
     @CompoundIndex(
-        name = "idx_kie_snapshots_engine_version_unique",
-        def = "{'engineKey': 1, 'versionNumber': 1}",
+        name = "idx_kie_snapshots_tenant_engine_version_unique",
+        def = "{'tenantId': 1, 'engineKey': 1, 'versionNumber': 1}",
         unique = true
     ),
     @CompoundIndex(
-        name = "idx_kie_snapshots_engine_version_desc",
-        def = "{'engineKey': 1, 'versionNumber': -1}"
+        name = "idx_kie_snapshots_tenant_engine_version_desc",
+        def = "{'tenantId': 1, 'engineKey': 1, 'versionNumber': -1}"
     ),
     @CompoundIndex(
         name = "idx_kie_snapshots_outbox_pending_claim",
@@ -32,6 +32,7 @@ public class KieDmnSnapshotDocument {
 
     @Id
     private String id;
+    private String tenantId = "default";
     private String engineKey;
     private Integer versionNumber;
     private String dmnXml;
@@ -58,6 +59,14 @@ public class KieDmnSnapshotDocument {
 
     public void setId(String id) {
         this.id = id;
+    }
+
+    public String getTenantId() {
+        return tenantId;
+    }
+
+    public void setTenantId(String tenantId) {
+        this.tenantId = tenantId;
     }
 
     public String getEngineKey() {

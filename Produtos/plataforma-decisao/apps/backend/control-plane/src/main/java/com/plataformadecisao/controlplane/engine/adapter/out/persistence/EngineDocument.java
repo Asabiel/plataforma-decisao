@@ -15,6 +15,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
  * Documento MongoDB que representa um motor de decisão na coleção {@code engines}.
  */
 @Document(collection = "engines")
+@CompoundIndex(name = "idx_engines_tenant_engine_key_unique", def = "{'tenantId': 1, 'engineKey': 1}", unique = true)
 @CompoundIndex(name = "idx_engines_created_at_desc", def = "{'createdAt': -1}")
 @CompoundIndex(name = "idx_engines_name", def = "{'name': 1}")
 public class EngineDocument {
@@ -22,7 +23,8 @@ public class EngineDocument {
     @Id
     private String id;
 
-    @Indexed(name = "idx_engines_engine_key_unique", unique = true)
+    private String tenantId = "default";
+
     private String engineKey;
 
     private String name;
@@ -56,6 +58,14 @@ public class EngineDocument {
 
     public void setId(String id) {
         this.id = id;
+    }
+
+    public String getTenantId() {
+        return tenantId;
+    }
+
+    public void setTenantId(String tenantId) {
+        this.tenantId = tenantId;
     }
 
     public String getEngineKey() {

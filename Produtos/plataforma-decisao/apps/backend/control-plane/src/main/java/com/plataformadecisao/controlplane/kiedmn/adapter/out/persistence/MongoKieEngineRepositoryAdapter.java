@@ -7,6 +7,7 @@ import com.plataformadecisao.controlplane.kiedmn.domain.model.KieEnginePage;
 import com.plataformadecisao.controlplane.kiedmn.domain.model.KieSortDirection;
 import com.plataformadecisao.controlplane.kiedmn.domain.port.in.ListKieEnginesUseCase.ListKieEnginesQuery;
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieEngineRepositoryPort;
+import com.plataformadecisao.controlplane.tenant.application.service.TenantContextHolder;
 import com.plataformadecisao.core.engine.EngineKey;
 import java.util.Optional;
 import org.springframework.dao.DuplicateKeyException;
@@ -36,15 +37,17 @@ public class MongoKieEngineRepositoryAdapter implements KieEngineRepositoryPort 
 
     @Override
     public boolean existsByEngineKey(EngineKey engineKey) {
-        return repository.existsByEngineKey(engineKey.value());
+        return repository.existsByTenantIdAndEngineKey(TenantContextHolder.currentId(), engineKey.value());
     }
 
     @Override
     public KieEngine save(KieEngine engine) {
         try {
             KieEngineDocument document = mapper.toDocument(engine);
+            document.setTenantId(TenantContextHolder.currentId());
             if (engine.version() != null && engine.id() != null) {
                 repository.findById(engine.id()).ifPresent(existing -> {
+                    document.setTenantId(existing.getTenantId() == null ? TenantContextHolder.currentId() : existing.getTenantId());
                     document.setPublishedVersionSequence(existing.getPublishedVersionSequence());
                     document.setConnectorBindings(existing.getConnectorBindings());
                 });
@@ -60,7 +63,7 @@ public class MongoKieEngineRepositoryAdapter implements KieEngineRepositoryPort 
 
     @Override
     public Optional<KieEngine> findByEngineKey(EngineKey engineKey) {
-        return repository.findByEngineKey(engineKey.value()).map(mapper::toDomain);
+        return repository.findByTenantIdAndEngineKey(TenantContextHolder.currentId(), engineKey.value()).map(mapper::toDomain);
     }
 
     @Override
@@ -74,15 +77,16 @@ public class MongoKieEngineRepositoryAdapter implements KieEngineRepositoryPort 
             Sort.by(direction, query.sortField().propertyName())
         );
 
+        String tenantId = TenantContextHolder.currentId();
         String term = query.search();
         Page<KieEngineDocument> result = term == null
-            ? repository.findAll(pageable)
+            ? repository.findByTenantId(tenantId, pageable)
             : repository
-                .findByEngineKeyContainingIgnoreCaseOrNameContainingIgnoreCaseOrDescriptionContainingIgnoreCaseOrModelNameContainingIgnoreCase(
-                    term,
-                    term,
-                    term,
-                    term,
+                .findByTenantIdAndEngineKeyContainingIgnoreCaseOrTenantIdAndNameContainingIgnoreCaseOrTenantIdAndDescriptionContainingIgnoreCaseOrTenantIdAndModelNameContainingIgnoreCase(
+                    tenantId, term,
+                    tenantId, term,
+                    tenantId, term,
+                    tenantId, term,
                     pageable
                 );
 

@@ -2,6 +2,7 @@ package com.plataformadecisao.runtime.evaluation.adapter.in.web;
 
 import com.plataformadecisao.core.evaluation.InvalidEvaluationInputException;
 import com.plataformadecisao.runtime.enrichment.domain.exception.EnrichmentUnavailableException;
+import com.plataformadecisao.runtime.ml.domain.exception.MlModelNotReadyException;
 import com.plataformadecisao.runtime.evaluation.adapter.in.web.dto.FieldViolationResponse;
 import com.plataformadecisao.runtime.evaluation.domain.exception.EngineSnapshotNotLoadedException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -88,6 +89,12 @@ public class RuntimeExceptionHandler {
     @ExceptionHandler(EnrichmentUnavailableException.class)
     ResponseEntity<ProblemDetail> onEnrichmentUnavailable(EnrichmentUnavailableException ex, HttpServletRequest request) {
         return build(HttpStatus.SERVICE_UNAVAILABLE, "enrichment-unavailable", "Conector de enriquecimento indisponível",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(MlModelNotReadyException.class)
+    ResponseEntity<ProblemDetail> onMlModelNotReady(MlModelNotReadyException ex, HttpServletRequest request) {
+        return build(HttpStatus.SERVICE_UNAVAILABLE, "ml-model-not-ready", "Modelo ML obrigatório não carregado",
             ex.getMessage(), ex.getCode(), List.of(), request);
     }
 

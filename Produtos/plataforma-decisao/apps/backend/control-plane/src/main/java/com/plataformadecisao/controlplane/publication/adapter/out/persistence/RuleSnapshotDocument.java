@@ -19,13 +19,13 @@ import org.springframework.data.mongodb.core.mapping.Document;
 @Document(collection = "rule_snapshots")
 @CompoundIndexes({
     @CompoundIndex(
-        name = "idx_rule_snapshots_engine_version_unique",
-        def = "{'engineKey': 1, 'versionNumber': 1}",
+        name = "idx_rule_snapshots_tenant_engine_version_unique",
+        def = "{'tenantId': 1, 'engineKey': 1, 'versionNumber': 1}",
         unique = true
     ),
     @CompoundIndex(
-        name = "idx_rule_snapshots_engine_version_desc",
-        def = "{'engineKey': 1, 'versionNumber': -1}"
+        name = "idx_rule_snapshots_tenant_engine_version_desc",
+        def = "{'tenantId': 1, 'engineKey': 1, 'versionNumber': -1}"
     ),
     @CompoundIndex(
         name = "idx_rule_snapshots_outbox_pending_claim",
@@ -36,6 +36,7 @@ public class RuleSnapshotDocument {
 
     @Id
     private String id;
+    private String tenantId = "default";
     private String engineKey;
     private Integer versionNumber;
     private ContractSnapshotSubdocument contractSnapshot;
@@ -90,6 +91,14 @@ public class RuleSnapshotDocument {
 
     public String getId() {
         return id;
+    }
+
+    public String getTenantId() {
+        return tenantId;
+    }
+
+    public void setTenantId(String tenantId) {
+        this.tenantId = tenantId;
     }
 
     public void setId(String id) {

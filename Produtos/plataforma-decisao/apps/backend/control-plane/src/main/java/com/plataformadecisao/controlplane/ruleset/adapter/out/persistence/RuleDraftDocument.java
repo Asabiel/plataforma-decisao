@@ -12,12 +12,14 @@ import org.springframework.data.mongodb.core.mapping.Document;
  * Documento MongoDB que representa o rascunho de regras na coleção {@code rule_drafts}.
  */
 @Document(collection = "rule_drafts")
-@CompoundIndex(name = "idx_rule_drafts_engine_key_unique", def = "{'engineKey': 1}", unique = true)
+@CompoundIndex(name = "idx_rule_drafts_tenant_engine_key_unique", def = "{'tenantId': 1, 'engineKey': 1}", unique = true)
 @CompoundIndex(name = "idx_rule_drafts_updated_at_desc", def = "{'updatedAt': -1}")
 public class RuleDraftDocument {
 
     @Id
     private String id;
+
+    private String tenantId = "default";
 
     private String engineKey;
     private String ruleType;
@@ -64,6 +66,14 @@ public class RuleDraftDocument {
 
     public String getId() {
         return id;
+    }
+
+    public String getTenantId() {
+        return tenantId;
+    }
+
+    public void setTenantId(String tenantId) {
+        this.tenantId = tenantId;
     }
 
     public void setId(String id) {

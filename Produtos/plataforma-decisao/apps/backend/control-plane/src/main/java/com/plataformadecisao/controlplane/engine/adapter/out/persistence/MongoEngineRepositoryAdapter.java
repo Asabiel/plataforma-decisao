@@ -7,6 +7,7 @@ import com.plataformadecisao.controlplane.engine.domain.model.EnginePage;
 import com.plataformadecisao.controlplane.engine.domain.model.SortDirection;
 import com.plataformadecisao.controlplane.engine.domain.port.in.ListEnginesUseCase.ListEnginesQuery;
 import com.plataformadecisao.controlplane.engine.domain.port.out.EngineRepositoryPort;
+import com.plataformadecisao.controlplane.tenant.application.service.TenantContextHolder;
 import com.plataformadecisao.core.engine.EngineKey;
 import java.util.Optional;
 import org.springframework.dao.DuplicateKeyException;
@@ -36,15 +37,17 @@ public class MongoEngineRepositoryAdapter implements EngineRepositoryPort {
 
     @Override
     public boolean existsByEngineKey(EngineKey engineKey) {
-        return repository.existsByEngineKey(engineKey.value());
+        return repository.existsByTenantIdAndEngineKey(TenantContextHolder.currentId(), engineKey.value());
     }
 
     @Override
     public DecisionEngine save(DecisionEngine engine) {
         try {
             EngineDocument document = mapper.toDocument(engine);
+            document.setTenantId(TenantContextHolder.currentId());
             if (engine.version() != null && engine.id() != null) {
                 repository.findById(engine.id()).ifPresent(existing -> {
+                    document.setTenantId(existing.getTenantId() == null ? TenantContextHolder.currentId() : existing.getTenantId());
                     document.setPublishedVersionSequence(existing.getPublishedVersionSequence());
                     document.setConnectorBindings(existing.getConnectorBindings());
                 });
@@ -60,7 +63,7 @@ public class MongoEngineRepositoryAdapter implements EngineRepositoryPort {
 
     @Override
     public Optional<DecisionEngine> findByEngineKey(EngineKey engineKey) {
-        return repository.findByEngineKey(engineKey.value()).map(mapper::toDomain);
+        return repository.findByTenantIdAndEngineKey(TenantContextHolder.currentId(), engineKey.value()).map(mapper::toDomain);
     }
 
     @Override
@@ -74,10 +77,13 @@ public class MongoEngineRepositoryAdapter implements EngineRepositoryPort {
             Sort.by(direction, query.sortField().propertyName())
         );
 
+        String tenantId = TenantContextHolder.currentId();
         Page<EngineDocument> result = query.search() == null
-            ? repository.findAll(pageable)
-            : repository.findByEngineKeyContainingIgnoreCaseOrNameContainingIgnoreCase(
+            ? repository.findByTenantId(tenantId, pageable)
+            : repository.findByTenantIdAndEngineKeyContainingIgnoreCaseOrTenantIdAndNameContainingIgnoreCase(
+                tenantId,
                 query.search(),
+                tenantId,
                 query.search(),
                 pageable
             );

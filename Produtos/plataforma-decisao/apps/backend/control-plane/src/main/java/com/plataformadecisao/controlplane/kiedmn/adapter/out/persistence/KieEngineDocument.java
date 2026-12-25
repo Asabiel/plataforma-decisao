@@ -17,6 +17,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
  * Documento MongoDB que representa um motor Apache KIE DMN na coleção segregada {@code kie_engines}.
  */
 @Document(collection = "kie_engines")
+@CompoundIndex(name = "idx_kie_engines_tenant_engine_key_unique", def = "{'tenantId': 1, 'engineKey': 1}", unique = true)
 @CompoundIndex(name = "idx_kie_engines_created_at_desc", def = "{'createdAt': -1}")
 @CompoundIndex(name = "idx_kie_engines_name", def = "{'name': 1}")
 public class KieEngineDocument {
@@ -24,7 +25,8 @@ public class KieEngineDocument {
     @Id
     private String id;
 
-    @Indexed(name = "idx_kie_engines_engine_key_unique", unique = true)
+    private String tenantId = "default";
+
     private String engineKey;
 
     private String engineType;
@@ -59,6 +61,14 @@ public class KieEngineDocument {
 
     public void setId(String id) {
         this.id = id;
+    }
+
+    public String getTenantId() {
+        return tenantId;
+    }
+
+    public void setTenantId(String tenantId) {
+        this.tenantId = tenantId;
     }
 
     public String getEngineKey() {

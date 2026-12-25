@@ -167,8 +167,8 @@ class KieDmnPublicationControlPlaneIT {
             .map(IndexInfo::getName)
             .toList();
         assertThat(snapshotIndexes).contains(
-            "idx_kie_snapshots_engine_version_unique",
-            "idx_kie_snapshots_engine_version_desc",
+            "idx_kie_snapshots_tenant_engine_version_unique",
+            "idx_kie_snapshots_tenant_engine_version_desc",
             "idx_kie_snapshots_outbox_pending_claim"
         );
         List<String> idempIndexes = mongoTemplate.indexOps("kie_idempotency_keys").getIndexInfo().stream()

@@ -1,6 +1,27 @@
 package com.plataformadecisao.controlplane.engine.adapter.in.web;
 
 import com.plataformadecisao.controlplane.analysis.domain.exception.StaticAnalysisBlockedException;
+import com.plataformadecisao.controlplane.ai.domain.exception.AiExceptions.AiProviderDisabledException;
+import com.plataformadecisao.controlplane.ai.domain.exception.AiExceptions.AiProviderUnavailableException;
+import com.plataformadecisao.controlplane.ai.domain.exception.AiExceptions.AiRateLimitExceededException;
+import com.plataformadecisao.controlplane.ai.domain.exception.AiExceptions.InvalidCounterfactualRequestException;
+import com.plataformadecisao.controlplane.gitops.domain.exception.GitOpsExceptions.GitOpsConfigNotFoundException;
+import com.plataformadecisao.controlplane.gitops.domain.exception.GitOpsExceptions.InvalidGitOpsConfigException;
+import com.plataformadecisao.controlplane.gitops.domain.exception.GitOpsExceptions.InvalidWebhookSignatureException;
+import com.plataformadecisao.controlplane.mlregistry.domain.exception.MlRegistryExceptions.InvalidMlArtifactException;
+import com.plataformadecisao.controlplane.mlregistry.domain.exception.MlRegistryExceptions.InvalidMlBindingException;
+import com.plataformadecisao.controlplane.mlregistry.domain.exception.MlRegistryExceptions.MlArtifactTooLargeException;
+import com.plataformadecisao.controlplane.mlregistry.domain.exception.MlRegistryExceptions.MlModelAlreadyExistsException;
+import com.plataformadecisao.controlplane.mlregistry.domain.exception.MlRegistryExceptions.MlModelInUseException;
+import com.plataformadecisao.controlplane.mlregistry.domain.exception.MlRegistryExceptions.MlModelNotFoundException;
+import com.plataformadecisao.controlplane.promotion.domain.exception.PromotionExceptions.BundleChecksumMismatchException;
+import com.plataformadecisao.controlplane.promotion.domain.exception.PromotionExceptions.InvalidBundleSignatureException;
+import com.plataformadecisao.controlplane.promotion.domain.exception.PromotionExceptions.MissingBundleDependencyException;
+import com.plataformadecisao.controlplane.promotion.domain.exception.PromotionExceptions.PromotionBundleNotFoundException;
+import com.plataformadecisao.controlplane.tenant.domain.exception.TenantExceptions.InvalidTenantException;
+import com.plataformadecisao.controlplane.tenant.domain.exception.TenantExceptions.TenantAccessDeniedException;
+import com.plataformadecisao.controlplane.tenant.domain.exception.TenantExceptions.TenantAlreadyExistsException;
+import com.plataformadecisao.controlplane.tenant.domain.exception.TenantExceptions.TenantNotFoundException;
 import com.plataformadecisao.controlplane.analytics.domain.exception.AnalyticsExceptions.DriftAlertInvalidStateException;
 import com.plataformadecisao.controlplane.analytics.domain.exception.AnalyticsExceptions.DriftAlertNotFoundException;
 import com.plataformadecisao.controlplane.analytics.domain.exception.AnalyticsExceptions.InvalidAnalyticsQueryException;
@@ -590,6 +611,68 @@ public class GlobalExceptionHandler {
             : (ex instanceof InvalidConnectorException e ? e.getCode() : ((InvalidBindingException) ex).getCode());
         return build(HttpStatus.UNPROCESSABLE_CONTENT, BUSINESS_SLUG, "Política de conector violada",
             ex.getMessage(), code, List.of(), request);
+    }
+
+    @ExceptionHandler({TenantNotFoundException.class, MlModelNotFoundException.class, PromotionBundleNotFoundException.class, GitOpsConfigNotFoundException.class})
+    ResponseEntity<ProblemDetail> onOnda4NotFound(RuntimeException ex, HttpServletRequest request) {
+        String code = ex instanceof TenantNotFoundException e ? e.getCode()
+            : (ex instanceof MlModelNotFoundException e ? e.getCode()
+            : (ex instanceof PromotionBundleNotFoundException e ? e.getCode() : ((GitOpsConfigNotFoundException) ex).getCode()));
+        return build(HttpStatus.NOT_FOUND, "resource-not-found", "Recurso não encontrado", ex.getMessage(), code, List.of(), request);
+    }
+
+    @ExceptionHandler({TenantAlreadyExistsException.class, MlModelAlreadyExistsException.class, MlModelInUseException.class})
+    ResponseEntity<ProblemDetail> onOnda4Conflict(RuntimeException ex, HttpServletRequest request) {
+        String code = ex instanceof TenantAlreadyExistsException e ? e.getCode()
+            : (ex instanceof MlModelAlreadyExistsException e ? e.getCode() : ((MlModelInUseException) ex).getCode());
+        return build(HttpStatus.CONFLICT, "resource-conflict", "Conflito de recurso", ex.getMessage(), code, List.of(), request);
+    }
+
+    @ExceptionHandler(TenantAccessDeniedException.class)
+    ResponseEntity<ProblemDetail> onTenantAccessDenied(TenantAccessDeniedException ex, HttpServletRequest request) {
+        return build(HttpStatus.FORBIDDEN, "tenant-access-denied", "Acesso ao tenant negado", ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(InvalidTenantException.class)
+    ResponseEntity<ProblemDetail> onInvalidTenant(InvalidTenantException ex, HttpServletRequest request) {
+        return build(HttpStatus.BAD_REQUEST, VALIDATION_SLUG, VALIDATION_TITLE, ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(MlArtifactTooLargeException.class)
+    ResponseEntity<ProblemDetail> onMlArtifactTooLarge(MlArtifactTooLargeException ex, HttpServletRequest request) {
+        return build(HttpStatus.CONTENT_TOO_LARGE, "model-artifact-too-large", "Artefato ML acima do limite", ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler({
+        InvalidMlArtifactException.class, InvalidMlBindingException.class,
+        InvalidCounterfactualRequestException.class, InvalidBundleSignatureException.class,
+        BundleChecksumMismatchException.class, MissingBundleDependencyException.class,
+        InvalidGitOpsConfigException.class
+    })
+    ResponseEntity<ProblemDetail> onOnda4Unprocessable(RuntimeException ex, HttpServletRequest request) {
+        String code = ex instanceof InvalidMlArtifactException e ? e.getCode()
+            : (ex instanceof InvalidMlBindingException e ? e.getCode()
+            : (ex instanceof InvalidCounterfactualRequestException e ? e.getCode()
+            : (ex instanceof InvalidBundleSignatureException e ? e.getCode()
+            : (ex instanceof BundleChecksumMismatchException e ? e.getCode()
+            : (ex instanceof MissingBundleDependencyException e ? e.getCode() : ((InvalidGitOpsConfigException) ex).getCode())))));
+        return build(HttpStatus.UNPROCESSABLE_CONTENT, BUSINESS_SLUG, "Regra de negócio violada", ex.getMessage(), code, List.of(), request);
+    }
+
+    @ExceptionHandler(InvalidWebhookSignatureException.class)
+    ResponseEntity<ProblemDetail> onInvalidWebhookSignature(InvalidWebhookSignatureException ex, HttpServletRequest request) {
+        return build(HttpStatus.UNAUTHORIZED, "invalid-webhook-signature", "Assinatura de webhook inválida", ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(AiRateLimitExceededException.class)
+    ResponseEntity<ProblemDetail> onAiRateLimit(AiRateLimitExceededException ex, HttpServletRequest request) {
+        return build(HttpStatus.TOO_MANY_REQUESTS, "rate-limit-exceeded", "Limite de taxa excedido", ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler({AiProviderDisabledException.class, AiProviderUnavailableException.class})
+    ResponseEntity<ProblemDetail> onAiUnavailable(RuntimeException ex, HttpServletRequest request) {
+        String code = ex instanceof AiProviderDisabledException e ? e.getCode() : ((AiProviderUnavailableException) ex).getCode();
+        return build(HttpStatus.SERVICE_UNAVAILABLE, "ai-unavailable", "Assistente IA indisponível", ex.getMessage(), code, List.of(), request);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

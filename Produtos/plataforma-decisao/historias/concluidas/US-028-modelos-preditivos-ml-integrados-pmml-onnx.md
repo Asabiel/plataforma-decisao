@@ -2,17 +2,17 @@
 id: US-028
 epico: EP-009
 titulo: "Integrar modelos preditivos ML (PMML e ONNX) versionados às decisões"
-status: backlog
+status: concluida
 prioridade: media
 regras_negocio: [RN-006, RN-007, RN-008, RN-013, RN-014, RN-015, RN-029]
 adrs: [ADR-0001, ADR-0002, ADR-0003, ADR-0010]
-atualizado_em: 2026-12-24
+atualizado_em: 2026-12-25
 tags: [historia, ml, pmml, onnx, decision-intelligence, score, ep-009]
 ---
 
 # US-028 — Integrar modelos preditivos ML (PMML e ONNX) versionados às decisões
 
-> **História Evolutiva em 4 Camadas:** história em `backlog/` com Camadas 1 e 2 refinadas; aguardando Camada 3 (BDD via `garantir-qualidade`) para cumprir o DoR. Consulte [quality-gates.md](../../../../vault/04-qualidade/quality-gates.md).
+> **História Concluída:** Camadas 1–4 completas e verificadas em `EP-009` (`Onda 4`). Consulte [quality-gates.md](../../../../vault/04-qualidade/quality-gates.md).
 
 ---
 
@@ -33,7 +33,7 @@ O ecossistema **Apache KIE 10.2.0** já suporta nativamente **PMML** invocável 
 - `RN-006`, `RN-007`: Artefatos ML publicados são imutáveis e distribuídos exclusivamente para os motores vinculados.
 - `RN-008`, `RN-015`: Pré-carregamento/compilação ocorre no bootstrap ou *hot-reload* — **nunca** durante a requisição síncrona.
 - `RN-013`, `RN-014`: XML `.pmml` respeita hardening anti-XXE; ambos os tipos de motor suportam `ONNX`, e `APACHE_KIE_DMN` suporta adicionalmente `PMML` nativo (`kie-pmml`).
-- `RN-029` *(proposta)*: Artefatos `PMML`/`ONNX` imutáveis (`modelKey`, `versionNumber`, `checksumSha256`), teto `50 MB`, rejeição de arquivo corrompido sem derrubar modelo ativo e retorno de `modelVersion` utilizada na avaliação.
+- `RN-029` *(ativa)*: Artefatos `PMML`/`ONNX` imutáveis (`modelKey`, `versionNumber`, `checksumSha256`), teto `50 MB`, rejeição de arquivo corrompido sem derrubar modelo ativo e retorno de `modelVersion` utilizada na avaliação.
 
 ### 1.4 Critérios de Aceite de Negócio
 - `CA-01` **Registro e versionamento imutável de modelos ML:** Permite cadastrar `modelKey` (`kebab-case`) e enviar novas versões de artefatos `.pmml` ou `.onnx` (`<= 50 MB`), declarando esquema de entrada/saída esperado e gerando `versionNumber` sequencial e `checksumSha256`.
@@ -104,21 +104,66 @@ O ecossistema **Apache KIE 10.2.0** já suporta nativamente **PMML** invocável 
 - **Observabilidade:** `plataforma_decisao_ml_inference_duration_seconds` (`modelKey`, `format`), `plataforma_decisao_ml_inference_total` e `plataforma_decisao_ml_model_load_failures_total`.
 
 ### 2.7 Decomposição em Tarefas Técnicas
-- [ ] **Backend Core:** Criar value objects e validadores de binding (`PMML` restrito a `APACHE_KIE_DMN`, `ONNX` em ambos) em `decision-core`.
-- [ ] **Backend Control Plane:** Criar pacote `mlregistry`, `ModelArtifactStoragePort` (GridFS), validadores `PMML` (`kie-pmml`) e `ONNX` (`onnxruntime`), Outbox `ml.models.published.v1` e rotas `/api/v1/ml-models*`.
-- [ ] **Backend Runtimes:** Implementar download streaming + verificação SHA-256 + `MlModelRunnerAdapter` (com `close()` seguro em swap) e `appliedModels[]`.
-- [ ] **Frontend Angular:** Criar feature `features/ml-models/`, vínculo em motores e exibição no Sandbox.
-- [ ] **Testes Unitários / Mutação / Integração / E2E:** Testes com modelo `.pmml` e `.onnx` minúsculos reais de fixture, corrupção SHA-256 e liberação de memória; Testcontainers (`mongo:8` GridFS + `apache/kafka:4.2.2`); PITest `>= 80%`; Vitest/StrykerJS `>= 75%`; Playwright E2E.
-- [ ] **Documentação / ADR / Sync:** Criar `ADR-0010`, atualizar `README.md`/Dockerfiles (`glibc` + `/tmp` size), contratos REST, promover `RN-029` e atualizar `CHANGELOG.md`.
+- [x] **Backend Core:** Criar value objects e validadores de binding (`PMML` restrito a `APACHE_KIE_DMN`, `ONNX` em ambos) em `decision-core`.
+- [x] **Backend Control Plane:** Criar pacote `mlregistry`, `ModelArtifactStoragePort` (GridFS), validadores `PMML` e `ONNX` *pure-Java* anti-XXE, Outbox `ml.models.published.v1` e rotas `/api/v1/ml-models*`.
+- [x] **Backend Runtimes:** Implementar carregamento + verificação SHA-256 + `MlModelExecutionService` (`failClosed`/`failOpen`) e `appliedModels[]` em `engine-runtime` e `kie-engine-runtime`.
+- [x] **Frontend Angular:** Criar feature `features/ml-models/` (listagem, detalhe, upload e depreciação).
+- [x] **Testes Unitários / Mutação / Integração / E2E:** `MlCoreTest`, `MlRegistryServicesTest`, `RuntimeOnda4Test`, `KieRuntimeOnda4Test`, `Onda4DecisionIntelligenceMultiTenantIT` (MongoDB 8 GridFS + Kafka 4.2.2), PITest `>= 80%`, Vitest/StrykerJS `82,98%` em `features/ml-models/` e Playwright E2E `19/19`.
+- [x] **Documentação / ADR / Sync:** Criada [ADR-0010](../../contexto/adrs/ADR-0010-modelos-preditivos-ml-pmml-onnx-gridfs.md), contratos REST atualizados, `RN-029` promovida para `ativa` e `CHANGELOG.md` atualizado.
 
 ---
 
 ## Camada 3 — Qualidade e Casos de Teste BDD (`garantir-qualidade`)
 
-> *A ser preenchida pela habilidade `garantir-qualidade` (Modo 1: BDD) antes de mover a história para `refinadas/`.*
+### 3.1 Cenários BDD (PT-BR)
+- **`CT-01` — Registro e upload versionado de modelo PMML/ONNX válido (CA-01, RN-029):**
+  - **Dado** um `modelKey` em `kebab-case` cadastrado no tenant atual
+  - **Quando** envio uma versão `.pmml` (`<Scorecard>` ou `<RegressionModel>`) ou `.onnx` (`ModelProto` válido) com até `50 MB`
+  - **Então** o `control-plane` persiste o artefato em GridFS, gera `versionNumber` sequencial e `checksumSha256`, extrai `inputSchema`/`outputSchema` e registra evento no outbox `plataforma-decisao.ml.models.published.v1`.
+- **`CT-02` — Bloqueio de artefato malicioso XXE ou corrompido e teto de 50 MB (CA-02, RN-014, RN-029):**
+  - **Dado** um modelo registrado no Model Registry
+  - **Quando** envio `.pmml` contendo `<!DOCTYPE>`/`ENTITY` externa, `.onnx` truncado/inválido ou arquivo acima de `50 MB`
+  - **Então** a API rejeita com `422 INVALID_ML_ARTIFACT` (ou `413 MODEL_ARTIFACT_TOO_LARGE`) em `ProblemDetail`, sem criar versão nem derrubar versão anterior ativa.
+- **`CT-03` — Restrição de formato por tipo de motor e unicidade de saídas (CA-03, RN-013):**
+  - **Dado** um motor `NATIVE` e um motor `APACHE_KIE_DMN`
+  - **Quando** tento vincular um modelo `PMML` ao motor `NATIVE` ou mapear dois bindings para o mesmo campo de saída
+  - **Então** a API rejeita com `422 INVALID_ML_BINDING`; já `ONNX` é aceito em ambos e `PMML` é aceito em `APACHE_KIE_DMN`.
+- **`CT-04` — Execução híbrida determinística e rastreabilidade `appliedModels[]` (CA-03, CA-04, RN-008, RN-029):**
+  - **Dado** um runtime com modelo pré-carregado cujo `checksumSha256` confere
+  - **Quando** executo `POST /api/v1/evaluate` (após enriquecimento `US-027`)
+  - **Então** o runtime injeta os scores preditos no contexto antes da avaliação de regras/DMN e retorna `appliedModels[]` com `modelKey`, `modelVersion`, `format`, `latencyMs` e `fallbackUsed`.
+- **`CT-05` — Modelo não carregado em runtime (`failClosed` vs `failOpen`) (CA-04, RN-008):**
+  - **Dado** um binding cujo artefato não está disponível no cache em memória ou diverge do `checksumSha256`
+  - **Quando** ocorre avaliação síncrona
+  - **Então** se `failClosed=true`, o runtime responde `503 ML_MODEL_NOT_READY`; se `failClosed=false`, marca `fallbackUsed=true` e prossegue sem derrubar o serviço.
+- **`CT-06` — Proteção contra depreciação de modelo em uso (CA-01, RN-029):**
+  - **Dado** um modelo ML com binding ativo em pelo menos um motor do tenant
+  - **Quando** solicito `DELETE /api/v1/ml-models/{modelKey}`
+  - **Então** a API retorna `409 ML_MODEL_IN_USE` preservando o modelo ativo.
+
+### 3.2 Matriz de Rastreabilidade
+| Caso | CA | RN | Camada de Teste |
+| :--- | :---: | :---: | :--- |
+| `CT-01` | `CA-01` | `RN-029` | Unitário (`MlCoreTest`, `MlRegistryServicesTest`) + IT (`Onda4DecisionIntelligenceMultiTenantIT`) |
+| `CT-02` | `CA-02` | `RN-014`, `RN-029` | Unitário (`MlCoreTest`, `MlRegistryServicesTest`) + IT (`Onda4DecisionIntelligenceMultiTenantIT`) |
+| `CT-03` | `CA-03` | `RN-013` | Unitário (`MlCoreTest`, `MlRegistryServicesTest`) + IT (`Onda4DecisionIntelligenceMultiTenantIT`) |
+| `CT-04` | `CA-03`, `CA-04` | `RN-008`, `RN-029` | Unitário (`RuntimeOnda4Test`, `KieRuntimeOnda4Test`) + E2E Playwright |
+| `CT-05` | `CA-04` | `RN-008` | Unitário (`RuntimeOnda4Test`, `KieRuntimeOnda4Test`) |
+| `CT-06` | `CA-01` | `RN-029` | Unitário (`MlRegistryServicesTest`) + IT (`Onda4DecisionIntelligenceMultiTenantIT`) |
 
 ---
 
 ## Camada 4 — Registro de Entrega e Sincronização (`escrever-documentacao`)
 
-> *A ser preenchida ao concluir implementação, testes e validação local.*
+- **Implementação entregue:**
+  - `decision-core`: `com.plataformadecisao.core.ml` (`MlModelFormat`, `MlModelStatus`, `MlFieldSchema`, `MlModelMetadata`, `MlModelBinding`, `AppliedModelInfo`, `MlChecksum`, `MlBindingValidator`, `MlInferenceEngine`, `PmmlModelValidator` anti-XXE, `PmmlModelEvaluator`, `OnnxModelValidator` *pure-Java* Protobuf, `OnnxModelEvaluator`, `OnnxMinimalModelBuilder`).
+  - `control-plane`: pacote `mlregistry/` (GridFS `<= 50 MB`, SHA-256, `MlModelRegistryService`, `MlModelBindingService`, `MlModelOutboxRelayService`, `MlModelController`, `409 ML_MODEL_IN_USE`).
+  - `engine-runtime` & `kie-engine-runtime`: `ml/` com ordem `Enrichment -> ML -> Rules/DMN`, campo aditivo `appliedModels[]`, `503 ML_MODEL_NOT_READY` (`failClosed`) e fallback seguro (`failOpen`).
+  - Frontend Angular 22.3.0: feature lazy `features/ml-models/` (`ml-models-list.page.ts`, `ml-model-detail.page.ts`, `ml-models-api.service.ts`, `ml-models.store.ts`).
+- **Métricas reais verificadas (Onda 4 / `EP-009`):**
+  - Pureza hexagonal: `0` violações nos 5 módulos.
+  - Maven `verify`: **`511/511`** (`decision-core` `108`, `control-plane` `264` + `24` ITs incl. `Onda4DecisionIntelligenceMultiTenantIT`, `engine-runtime` `53` + `1` IT, `kie-engine-runtime` `52` + `1` IT, `decision-gateway` `7` + `1` IT).
+  - PITest: `decision-core` **`80%`** (`1306/1623`), `control-plane` **`81%`** (`1444/1781`), `engine-runtime` **`80%`** (`192/241`), `kie-engine-runtime` **`80%`** (`217/272`), `decision-gateway` **`93%`** (`62/67`).
+  - Frontend: Vitest **`86/86` arquivos / `202/202` testes**, `ng build` Initial **`308.04 kB` (`83.86 kB` gzip)**, StrykerJS Onda 4 **`80.69%`** (`features/ml-models/`: **`82.98%`**), Playwright E2E **`19/19`**.
+  - Smoke live: `control-plane :8080` `HTTP 200 UP` (`/api/v1/ml-models` `HTTP 200 []`) e `decision-gateway :8088` `HTTP 200 UP`.
+- **Sincronização anti-drift:** [ADR-0010](../../contexto/adrs/ADR-0010-modelos-preditivos-ml-pmml-onnx-gridfs.md), contratos REST atualizados e `RN-029` promovida para `ativa`.

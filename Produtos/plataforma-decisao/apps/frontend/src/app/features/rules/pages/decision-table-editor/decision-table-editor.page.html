@@ -17,6 +17,9 @@
       }
     </div>
     <div class="row-actions">
+      <button type="button" class="btn btn--secondary" (click)="showAiDrawer.set(!showAiDrawer())" data-testid="toggle-ai-drawer-btn">
+        {{ showAiDrawer() ? 'Fechar IA' : 'Assistente IA' }}
+      </button>
       <button type="button" class="btn btn--secondary" (click)="onAnalyzeRules()" [disabled]="analyzing()">
         {{ analyzing() ? 'Analisando...' : 'Analisar regras' }}
       </button>
@@ -39,6 +42,14 @@
   />
 
   <app-static-analysis-panel [report]="analysisReport()" />
+
+  @if (showAiDrawer()) {
+    <app-ai-draft-drawer
+      engineType="NATIVE"
+      [engineKey]="engineKey()"
+      (applyDraft)="onApplyAiDraft($event)"
+    />
+  }
 
   @if (store.savedSuccess()) {
     <div class="save-banner card" role="status" aria-live="polite">

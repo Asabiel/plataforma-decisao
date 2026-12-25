@@ -6,6 +6,7 @@ import com.plataformadecisao.controlplane.publication.domain.model.RuleSnapshot;
 import com.plataformadecisao.controlplane.publication.domain.model.RuleVersionSummary;
 import com.plataformadecisao.controlplane.publication.domain.port.out.PublicationOutboxPort;
 import com.plataformadecisao.controlplane.publication.domain.port.out.RuleSnapshotRepositoryPort;
+import com.plataformadecisao.controlplane.tenant.application.service.TenantContextHolder;
 import com.plataformadecisao.core.engine.EngineKey;
 import java.time.Duration;
 import java.time.Instant;
@@ -59,7 +60,9 @@ public class MongoRuleSnapshotRepositoryAdapter implements RuleSnapshotRepositor
     @Override
     public RuleSnapshot save(RuleSnapshot snapshot) {
         try {
-            RuleSnapshotDocument inserted = mongoTemplate.insert(mapper.toDocument(snapshot));
+            RuleSnapshotDocument doc = mapper.toDocument(snapshot);
+            doc.setTenantId(TenantContextHolder.currentId());
+            RuleSnapshotDocument inserted = mongoTemplate.insert(doc);
             return mapper.toDomain(inserted);
         } catch (DuplicateKeyException ex) {
             throw new IllegalStateException(
@@ -77,19 +80,20 @@ public class MongoRuleSnapshotRepositoryAdapter implements RuleSnapshotRepositor
 
     @Override
     public Optional<RuleSnapshot> findLatestByEngineKey(EngineKey engineKey) {
-        return repository.findTopByEngineKeyOrderByVersionNumberDesc(engineKey.value())
+        return repository.findTopByTenantIdAndEngineKeyOrderByVersionNumberDesc(TenantContextHolder.currentId(), engineKey.value())
             .map(mapper::toDomain);
     }
 
     @Override
     public Optional<RuleSnapshot> findByEngineKeyAndVersion(EngineKey engineKey, int versionNumber) {
-        return repository.findByEngineKeyAndVersionNumber(engineKey.value(), versionNumber)
+        return repository.findByTenantIdAndEngineKeyAndVersionNumber(TenantContextHolder.currentId(), engineKey.value(), versionNumber)
             .map(mapper::toDomain);
     }
 
     @Override
     public PublishedVersionsPage findPageByEngineKeyOrderByVersionDesc(EngineKey engineKey, int page, int size) {
-        Page<RuleSnapshotDocument> result = repository.findByEngineKeyOrderByVersionNumberDesc(
+        Page<RuleSnapshotDocument> result = repository.findByTenantIdAndEngineKeyOrderByVersionNumberDesc(
+            TenantContextHolder.currentId(),
             engineKey.value(),
             PageRequest.of(page, size)
         );

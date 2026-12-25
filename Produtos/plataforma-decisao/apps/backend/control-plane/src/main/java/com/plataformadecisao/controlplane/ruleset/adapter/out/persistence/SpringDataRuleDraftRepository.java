@@ -9,4 +9,6 @@ import org.springframework.data.mongodb.repository.MongoRepository;
 public interface SpringDataRuleDraftRepository extends MongoRepository<RuleDraftDocument, String> {
 
     Optional<RuleDraftDocument> findByEngineKey(String engineKey);
+
+    Optional<RuleDraftDocument> findByTenantIdAndEngineKey(String tenantId, String engineKey);
 }

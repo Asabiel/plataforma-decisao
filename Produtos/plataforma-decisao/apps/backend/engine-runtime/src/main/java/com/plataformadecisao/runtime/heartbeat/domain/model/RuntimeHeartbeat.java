@@ -17,7 +17,8 @@ public record RuntimeHeartbeat(
     long executionsLastMinute,
     String lifecycleState,
     String nodeName,
-    String podNamespace
+    String podNamespace,
+    String tenantId
 ) {
 
     public static final int MAX_INSTANCE_ID_LENGTH = 120;
@@ -32,7 +33,22 @@ public record RuntimeHeartbeat(
         Instant timestamp,
         String hostAddress
     ) {
-        this(engineKey, instanceId, activeVersion, startedAt, timestamp, hostAddress, 0L, LIFECYCLE_RUNNING, null, null);
+        this(engineKey, instanceId, activeVersion, startedAt, timestamp, hostAddress, 0L, LIFECYCLE_RUNNING, null, null, "default");
+    }
+
+    public RuntimeHeartbeat(
+        EngineKey engineKey,
+        String instanceId,
+        Integer activeVersion,
+        Instant startedAt,
+        Instant timestamp,
+        String hostAddress,
+        long executionsLastMinute,
+        String lifecycleState,
+        String nodeName,
+        String podNamespace
+    ) {
+        this(engineKey, instanceId, activeVersion, startedAt, timestamp, hostAddress, executionsLastMinute, lifecycleState, nodeName, podNamespace, "default");
     }
 
     public RuntimeHeartbeat {
@@ -61,6 +77,7 @@ public record RuntimeHeartbeat(
         }
         nodeName = (nodeName == null || nodeName.isBlank()) ? null : nodeName.trim();
         podNamespace = (podNamespace == null || podNamespace.isBlank()) ? null : podNamespace.trim();
+        tenantId = (tenantId == null || tenantId.isBlank()) ? "default" : tenantId.trim();
     }
 
     public String partitionKey() {

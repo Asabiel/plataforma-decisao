@@ -44,7 +44,8 @@ public class KieEvaluationWebMapper {
                 .toList(),
             outcome.decisionId(),
             outcome.variant(),
-            outcome.enrichmentWarnings()
+            outcome.enrichmentWarnings(),
+            outcome.appliedModels()
         );
     }
 

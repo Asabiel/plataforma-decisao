@@ -2,9 +2,9 @@
 id: EP-009
 tipo: epico
 camada: contexto-projeto
-status: rascunho
+status: concluido
 prioridade: media
-atualizado_em: 2026-12-24
+atualizado_em: 2026-12-25
 tags: [epico, decision-intelligence, ml, pmml, onnx, ia, contrafactual, multi-tenancy, gitops]
 ---
 
@@ -32,9 +32,9 @@ tags: [epico, decision-intelligence, ml, pmml, onnx, ia, contrafactual, multi-te
 
 | Ordem | História | Foco de Valor (Vertical Slice) | Status |
 | :---: | :--- | :--- | :---: |
-| 1 | [US-028](../../historias/backlog/US-028-modelos-preditivos-ml-integrados-pmml-onnx.md) | Registro versionado e execução híbrida de modelos preditivos `PMML` e `ONNX` | `backlog` |
-| 2 | [US-029](../../historias/backlog/US-029-assistente-autoria-ia-e-explicacoes-contrafactuais.md) | Assistente de autoria por IA (somente `DRAFT`) e explicações contrafactuais no Sandbox | `backlog` |
-| 3 | [US-030](../../historias/backlog/US-030-promocao-multi-ambiente-multi-tenancy-gitops.md) | Multi-tenancy lógico, pacotes de promoção assinados (`DEV → HML → PRD`) e sincronização GitOps | `backlog` |
+| 1 | [US-028](../../historias/concluidas/US-028-modelos-preditivos-ml-integrados-pmml-onnx.md) | Registro versionado e execução híbrida de modelos preditivos `PMML` e `ONNX` | `concluida` |
+| 2 | [US-029](../../historias/concluidas/US-029-assistente-autoria-ia-e-explicacoes-contrafactuais.md) | Assistente de autoria por IA (somente `DRAFT`) e explicações contrafactuais no Sandbox | `concluida` |
+| 3 | [US-030](../../historias/concluidas/US-030-promocao-multi-ambiente-multi-tenancy-gitops.md) | Multi-tenancy lógico, pacotes de promoção assinados (`DEV → HML → PRD`) e sincronização GitOps | `concluida` |
 
 ---
 
