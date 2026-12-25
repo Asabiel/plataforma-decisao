@@ -8,6 +8,7 @@ import com.plataformadecisao.controlplane.kiedmn.application.service.KieDmnPubli
 import com.plataformadecisao.controlplane.kiedmn.application.service.KieDmnPublicationService;
 import com.plataformadecisao.controlplane.kiedmn.application.service.KieDmnSandboxSimulationService;
 import com.plataformadecisao.controlplane.kiedmn.application.service.KieEngineManagementService;
+import com.plataformadecisao.controlplane.kiedmn.application.service.RollbackKieDmnVersionService;
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.DmnModelValidatorPort;
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieDmnDraftRepositoryPort;
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieDmnEvaluatorPort;
@@ -156,6 +157,26 @@ public class KieEngineBeanConfig {
             engineRepositoryPort,
             draftRepositoryPort,
             modelValidatorPort,
+            snapshotRepositoryPort,
+            versionSequencePort,
+            idempotencyStorePort,
+            outboxRelay,
+            systemClock,
+            () -> UUID.randomUUID().toString()
+        );
+    }
+
+    @Bean
+    RollbackKieDmnVersionService rollbackKieDmnVersionService(
+        KieEngineRepositoryPort engineRepositoryPort,
+        KieDmnSnapshotRepositoryPort snapshotRepositoryPort,
+        KieEngineVersionSequencePort versionSequencePort,
+        KieIdempotencyStorePort idempotencyStorePort,
+        KieDmnPublicationOutboxRelay outboxRelay,
+        Clock systemClock
+    ) {
+        return new RollbackKieDmnVersionService(
+            engineRepositoryPort,
             snapshotRepositoryPort,
             versionSequencePort,
             idempotencyStorePort,

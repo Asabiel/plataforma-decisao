@@ -35,6 +35,7 @@ export class VersionsStore {
   private readonly _error = signal<ProblemDetail | null>(null);
   private readonly _publishError = signal<ProblemDetail | null>(null);
   private readonly _lastPublishedVersion = signal<number | null>(null);
+  private readonly _pendingApprovalId = signal<string | null>(null);
 
   readonly engine = this._engine.asReadonly();
   readonly draft = this._draft.asReadonly();
@@ -50,6 +51,7 @@ export class VersionsStore {
   readonly error = this._error.asReadonly();
   readonly publishError = this._publishError.asReadonly();
   readonly lastPublishedVersion = this._lastPublishedVersion.asReadonly();
+  readonly pendingApprovalId = this._pendingApprovalId.asReadonly();
 
   readonly activeVersionNumber = computed<number | null>(() => {
     const engineVersion = this._engine()?.latestPublishedVersion;
@@ -135,10 +137,11 @@ export class VersionsStore {
     this._publishing.set(true);
     this._publishError.set(null);
     this._lastPublishedVersion.set(null);
+    this._pendingApprovalId.set(null);
 
     try {
       const trimmedNotes = releaseNotes?.trim() ?? '';
-      const snapshot = await firstValueFrom(
+      const response = (await firstValueFrom(
         this.versionsApi.publish(
           engineKey,
           {
@@ -147,11 +150,16 @@ export class VersionsStore {
           },
           idempotencyKey
         )
-      );
+      )) as RuleSnapshotResponse & { changeRequestId?: string };
 
-      this._lastPublishedVersion.set(snapshot.versionNumber);
+      if (response.changeRequestId) {
+        this._pendingApprovalId.set(response.changeRequestId);
+        return null;
+      }
+
+      this._lastPublishedVersion.set(response.versionNumber);
       await this.refreshAfterPublish(engineKey);
-      return snapshot;
+      return response;
     } catch (err: unknown) {
       this._publishError.set(normalizeHttpError(err));
       return null;

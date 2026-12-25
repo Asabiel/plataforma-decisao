@@ -3,7 +3,10 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { PagedResponse } from '../../engines/models/engine.model';
 import {
+  NativeVersionDiffResponse,
+  PendingApprovalResponse,
   PublishRuleRequest,
+  RollbackRequest,
   RuleSnapshotResponse,
   RuleVersionSummaryResponse,
 } from '../models/version.model';
@@ -49,6 +52,32 @@ export class VersionsApiService {
     }
     return this.http.post<RuleSnapshotResponse>(
       `${this.baseUrl}/${encodeURIComponent(engineKey)}/publish`,
+      request,
+      { headers }
+    );
+  }
+
+  getDiff(engineKey: string, from: string, to: string): Observable<NativeVersionDiffResponse> {
+    const params = new HttpParams().set('from', from).set('to', to);
+    return this.http.get<NativeVersionDiffResponse>(
+      `${this.baseUrl}/${encodeURIComponent(engineKey)}/versions/diff`,
+      { params }
+    );
+  }
+
+  rollback(
+    engineKey: string,
+    versionNumber: number,
+    request: RollbackRequest,
+    idempotencyKey?: string
+  ): Observable<RuleSnapshotResponse | PendingApprovalResponse> {
+    let headers = new HttpHeaders();
+    const trimmedKey = idempotencyKey?.trim();
+    if (trimmedKey && trimmedKey.length > 0) {
+      headers = headers.set('Idempotency-Key', trimmedKey);
+    }
+    return this.http.post<RuleSnapshotResponse | PendingApprovalResponse>(
+      `${this.baseUrl}/${encodeURIComponent(engineKey)}/versions/${versionNumber}/rollback`,
       request,
       { headers }
     );

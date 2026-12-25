@@ -36,4 +36,20 @@ export const ENGINES_ROUTES: Routes = [
         (m) => m.VersionsHistoryPageComponent
       ),
   },
+  {
+    path: ':engineKey/versions/diff',
+    loadComponent: () =>
+      import('../versions/pages/version-diff/version-diff.page').then(
+        (m) => m.VersionDiffPageComponent
+      ),
+    data: { engineType: 'NATIVE' },
+  },
+  {
+    path: ':engineKey/tests',
+    loadComponent: () =>
+      import('../regression/pages/regression-suite/regression-suite.page').then(
+        (m) => m.RegressionSuitePageComponent
+      ),
+    data: { engineType: 'NATIVE' },
+  },
 ];

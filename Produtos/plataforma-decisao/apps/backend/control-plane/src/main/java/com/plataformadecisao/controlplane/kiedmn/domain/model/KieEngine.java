@@ -1,5 +1,6 @@
 package com.plataformadecisao.controlplane.kiedmn.domain.model;
 
+import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies;
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.InvalidKieEngineMetadataException;
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieEngineConcurrencyException;
 import com.plataformadecisao.core.engine.EngineKey;
@@ -23,8 +24,25 @@ public record KieEngine(
     Integer latestPublishedVersion,
     Long version,
     Instant createdAt,
-    Instant updatedAt
+    Instant updatedAt,
+    EnginePolicies policies
 ) {
+
+    public KieEngine(
+        String id,
+        EngineKey engineKey,
+        EngineType engineType,
+        String name,
+        String description,
+        String modelNamespace,
+        String modelName,
+        Integer latestPublishedVersion,
+        Long version,
+        Instant createdAt,
+        Instant updatedAt
+    ) {
+        this(id, engineKey, engineType, name, description, modelNamespace, modelName, latestPublishedVersion, version, createdAt, updatedAt, EnginePolicies.DEFAULT);
+    }
 
     public static final int MIN_NAME_LENGTH = 3;
     public static final int MAX_NAME_LENGTH = 100;
@@ -65,6 +83,7 @@ public record KieEngine(
             throw new InvalidKieEngineMetadataException("timestamps", "Datas de criação e atualização são obrigatórias.");
         }
         id = id.trim();
+        policies = policies == null ? EnginePolicies.DEFAULT : policies;
     }
 
     public static KieEngine createNew(
@@ -87,7 +106,8 @@ public record KieEngine(
             null,
             null,
             now,
-            now
+            now,
+            EnginePolicies.DEFAULT
         );
     }
 
@@ -96,6 +116,18 @@ public record KieEngine(
         String newDescription,
         String newModelNamespace,
         String newModelName,
+        Long expectedVersion,
+        Instant now
+    ) {
+        return update(newName, newDescription, newModelNamespace, newModelName, this.policies, expectedVersion, now);
+    }
+
+    public KieEngine update(
+        String newName,
+        String newDescription,
+        String newModelNamespace,
+        String newModelName,
+        EnginePolicies newPolicies,
         Long expectedVersion,
         Instant now
     ) {
@@ -116,7 +148,8 @@ public record KieEngine(
             this.latestPublishedVersion,
             this.version,
             this.createdAt,
-            now
+            now,
+            newPolicies == null ? this.policies : newPolicies
         );
     }
 

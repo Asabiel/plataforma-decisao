@@ -1,5 +1,8 @@
 package com.plataformadecisao.controlplane.kiedmn.adapter.in.web.dto;
 
+import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.GovernancePolicy;
+import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.RegressionGatePolicy;
+import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.StaticAnalysisPolicy;
 import java.time.Instant;
 
 /**
@@ -16,6 +19,25 @@ public record KieEngineResponse(
     Integer latestPublishedVersion,
     Long version,
     Instant createdAt,
-    Instant updatedAt
+    Instant updatedAt,
+    StaticAnalysisPolicy staticAnalysisPolicy,
+    RegressionGatePolicy regressionGatePolicy,
+    GovernancePolicy governancePolicy
 ) {
+    public KieEngineResponse(
+        String id,
+        String engineKey,
+        String engineType,
+        String name,
+        String description,
+        String modelNamespace,
+        String modelName,
+        Integer latestPublishedVersion,
+        Long version,
+        Instant createdAt,
+        Instant updatedAt
+    ) {
+        this(id, engineKey, engineType, name, description, modelNamespace, modelName, latestPublishedVersion, version, createdAt, updatedAt,
+            StaticAnalysisPolicy.DEFAULT, RegressionGatePolicy.DEFAULT, GovernancePolicy.DEFAULT);
+    }
 }

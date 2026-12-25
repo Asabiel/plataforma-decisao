@@ -9,7 +9,13 @@ import {
   untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { ProblemDetailAlertComponent } from '../../../../shared/ui/problem-detail-alert/problem-detail-alert.component';
+import {
+  StaticAnalysisPanelComponent,
+  StaticAnalysisReportResponse,
+} from '../../../../shared/ui/static-analysis-panel/static-analysis-panel.component';
+import { RulesDraftApiService } from '../../data/rules-draft-api.service';
 import {
   EngineResponse,
   FieldType,
@@ -51,7 +57,7 @@ export interface EditableRuleRow {
 @Component({
   selector: 'app-decision-table-editor-page',
   standalone: true,
-  imports: [RouterLink, ProblemDetailAlertComponent, HitPolicySelectorComponent],
+  imports: [RouterLink, ProblemDetailAlertComponent, HitPolicySelectorComponent, StaticAnalysisPanelComponent],
   templateUrl: './decision-table-editor.page.html',
   styleUrl: './decision-table-editor.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,6 +66,20 @@ export class DecisionTableEditorPageComponent {
   readonly engineKey = input.required<string>();
 
   protected readonly store = inject(RuleDraftStore);
+  private readonly draftApi = inject(RulesDraftApiService);
+
+  protected readonly analyzing = signal(false);
+  protected readonly analysisReport = signal<StaticAnalysisReportResponse | null>(null);
+
+  protected async onAnalyzeRules(): Promise<void> {
+    this.analyzing.set(true);
+    try {
+      const report = await firstValueFrom(this.draftApi.analyzeDraft(this.engineKey(), null));
+      this.analysisReport.set(report);
+    } finally {
+      this.analyzing.set(false);
+    }
+  }
 
   protected readonly hitPolicy = signal<HitPolicy>('PRIORITY');
   protected readonly editingVersion = signal<number | null>(null);

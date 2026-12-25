@@ -1,5 +1,6 @@
 package com.plataformadecisao.controlplane.kiedmn.domain.model;
 
+import com.plataformadecisao.core.analysis.StaticAnalysisSummary;
 import java.time.Instant;
 import java.util.Objects;
 
@@ -19,8 +20,31 @@ public record KieDmnVersionSummary(
     String publishedBy,
     Instant publishedAt,
     KiePublicationDispatchStatus dispatchStatus,
-    Instant publishedToKafkaAt
+    Instant publishedToKafkaAt,
+    Integer rollbackOfVersion,
+    String rollbackReason,
+    StaticAnalysisSummary staticAnalysisSummary,
+    String approvedBy
 ) {
+    public KieDmnVersionSummary(
+        String snapshotId,
+        String engineKey,
+        int versionNumber,
+        String modelNamespace,
+        String modelName,
+        int decisionCount,
+        int xmlSizeBytes,
+        String checksumSha256,
+        String releaseNotes,
+        String publishedBy,
+        Instant publishedAt,
+        KiePublicationDispatchStatus dispatchStatus,
+        Instant publishedToKafkaAt
+    ) {
+        this(snapshotId, engineKey, versionNumber, modelNamespace, modelName, decisionCount, xmlSizeBytes,
+            checksumSha256, releaseNotes, publishedBy, publishedAt, dispatchStatus, publishedToKafkaAt,
+            null, null, null, null);
+    }
 
     public KieDmnVersionSummary {
         if (snapshotId == null || snapshotId.isBlank()) {

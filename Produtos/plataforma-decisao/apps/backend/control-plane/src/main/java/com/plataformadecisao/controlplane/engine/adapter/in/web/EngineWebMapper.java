@@ -42,7 +42,8 @@ public class EngineWebMapper {
             payload.name(),
             payload.description(),
             convertContract(payload.inputFields(), payload.outputFields()),
-            payload.version()
+            payload.version(),
+            payload.toPoliciesOrNull()
         );
     }
 
@@ -57,7 +58,10 @@ public class EngineWebMapper {
             engine.latestPublishedVersion(),
             engine.version(),
             engine.createdAt(),
-            engine.updatedAt()
+            engine.updatedAt(),
+            engine.policies().staticAnalysisPolicy(),
+            engine.policies().regressionGatePolicy(),
+            engine.policies().governancePolicy()
         );
     }
 

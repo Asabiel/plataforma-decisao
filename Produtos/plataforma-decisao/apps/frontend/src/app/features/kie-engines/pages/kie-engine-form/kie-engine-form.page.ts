@@ -95,6 +95,9 @@ export class KieEngineFormPageComponent {
       '',
       [trimmedRequiredLengthValidator(KIE_ENGINE_LIMITS.minModelNameLength, KIE_ENGINE_LIMITS.maxModelNameLength)],
     ],
+    blockOnErrors: [false],
+    regressionGateEnabled: [false],
+    fourEyesRequired: [false],
   });
 
   constructor() {
@@ -193,6 +196,9 @@ export class KieEngineFormPageComponent {
         modelNamespace: raw.modelNamespace.trim(),
         modelName: raw.modelName.trim(),
         version,
+        staticAnalysisPolicy: { blockOnErrors: raw.blockOnErrors },
+        regressionGatePolicy: { enabled: raw.regressionGateEnabled },
+        governancePolicy: { fourEyesRequired: raw.fourEyesRequired },
       });
     } else {
       saved = await this.store.createEngine({
@@ -233,6 +239,9 @@ export class KieEngineFormPageComponent {
       description: engine.description ?? '',
       modelNamespace: engine.modelNamespace,
       modelName: engine.modelName,
+      blockOnErrors: engine.staticAnalysisPolicy?.blockOnErrors ?? false,
+      regressionGateEnabled: engine.regressionGatePolicy?.enabled ?? false,
+      fourEyesRequired: engine.governancePolicy?.fourEyesRequired ?? false,
     });
   }
 }

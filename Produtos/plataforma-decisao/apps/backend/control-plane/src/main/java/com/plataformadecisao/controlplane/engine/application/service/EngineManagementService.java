@@ -91,6 +91,7 @@ public class EngineManagementService implements
             command.name(),
             command.description(),
             command.contract(),
+            command.policies(),
             command.expectedVersion(),
             clock.instant()
         );

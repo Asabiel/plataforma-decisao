@@ -9,8 +9,10 @@ import {
   untracked,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { ProblemDetailAlertComponent } from '../../../../shared/ui/problem-detail-alert/problem-detail-alert.component';
 import { InputFieldDto } from '../../../engines/models/engine.model';
+import { RegressionApiService } from '../../../regression/data/regression-api.service';
 import { SandboxStore } from '../../data/sandbox.store';
 import {
   SandboxInputMode,
@@ -35,6 +37,40 @@ export class SandboxPageComponent {
 
   protected readonly store = inject(SandboxStore);
   private readonly route = inject(ActivatedRoute);
+  private readonly regressionApi = inject(RegressionApiService);
+
+  protected readonly savingScenario = signal(false);
+  protected readonly savedScenarioFeedback = signal<string | null>(null);
+
+  protected async onSaveAsScenario(): Promise<void> {
+    const res = this.store.result();
+    if (!res) {
+      return;
+    }
+    this.savingScenario.set(true);
+    this.savedScenarioFeedback.set(null);
+    try {
+      const parsedJson = tryParseJsonInput(this.jsonText());
+      const inputPayload = this.store.inputMode() === 'JSON'
+        ? (parsedJson.ok ? parsedJson.value : {})
+        : serializeFormToPayload(this.formValues(), this.inputFields());
+      const name = `Sandbox ${new Date().toISOString().slice(0, 19).replace('T', ' ')}`;
+      await firstValueFrom(this.regressionApi.create('NATIVE', this.engineKey(), {
+        name,
+        description: 'Salvo a partir do Sandbox',
+        input: inputPayload,
+        expectedOutput: res.output,
+        expectedMatched: res.matched,
+        enabled: true,
+      }));
+      this.savedScenarioFeedback.set(`Cenário "${name}" salvo na suíte de regressão.`);
+    } catch (err) {
+      const detail = (err as { error?: { detail?: string } })?.error?.detail;
+      this.savedScenarioFeedback.set(detail ?? 'Erro ao salvar cenário na suíte de regressão.');
+    } finally {
+      this.savingScenario.set(false);
+    }
+  }
 
   protected readonly formValues = signal<Readonly<Record<string, string>>>({});
   protected readonly jsonText = signal<string>('{}');

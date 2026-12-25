@@ -1,6 +1,7 @@
 package com.plataformadecisao.controlplane.publication.domain.model;
 
 import com.plataformadecisao.controlplane.engine.domain.exception.InvalidEngineMetadataException;
+import com.plataformadecisao.core.analysis.StaticAnalysisSummary;
 import com.plataformadecisao.core.engine.EngineContract;
 import com.plataformadecisao.core.engine.EngineKey;
 import com.plataformadecisao.core.rule.DecisionRule;
@@ -9,7 +10,7 @@ import java.time.Instant;
 import java.util.Objects;
 
 /**
- * Snapshot estritamente imutável de uma versão publicada de regras (RN-006, ADR-0002).
+ * Snapshot estritamente imutável de uma versão publicada de regras (RN-006, RN-019, RN-020, RN-022, ADR-0002).
  */
 public record RuleSnapshot(
     String id,
@@ -21,11 +22,31 @@ public record RuleSnapshot(
     String releaseNotes,
     PublicationDispatch publicationDispatch,
     String publishedBy,
-    Instant publishedAt
+    Instant publishedAt,
+    Integer rollbackOfVersion,
+    String rollbackReason,
+    StaticAnalysisSummary staticAnalysisSummary,
+    String approvedBy
 ) {
 
     public static final int MAX_RELEASE_NOTES_LENGTH = 500;
     public static final int MAX_PUBLISHED_BY_LENGTH = 120;
+
+    public RuleSnapshot(
+        String id,
+        EngineKey engineKey,
+        int versionNumber,
+        EngineContract contractSnapshot,
+        DecisionTableDefinition ruleDefinition,
+        String checksumSha256,
+        String releaseNotes,
+        PublicationDispatch publicationDispatch,
+        String publishedBy,
+        Instant publishedAt
+    ) {
+        this(id, engineKey, versionNumber, contractSnapshot, ruleDefinition, checksumSha256,
+            releaseNotes, publicationDispatch, publishedBy, publishedAt, null, null, null, null);
+    }
 
     public RuleSnapshot {
         if (id == null || id.isBlank()) {
@@ -46,20 +67,18 @@ public record RuleSnapshot(
         Objects.requireNonNull(publicationDispatch, "O publicationDispatch do snapshot é obrigatório.");
         publishedBy = normalizeActor(publishedBy);
         Objects.requireNonNull(publishedAt, "O instante publishedAt do snapshot é obrigatório.");
+        if (rollbackOfVersion != null && rollbackOfVersion < 1) {
+            throw new IllegalArgumentException("rollbackOfVersion deve ser >= 1 quando informado.");
+        }
+        rollbackReason = normalizeReleaseNotes(rollbackReason);
+        approvedBy = normalizeActor(approvedBy);
     }
 
     public RuleSnapshot withPublicationDispatch(PublicationDispatch dispatch) {
         return new RuleSnapshot(
-            id,
-            engineKey,
-            versionNumber,
-            contractSnapshot,
-            ruleDefinition,
-            checksumSha256,
-            releaseNotes,
-            dispatch,
-            publishedBy,
-            publishedAt
+            id, engineKey, versionNumber, contractSnapshot, ruleDefinition, checksumSha256,
+            releaseNotes, dispatch, publishedBy, publishedAt,
+            rollbackOfVersion, rollbackReason, staticAnalysisSummary, approvedBy
         );
     }
 
@@ -69,16 +88,9 @@ public record RuleSnapshot(
             .filter(DecisionRule::enabled)
             .count();
         return new RuleVersionSummary(
-            id,
-            engineKey.value(),
-            versionNumber,
-            checksumSha256,
-            releaseNotes,
-            publicationDispatch.status(),
-            publishedBy,
-            publishedAt,
-            totalRules,
-            activeRules
+            id, engineKey.value(), versionNumber, checksumSha256, releaseNotes,
+            publicationDispatch.status(), publishedBy, publishedAt, totalRules, activeRules,
+            rollbackOfVersion, rollbackReason, staticAnalysisSummary, approvedBy
         );
     }
 

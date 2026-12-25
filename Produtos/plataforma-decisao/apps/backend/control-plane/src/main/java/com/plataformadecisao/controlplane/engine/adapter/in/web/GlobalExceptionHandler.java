@@ -1,6 +1,18 @@
 package com.plataformadecisao.controlplane.engine.adapter.in.web;
 
+import com.plataformadecisao.controlplane.analysis.domain.exception.StaticAnalysisBlockedException;
 import com.plataformadecisao.controlplane.engine.adapter.in.web.dto.FieldViolationResponse;
+import com.plataformadecisao.controlplane.governance.domain.exception.GovernanceExceptions.ChangeRequestInvalidStateException;
+import com.plataformadecisao.controlplane.governance.domain.exception.GovernanceExceptions.ChangeRequestNotFoundException;
+import com.plataformadecisao.controlplane.governance.domain.exception.GovernanceExceptions.ChangeRequestStaleException;
+import com.plataformadecisao.controlplane.governance.domain.exception.GovernanceExceptions.GovernanceForbiddenException;
+import com.plataformadecisao.controlplane.governance.domain.exception.GovernanceExceptions.SelfApprovalForbiddenException;
+import com.plataformadecisao.controlplane.publication.domain.exception.RollbackSameVersionException;
+import com.plataformadecisao.controlplane.regression.domain.exception.RegressionExceptions.DuplicateScenarioNameException;
+import com.plataformadecisao.controlplane.regression.domain.exception.RegressionExceptions.InvalidScenarioException;
+import com.plataformadecisao.controlplane.regression.domain.exception.RegressionExceptions.RegressionGateFailedException;
+import com.plataformadecisao.controlplane.regression.domain.exception.RegressionExceptions.ScenarioConcurrencyException;
+import com.plataformadecisao.controlplane.regression.domain.exception.RegressionExceptions.ScenarioNotFoundException;
 import com.plataformadecisao.controlplane.engine.domain.exception.EngineAlreadyExistsException;
 import com.plataformadecisao.controlplane.engine.domain.exception.EngineConcurrencyException;
 import com.plataformadecisao.controlplane.engine.domain.exception.EngineNotFoundException;
@@ -43,6 +55,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.ObjectError;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
@@ -331,6 +344,98 @@ public class GlobalExceptionHandler {
             .toList();
         return build(HttpStatus.UNPROCESSABLE_CONTENT, BUSINESS_SLUG, "Payload de entrada inválido",
             ex.getMessage(), ex.getCode(), errors, request);
+    }
+
+    @ExceptionHandler(RollbackSameVersionException.class)
+    ResponseEntity<ProblemDetail> onRollbackSameVersion(RollbackSameVersionException ex, HttpServletRequest request) {
+        return build(HttpStatus.UNPROCESSABLE_CONTENT, BUSINESS_SLUG, BUSINESS_TITLE, ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(StaticAnalysisBlockedException.class)
+    ResponseEntity<ProblemDetail> onStaticAnalysisBlocked(StaticAnalysisBlockedException ex, HttpServletRequest request) {
+        List<FieldViolationResponse> errors = ex.getFindings().stream()
+            .map(f -> new FieldViolationResponse(
+                f.targetId() != null ? f.targetId() : (f.fieldName() != null ? f.fieldName() : f.findingType().name()),
+                f.message()
+            ))
+            .toList();
+        return build(HttpStatus.UNPROCESSABLE_CONTENT, "static-analysis-blocked", "Publicação bloqueada pela análise estática",
+            ex.getMessage(), ex.getCode(), errors, request);
+    }
+
+    @ExceptionHandler(RegressionGateFailedException.class)
+    ResponseEntity<ProblemDetail> onRegressionGateFailed(RegressionGateFailedException ex, HttpServletRequest request) {
+        return build(HttpStatus.UNPROCESSABLE_CONTENT, "regression-gate-failed", "Gate de regressão reprovado",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(ScenarioNotFoundException.class)
+    ResponseEntity<ProblemDetail> onScenarioNotFound(ScenarioNotFoundException ex, HttpServletRequest request) {
+        return build(HttpStatus.NOT_FOUND, "scenario-not-found", "Cenário de teste não encontrado",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(DuplicateScenarioNameException.class)
+    ResponseEntity<ProblemDetail> onDuplicateScenario(DuplicateScenarioNameException ex, HttpServletRequest request) {
+        return build(HttpStatus.CONFLICT, "duplicate-scenario", "Cenário duplicado",
+            ex.getMessage(), ex.getCode(), List.of(new FieldViolationResponse("name", ex.getMessage())), request);
+    }
+
+    @ExceptionHandler(ScenarioConcurrencyException.class)
+    ResponseEntity<ProblemDetail> onScenarioConcurrency(ScenarioConcurrencyException ex, HttpServletRequest request) {
+        return build(HttpStatus.CONFLICT, "optimistic-lock-conflict", "Conflito de concorrência otimista",
+            ex.getMessage(), ex.getCode(), List.of(new FieldViolationResponse("version", ex.getMessage())), request);
+    }
+
+    @ExceptionHandler(InvalidScenarioException.class)
+    ResponseEntity<ProblemDetail> onInvalidScenario(InvalidScenarioException ex, HttpServletRequest request) {
+        HttpStatus status = switch (ex.getCode()) {
+            case "DMN_SECURITY_VIOLATION", "VALIDATION_ERROR" -> HttpStatus.BAD_REQUEST;
+            case "SCENARIO_PAYLOAD_TOO_LARGE" -> HttpStatus.CONTENT_TOO_LARGE;
+            default -> HttpStatus.UNPROCESSABLE_CONTENT;
+        };
+        return build(status, BUSINESS_SLUG, "Cenário inválido", ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(SelfApprovalForbiddenException.class)
+    ResponseEntity<ProblemDetail> onSelfApproval(SelfApprovalForbiddenException ex, HttpServletRequest request) {
+        return build(HttpStatus.FORBIDDEN, "self-approval-forbidden", "Autoaprovação proibida",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(GovernanceForbiddenException.class)
+    ResponseEntity<ProblemDetail> onGovernanceForbidden(GovernanceForbiddenException ex, HttpServletRequest request) {
+        return build(HttpStatus.FORBIDDEN, "forbidden", "Acesso negado",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    ResponseEntity<ProblemDetail> onAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
+        return build(HttpStatus.FORBIDDEN, "forbidden", "Acesso negado",
+            "Permissão insuficiente para executar esta operação.", "FORBIDDEN", List.of(), request);
+    }
+
+    @ExceptionHandler(ChangeRequestNotFoundException.class)
+    ResponseEntity<ProblemDetail> onChangeRequestNotFound(ChangeRequestNotFoundException ex, HttpServletRequest request) {
+        return build(HttpStatus.NOT_FOUND, "change-request-not-found", "Solicitação de mudança não encontrada",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(ChangeRequestStaleException.class)
+    ResponseEntity<ProblemDetail> onChangeRequestStale(ChangeRequestStaleException ex, HttpServletRequest request) {
+        return build(HttpStatus.CONFLICT, "change-request-stale", "Solicitação desatualizada",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(ChangeRequestInvalidStateException.class)
+    ResponseEntity<ProblemDetail> onChangeRequestInvalidState(ChangeRequestInvalidStateException ex, HttpServletRequest request) {
+        return build(HttpStatus.CONFLICT, "invalid-state", "Estado inválido",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    ResponseEntity<ProblemDetail> onIllegalArgument(IllegalArgumentException ex, HttpServletRequest request) {
+        return validation(ex.getMessage(), List.of(), request);
     }
 
     @ExceptionHandler(Exception.class)

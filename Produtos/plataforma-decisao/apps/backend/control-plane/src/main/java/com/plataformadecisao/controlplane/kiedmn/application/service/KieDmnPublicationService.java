@@ -132,7 +132,11 @@ public class KieDmnPublicationService implements
             command.releaseNotes(),
             KiePublicationDispatch.pending(eventId),
             command.actorId(),
-            publishedAt
+            publishedAt,
+            null,
+            null,
+            null,
+            command.approvedBy()
         );
 
         KieDmnSnapshot savedSnapshot = snapshotRepository.save(toPersist);

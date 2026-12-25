@@ -148,7 +148,11 @@ public class RulePublicationService implements
             command.releaseNotes(),
             PublicationDispatch.pending(eventId),
             command.actorId(),
-            publishedAt
+            publishedAt,
+            null,
+            null,
+            null,
+            command.approvedBy()
         );
 
         RuleSnapshot savedSnapshot = snapshotRepository.save(snapshotToPersist);

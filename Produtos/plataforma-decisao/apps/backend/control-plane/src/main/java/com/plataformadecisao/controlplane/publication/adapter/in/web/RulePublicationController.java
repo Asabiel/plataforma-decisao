@@ -2,6 +2,8 @@ package com.plataformadecisao.controlplane.publication.adapter.in.web;
 
 import com.plataformadecisao.controlplane.engine.adapter.in.web.CorrelationIdFilter;
 import com.plataformadecisao.controlplane.engine.adapter.in.web.dto.PagedResponse;
+import com.plataformadecisao.controlplane.governance.adapter.in.web.PublishGovernanceGuard;
+import com.plataformadecisao.controlplane.governance.domain.model.ChangeRequest;
 import com.plataformadecisao.controlplane.publication.adapter.in.web.dto.PublishRuleRequest;
 import com.plataformadecisao.controlplane.publication.adapter.in.web.dto.RuleSnapshotResponse;
 import com.plataformadecisao.controlplane.publication.adapter.in.web.dto.RuleVersionSummaryResponse;
@@ -17,7 +19,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
+import java.util.Map;
+import java.util.Optional;
 import org.slf4j.MDC;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -45,6 +50,12 @@ public class RulePublicationController {
     private final GetPublishedVersionUseCase getVersionUseCase;
     private final GetLatestPublishedVersionUseCase getLatestUseCase;
     private final RulePublicationWebMapper mapper;
+    private PublishGovernanceGuard governanceGuard;
+
+    @Autowired(required = false)
+    public void setGovernanceGuard(PublishGovernanceGuard governanceGuard) {
+        this.governanceGuard = governanceGuard;
+    }
 
     public RulePublicationController(
         PublishRuleVersionUseCase publishUseCase,
@@ -62,13 +73,24 @@ public class RulePublicationController {
 
     @PostMapping("/publish")
     @Operation(summary = "Publica o rascunho atual do motor gerando snapshot imutável e evento Kafka")
-    public ResponseEntity<RuleSnapshotResponse> publish(
+    public ResponseEntity<?> publish(
         @PathVariable String engineKey,
         @Valid @RequestBody PublishRuleRequest request,
         @RequestHeader(name = IDEMPOTENCY_KEY_HEADER, required = false) String idempotencyKey,
         @RequestHeader(name = ACTOR_ID_HEADER, required = false) String actorId,
         @RequestHeader(name = CorrelationIdFilter.HEADER_NAME, required = false) String correlationIdHeader
     ) {
+        if (governanceGuard != null) {
+            Optional<ChangeRequest> pending = governanceGuard.checkNativePublish(
+                engineKey, request.expectedDraftVersion(), request.releaseNotes(), actorId
+            );
+            if (pending.isPresent()) {
+                ChangeRequest cr = pending.get();
+                return ResponseEntity.accepted()
+                    .location(URI.create("/api/v1/change-requests/" + cr.id()))
+                    .body(Map.of("changeRequestId", cr.id(), "status", cr.status().name()));
+            }
+        }
         String effectiveCorrelationId = resolveCorrelationId(correlationIdHeader);
         PublishRuleCommand command = mapper.toCommand(
             engineKey,

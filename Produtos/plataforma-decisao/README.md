@@ -39,7 +39,7 @@ flowchart LR
 - **Checkpoint Atual da Sessão:** [estado-sessao.md](./contexto/estado-sessao.md)
 - **Contexto de Negócio:** [visao-produto.md](./contexto/visao-produto.md), [personas.md](./contexto/personas.md), [regras-negocio.md](./contexto/regras-negocio.md), [glossario-dominio.md](./contexto/glossario-dominio.md)
 - **Épicos:** [EP-001](./contexto/epicos/EP-001-portal-parametrizacao-regras.md), [EP-002](./contexto/epicos/EP-002-runtime-isolado-sincrono-observabilidade.md), [EP-003](./contexto/epicos/EP-003-motor-decisao-apache-kie-dmn.md), [EP-004](./contexto/epicos/EP-004-observabilidade-telemetria-execucao-portal.md), [EP-005](./contexto/epicos/EP-005-prontidao-kubernetes-alta-disponibilidade.md), [EP-006](./contexto/epicos/EP-006-seguranca-mudanca-e-governanca.md), [EP-007](./contexto/epicos/EP-007-experimentacao-segura-e-explicabilidade.md), [EP-008](./contexto/epicos/EP-008-escala-eventos-analytics-e-conectividade.md) e [EP-009](./contexto/epicos/EP-009-decision-intelligence-hibrida-e-ciclo-multi-ambiente.md)
-- **ADRs do Projeto:** [ADR-0001](./contexto/adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md), [ADR-0002](./contexto/adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md), [ADR-0003](./contexto/adrs/ADR-0003-motor-apache-kie-dmn.md), [ADR-0004](./contexto/adrs/ADR-0004-prontidao-kubernetes-multi-no.md)
+- **ADRs do Projeto:** [ADR-0001](./contexto/adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md), [ADR-0002](./contexto/adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md), [ADR-0003](./contexto/adrs/ADR-0003-motor-apache-kie-dmn.md), [ADR-0004](./contexto/adrs/ADR-0004-prontidao-kubernetes-multi-no.md), [ADR-0005](./contexto/adrs/ADR-0005-autenticacao-oidc-rbac-maker-checker.md)
 - **Documentação Técnica (`docs/`):** [contratos-rest-control-plane.md](./docs/contratos-rest-control-plane.md), [contratos-rest-engine-runtime.md](./docs/contratos-rest-engine-runtime.md), [contratos-rest-kie-engine-runtime.md](./docs/contratos-rest-kie-engine-runtime.md), [boas-decisoes-e-padroes.md](./docs/boas-decisoes-e-padroes.md) e [arquitetura-componentes.drawio](./docs/arquitetura-componentes.drawio)
 - **Histórias Concluídas:**
   - [US-001 — Cadastrar motor de decisão e definir contrato de entrada e saída](./historias/concluidas/US-001-cadastrar-motor-decisao.md)
@@ -59,12 +59,11 @@ flowchart LR
   - [US-015 — Exemplos DMN (DRD + Scorecard `COLLECT SUM`) e suíte E2E comparativa](./historias/concluidas/US-015-exemplos-dmn-benchmark-e2e-evidencias.md)
   - [US-016 — Exibir quantidade de execuções no último minuto por instância e por motor no Portal](./historias/concluidas/US-016-exibir-execucoes-ultimo-minuto-topologia-portal.md)
   - [US-017 — Preparar motores (nativo e Apache KIE) e Control Plane para Kubernetes multi-nó](./historias/concluidas/US-017-prontidao-kubernetes-multi-no-motores.md)
+  - [US-018 — Realizar rollback imutável em 1 clique e visualizar diff estrutural entre versões](./historias/concluidas/US-018-rollback-um-clique-e-diff-visual-versoes.md)
+  - [US-019 — Executar análise estática de qualidade de regras (gaps, overlaps e redundâncias)](./historias/concluidas/US-019-analise-estatica-qualidade-regras-gaps-overlaps.md)
+  - [US-020 — Manter suíte de testes de regressão (JSON/CSV e .scesim) como gate de publicação](./historias/concluidas/US-020-suite-testes-regressao-gate-publicacao.md)
+  - [US-021 — Implementar autenticação OIDC/JWT, RBAC e aprovação 4-olhos (Maker-Checker)](./historias/concluidas/US-021-autenticacao-oidc-rbac-aprovacao-quatro-olhos.md)
 - **Histórias em Backlog (Camadas 1 e 2 refinadas, aguardando BDD):**
-  - **EP-006 — Segurança na Mudança e Governança (Onda 1):**
-    - [US-018 — Realizar rollback imutável em 1 clique e visualizar diff estrutural entre versões](./historias/backlog/US-018-rollback-um-clique-e-diff-visual-versoes.md)
-    - [US-019 — Executar análise estática de qualidade de regras (gaps, overlaps e redundâncias)](./historias/backlog/US-019-analise-estatica-qualidade-regras-gaps-overlaps.md)
-    - [US-020 — Manter suíte de testes de regressão (JSON/CSV e .scesim) como gate de publicação](./historias/backlog/US-020-suite-testes-regressao-gate-publicacao.md)
-    - [US-021 — Implementar autenticação OIDC/JWT, RBAC e aprovação 4-olhos (Maker-Checker)](./historias/backlog/US-021-autenticacao-oidc-rbac-aprovacao-quatro-olhos.md)
   - **EP-007 — Experimentação Segura e Explicabilidade (Onda 2):**
     - [US-022 — Executar experimentos em Shadow Mode e Champion/Challenger com split de tráfego](./historias/backlog/US-022-shadow-mode-e-champion-challenger-split-trafego.md)
     - [US-023 — Executar backtesting e simulação em lote (What-If) com matriz de impacto](./historias/backlog/US-023-backtesting-e-simulacao-em-lote-what-if.md)

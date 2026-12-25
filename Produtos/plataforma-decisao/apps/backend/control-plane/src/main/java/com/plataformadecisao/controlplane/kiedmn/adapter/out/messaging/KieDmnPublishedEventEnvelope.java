@@ -6,7 +6,7 @@ import com.plataformadecisao.controlplane.kiedmn.domain.model.KieDmnSnapshot;
 import java.time.Instant;
 
 /**
- * Envelope de evento Kafka publicado em {@code plataforma-decisao.kie.rules.published.v1} (US-012, RN-007, ADR-0002).
+ * Envelope de evento Kafka publicado em {@code plataforma-decisao.kie.rules.published.v1} (US-012, RN-007, RN-019, RN-022).
  */
 public record KieDmnPublishedEventEnvelope(
     String eventId,
@@ -41,7 +41,10 @@ public record KieDmnPublishedEventEnvelope(
             snapshot.dmnXml(),
             snapshot.releaseNotes(),
             snapshot.publishedBy(),
-            snapshot.publishedAt()
+            snapshot.publishedAt(),
+            snapshot.rollbackOfVersion(),
+            snapshot.rollbackReason(),
+            snapshot.approvedBy()
         );
         return new KieDmnPublishedEventEnvelope(
             snapshot.publicationDispatch().eventId(),
@@ -66,7 +69,26 @@ public record KieDmnPublishedEventEnvelope(
         String dmnXml,
         String releaseNotes,
         String publishedBy,
-        Instant publishedAt
+        Instant publishedAt,
+        Integer rollbackOfVersion,
+        String rollbackReason,
+        String approvedBy
     ) {
+        public EventPayload(
+            String snapshotId,
+            String engineKey,
+            String engineType,
+            int versionNumber,
+            String checksumSha256,
+            int xmlSizeBytes,
+            KieDmnModelSummaryResponse modelSummary,
+            String dmnXml,
+            String releaseNotes,
+            String publishedBy,
+            Instant publishedAt
+        ) {
+            this(snapshotId, engineKey, engineType, versionNumber, checksumSha256, xmlSizeBytes,
+                modelSummary, dmnXml, releaseNotes, publishedBy, publishedAt, null, null, null);
+        }
     }
 }

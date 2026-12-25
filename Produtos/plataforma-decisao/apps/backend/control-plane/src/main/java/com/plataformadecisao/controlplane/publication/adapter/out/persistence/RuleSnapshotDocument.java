@@ -3,6 +3,7 @@ package com.plataformadecisao.controlplane.publication.adapter.out.persistence;
 import com.plataformadecisao.controlplane.engine.adapter.out.persistence.EngineDocument.InputFieldSubdocument;
 import com.plataformadecisao.controlplane.engine.adapter.out.persistence.EngineDocument.OutputFieldSubdocument;
 import com.plataformadecisao.controlplane.ruleset.adapter.out.persistence.RuleDraftDocument.DecisionRuleSubdocument;
+import com.plataformadecisao.core.analysis.StaticAnalysisSummary;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +47,10 @@ public class RuleSnapshotDocument {
     private Instant publishedAt;
     private String publishedBy;
     private PublicationDispatchSubdocument publicationDispatch;
+    private Integer rollbackOfVersion;
+    private String rollbackReason;
+    private StaticAnalysisSummary staticAnalysisSummary;
+    private String approvedBy;
 
     public RuleSnapshotDocument() {
     }
@@ -182,6 +187,38 @@ public class RuleSnapshotDocument {
 
     public void setPublicationDispatch(PublicationDispatchSubdocument publicationDispatch) {
         this.publicationDispatch = publicationDispatch;
+    }
+
+    public Integer getRollbackOfVersion() {
+        return rollbackOfVersion;
+    }
+
+    public void setRollbackOfVersion(Integer rollbackOfVersion) {
+        this.rollbackOfVersion = rollbackOfVersion;
+    }
+
+    public String getRollbackReason() {
+        return rollbackReason;
+    }
+
+    public void setRollbackReason(String rollbackReason) {
+        this.rollbackReason = rollbackReason;
+    }
+
+    public StaticAnalysisSummary getStaticAnalysisSummary() {
+        return staticAnalysisSummary;
+    }
+
+    public void setStaticAnalysisSummary(StaticAnalysisSummary staticAnalysisSummary) {
+        this.staticAnalysisSummary = staticAnalysisSummary;
+    }
+
+    public String getApprovedBy() {
+        return approvedBy;
+    }
+
+    public void setApprovedBy(String approvedBy) {
+        this.approvedBy = approvedBy;
     }
 
     public static class ContractSnapshotSubdocument {

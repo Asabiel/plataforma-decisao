@@ -1,9 +1,14 @@
 package com.plataformadecisao.controlplane.publication.config;
 
 import com.plataformadecisao.controlplane.engine.domain.port.out.EngineRepositoryPort;
+import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieDmnDraftRepositoryPort;
+import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieDmnSnapshotRepositoryPort;
+import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieEngineRepositoryPort;
 import com.plataformadecisao.controlplane.publication.adapter.out.persistence.RuleSnapshotPersistenceMapper;
+import com.plataformadecisao.controlplane.publication.application.service.RollbackRuleVersionService;
 import com.plataformadecisao.controlplane.publication.application.service.RulePublicationOutboxRelay;
 import com.plataformadecisao.controlplane.publication.application.service.RulePublicationService;
+import com.plataformadecisao.controlplane.publication.application.service.VersionDiffService;
 import com.plataformadecisao.controlplane.publication.domain.port.out.EngineVersionSequencePort;
 import com.plataformadecisao.controlplane.publication.domain.port.out.IdempotencyStorePort;
 import com.plataformadecisao.controlplane.publication.domain.port.out.PublicationMetricsPort;
@@ -86,6 +91,45 @@ public class PublicationBeanConfig {
         return new RulePublicationService(
             engineRepositoryPort,
             draftRepositoryPort,
+            snapshotRepositoryPort,
+            versionSequencePort,
+            idempotencyStorePort,
+            outboxRelay,
+            systemClock,
+            () -> UUID.randomUUID().toString()
+        );
+    }
+
+    @Bean
+    VersionDiffService versionDiffService(
+        EngineRepositoryPort engineRepositoryPort,
+        RuleDraftRepositoryPort draftRepositoryPort,
+        RuleSnapshotRepositoryPort snapshotRepositoryPort,
+        KieEngineRepositoryPort kieEngineRepositoryPort,
+        KieDmnDraftRepositoryPort kieDraftRepositoryPort,
+        KieDmnSnapshotRepositoryPort kieSnapshotRepositoryPort
+    ) {
+        return new VersionDiffService(
+            engineRepositoryPort,
+            draftRepositoryPort,
+            snapshotRepositoryPort,
+            kieEngineRepositoryPort,
+            kieDraftRepositoryPort,
+            kieSnapshotRepositoryPort
+        );
+    }
+
+    @Bean
+    RollbackRuleVersionService rollbackRuleVersionService(
+        EngineRepositoryPort engineRepositoryPort,
+        RuleSnapshotRepositoryPort snapshotRepositoryPort,
+        EngineVersionSequencePort versionSequencePort,
+        IdempotencyStorePort idempotencyStorePort,
+        RulePublicationOutboxRelay outboxRelay,
+        Clock systemClock
+    ) {
+        return new RollbackRuleVersionService(
+            engineRepositoryPort,
             snapshotRepositoryPort,
             versionSequencePort,
             idempotencyStorePort,

@@ -1,4 +1,23 @@
+import {
+  PendingApprovalResponse,
+  RollbackRequest,
+  StaticAnalysisSummaryDto,
+} from '../../versions/models/version.model';
 import { KieDmnDraftResponse, KieDmnModelSummaryResponse } from './kie-dmn-draft.model';
+
+export type { PendingApprovalResponse, RollbackRequest };
+
+export interface KieDmnDiffResponse {
+  readonly engineKey: string;
+  readonly fromRef: string;
+  readonly toRef: string;
+  readonly hasDifferences: boolean;
+  readonly addedDecisions: readonly string[];
+  readonly removedDecisions: readonly string[];
+  readonly addedInputs: readonly string[];
+  readonly removedInputs: readonly string[];
+  readonly unifiedDiff: string;
+}
 
 export const KIE_PUBLICATION_DISPATCH_STATUSES = ['PENDING', 'SENT', 'FAILED'] as const;
 
@@ -34,6 +53,10 @@ export interface KieDmnVersionSummaryResponse {
   readonly publishedAt: string;
   readonly dispatchStatus: KiePublicationDispatchStatus;
   readonly publishedToKafkaAt: string | null;
+  readonly rollbackOfVersion?: number | null;
+  readonly rollbackReason?: string | null;
+  readonly staticAnalysisSummary?: StaticAnalysisSummaryDto | null;
+  readonly approvedBy?: string | null;
 }
 
 export interface KieDmnSnapshotResponse {
@@ -48,6 +71,10 @@ export interface KieDmnSnapshotResponse {
   readonly publishedBy: string | null;
   readonly publishedAt: string;
   readonly publicationDispatch: KieDmnPublicationDispatchResponse;
+  readonly rollbackOfVersion?: number | null;
+  readonly rollbackReason?: string | null;
+  readonly staticAnalysisSummary?: StaticAnalysisSummaryDto | null;
+  readonly approvedBy?: string | null;
 }
 
 export interface KieDraftSummary {

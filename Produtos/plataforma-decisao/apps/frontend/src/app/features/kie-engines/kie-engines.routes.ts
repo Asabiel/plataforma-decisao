@@ -39,6 +39,22 @@ export const KIE_ENGINES_ROUTES: Routes = [
       ),
   },
   {
+    path: ':engineKey/versions/diff',
+    loadComponent: () =>
+      import('../versions/pages/version-diff/version-diff.page').then(
+        (m) => m.VersionDiffPageComponent
+      ),
+    data: { engineType: 'APACHE_KIE_DMN' },
+  },
+  {
+    path: ':engineKey/tests',
+    loadComponent: () =>
+      import('../regression/pages/regression-suite/regression-suite.page').then(
+        (m) => m.RegressionSuitePageComponent
+      ),
+    data: { engineType: 'APACHE_KIE_DMN' },
+  },
+  {
     path: ':engineKey/sandbox',
     loadComponent: () =>
       import('./pages/kie-dmn-sandbox/kie-dmn-sandbox.page').then((m) => m.KieDmnSandboxPageComponent),

@@ -2,7 +2,7 @@
 id: EP-006
 tipo: epico
 camada: contexto-projeto
-status: rascunho
+status: concluido
 prioridade: alta
 atualizado_em: 2026-12-24
 tags: [epico, governanca, seguranca, rollback, rbac, analise-estatica, regressao]
@@ -33,10 +33,10 @@ tags: [epico, governanca, seguranca, rollback, rbac, analise-estatica, regressao
 
 | Ordem | História | Foco de Valor (Vertical Slice) | Status |
 | :---: | :--- | :--- | :---: |
-| 1 | [US-018](../../historias/backlog/US-018-rollback-um-clique-e-diff-visual-versoes.md) | Rollback imutável em 1 clique (`vN+1`) e diff estrutural visual entre versões (`NATIVE` e `APACHE_KIE_DMN`) | `backlog` |
-| 2 | [US-019](../../historias/backlog/US-019-analise-estatica-qualidade-regras-gaps-overlaps.md) | Análise estática de qualidade de regras (gaps, overlaps, inalcançáveis e redundantes) com gate configurável | `backlog` |
-| 3 | [US-020](../../historias/backlog/US-020-suite-testes-regressao-gate-publicacao.md) | Suíte versionada de testes de regressão (JSON/CSV e `.scesim`) como gate obrigatório de publicação | `backlog` |
-| 4 | [US-021](../../historias/backlog/US-021-autenticacao-oidc-rbac-aprovacao-quatro-olhos.md) | Autenticação OIDC/JWT, RBAC e aprovação 4-olhos (*Maker-Checker*) para ações críticas | `backlog` |
+| 1 | [US-018](../../historias/concluidas/US-018-rollback-um-clique-e-diff-visual-versoes.md) | Rollback imutável em 1 clique (`vN+1`) e diff estrutural visual entre versões (`NATIVE` e `APACHE_KIE_DMN`) | `concluida` |
+| 2 | [US-019](../../historias/concluidas/US-019-analise-estatica-qualidade-regras-gaps-overlaps.md) | Análise estática de qualidade de regras (gaps, overlaps, inalcançáveis e redundantes) com gate configurável | `concluida` |
+| 3 | [US-020](../../historias/concluidas/US-020-suite-testes-regressao-gate-publicacao.md) | Suíte versionada de testes de regressão (JSON/CSV e `.scesim`) como gate obrigatório de publicação | `concluida` |
+| 4 | [US-021](../../historias/concluidas/US-021-autenticacao-oidc-rbac-aprovacao-quatro-olhos.md) | Autenticação OIDC/JWT, RBAC e aprovação 4-olhos (*Maker-Checker*) para ações críticas | `concluida` |
 
 ---
 

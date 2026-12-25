@@ -1,12 +1,16 @@
 package com.plataformadecisao.controlplane.kiedmn.adapter.in.web.dto;
 
+import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies;
+import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.GovernancePolicy;
+import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.RegressionGatePolicy;
+import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.StaticAnalysisPolicy;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /**
- * Payload de entrada para atualização de metadados de um motor Apache KIE DMN ({@code PUT /api/v1/kie-engines/{engineKey}}).
+ * Payload de entrada para atualização de metadados e políticas de um motor Apache KIE DMN ({@code PUT /api/v1/kie-engines/{engineKey}}).
  */
 public record UpdateKieEngineRequest(
     @NotBlank(message = "Nome do motor DMN é obrigatório.")
@@ -26,6 +30,26 @@ public record UpdateKieEngineRequest(
 
     @NotNull(message = "Versão de controle otimista é obrigatória.")
     @Min(value = 0, message = "Versão de controle otimista deve ser >= 0.")
-    Long version
+    Long version,
+
+    StaticAnalysisPolicy staticAnalysisPolicy,
+    RegressionGatePolicy regressionGatePolicy,
+    GovernancePolicy governancePolicy
 ) {
+    public UpdateKieEngineRequest(
+        String name,
+        String description,
+        String modelNamespace,
+        String modelName,
+        Long version
+    ) {
+        this(name, description, modelNamespace, modelName, version, null, null, null);
+    }
+
+    public EnginePolicies toPoliciesOrNull() {
+        if (staticAnalysisPolicy == null && regressionGatePolicy == null && governancePolicy == null) {
+            return null;
+        }
+        return new EnginePolicies(staticAnalysisPolicy, regressionGatePolicy, governancePolicy);
+    }
 }

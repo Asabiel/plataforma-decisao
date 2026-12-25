@@ -74,3 +74,13 @@ app:
       enabled: ${APP_OUTBOX_RELAY_ENABLED:true}
       fixed-delay-ms: ${APP_OUTBOX_RELAY_FIXED_DELAY_MS:15000}
       max-attempts: ${APP_OUTBOX_RELAY_MAX_ATTEMPTS:5}
+  security:
+    enabled: ${APP_SECURITY_ENABLED:false}
+    roles-claim: ${APP_SECURITY_ROLES_CLAIM:roles}
+    oidc:
+      issuer-uri: ${APP_SECURITY_OIDC_ISSUER_URI:}
+      client-id: ${APP_SECURITY_OIDC_CLIENT_ID:}
+  regression:
+    run-ttl-seconds: ${APP_REGRESSION_RUN_TTL_SECONDS:7776000}
+    max-import-bytes: ${APP_REGRESSION_MAX_IMPORT_BYTES:2097152}
+    max-scenarios: ${APP_REGRESSION_MAX_SCENARIOS:500}

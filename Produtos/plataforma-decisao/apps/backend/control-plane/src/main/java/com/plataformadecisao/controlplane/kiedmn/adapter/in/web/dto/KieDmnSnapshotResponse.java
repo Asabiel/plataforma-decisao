@@ -1,5 +1,6 @@
 package com.plataformadecisao.controlplane.kiedmn.adapter.in.web.dto;
 
+import com.plataformadecisao.core.analysis.StaticAnalysisSummary;
 import java.time.Instant;
 
 /**
@@ -16,6 +17,26 @@ public record KieDmnSnapshotResponse(
     String releaseNotes,
     String publishedBy,
     Instant publishedAt,
-    KieDmnPublicationDispatchResponse publicationDispatch
+    KieDmnPublicationDispatchResponse publicationDispatch,
+    Integer rollbackOfVersion,
+    String rollbackReason,
+    StaticAnalysisSummary staticAnalysisSummary,
+    String approvedBy
 ) {
+    public KieDmnSnapshotResponse(
+        String snapshotId,
+        String engineKey,
+        int versionNumber,
+        String dmnXml,
+        KieDmnModelSummaryResponse modelSummary,
+        int xmlSizeBytes,
+        String checksumSha256,
+        String releaseNotes,
+        String publishedBy,
+        Instant publishedAt,
+        KieDmnPublicationDispatchResponse publicationDispatch
+    ) {
+        this(snapshotId, engineKey, versionNumber, dmnXml, modelSummary, xmlSizeBytes, checksumSha256,
+            releaseNotes, publishedBy, publishedAt, publicationDispatch, null, null, null, null);
+    }
 }

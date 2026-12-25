@@ -113,6 +113,24 @@
         (removeField)="removeOutputField($event)"
       />
 
+      @if (isEditMode()) {
+        <section class="card metadata-section" aria-label="Políticas de Governança">
+          <h2>Políticas de Governança (Onda 1)</h2>
+          <label class="checkbox-label">
+            <input type="checkbox" formControlName="blockOnErrors" />
+            Bloquear publicação se análise estática detectar erros (RN-020)
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" formControlName="regressionGateEnabled" />
+            Exigir suíte de regressão PASSED para publicar (RN-021)
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" formControlName="fourEyesRequired" />
+            Exigir aprovação 4-olhos (Maker-Checker) para publicar ou rollback (RN-022)
+          </label>
+        </section>
+      }
+
       <div class="form-actions">
         <a
           class="btn btn--secondary"

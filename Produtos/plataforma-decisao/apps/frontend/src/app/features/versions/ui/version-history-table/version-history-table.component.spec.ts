@@ -80,7 +80,10 @@ describe('VersionHistoryTableComponent', () => {
     inspectBtn.click();
     expect(inspected).toEqual([3]);
 
-    const sandboxLink = rows[0].querySelector('a') as HTMLAnchorElement;
+    const diffLink = rows[0].querySelector('a[href*="/versions/diff"]') as HTMLAnchorElement;
+    expect(diffLink.getAttribute('href')).toContain('from=3');
+
+    const sandboxLink = rows[0].querySelector('a[href*="/sandbox"]') as HTMLAnchorElement;
     expect(sandboxLink.getAttribute('href')).toContain('/engines/credito-pf/sandbox');
     expect(sandboxLink.getAttribute('href')).toContain('target=PUBLISHED');
     expect(sandboxLink.getAttribute('href')).toContain('version=3');

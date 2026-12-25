@@ -52,6 +52,18 @@
             <groupId>org.kie</groupId>
             <artifactId>kie-dmn-core</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.kie</groupId>
+            <artifactId>kie-dmn-validation</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -98,6 +110,11 @@
             <artifactId>awaitility</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -127,6 +144,12 @@
                         <param>com.plataformadecisao.controlplane.topology.application.*</param>
                         <param>com.plataformadecisao.controlplane.kiedmn.domain.*</param>
                         <param>com.plataformadecisao.controlplane.kiedmn.application.*</param>
+                        <param>com.plataformadecisao.controlplane.analysis.domain.*</param>
+                        <param>com.plataformadecisao.controlplane.analysis.application.*</param>
+                        <param>com.plataformadecisao.controlplane.regression.domain.*</param>
+                        <param>com.plataformadecisao.controlplane.regression.application.*</param>
+                        <param>com.plataformadecisao.controlplane.governance.domain.*</param>
+                        <param>com.plataformadecisao.controlplane.governance.application.*</param>
                     </targetClasses>
                     <targetTests>
                         <param>com.plataformadecisao.controlplane.engine.*Test</param>
@@ -135,6 +158,9 @@
                         <param>com.plataformadecisao.controlplane.publication.*Test</param>
                         <param>com.plataformadecisao.controlplane.topology.*Test</param>
                         <param>com.plataformadecisao.controlplane.kiedmn.*Test</param>
+                        <param>com.plataformadecisao.controlplane.analysis.*Test</param>
+                        <param>com.plataformadecisao.controlplane.regression.*Test</param>
+                        <param>com.plataformadecisao.controlplane.governance.*Test</param>
                     </targetTests>
                     <mutators>
                         <mutator>DEFAULTS</mutator>

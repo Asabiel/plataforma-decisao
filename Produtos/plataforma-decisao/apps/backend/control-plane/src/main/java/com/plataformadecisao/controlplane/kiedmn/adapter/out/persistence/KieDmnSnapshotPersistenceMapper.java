@@ -32,6 +32,10 @@ public class KieDmnSnapshotPersistenceMapper {
         doc.setReleaseNotes(domain.releaseNotes());
         doc.setPublishedAt(domain.publishedAt());
         doc.setPublishedBy(domain.publishedBy());
+        doc.setRollbackOfVersion(domain.rollbackOfVersion());
+        doc.setRollbackReason(domain.rollbackReason());
+        doc.setStaticAnalysisSummary(domain.staticAnalysisSummary());
+        doc.setApprovedBy(domain.approvedBy());
         doc.setPublicationDispatch(new PublicationDispatchSubdocument(
             domain.publicationDispatch().eventId(),
             domain.publicationDispatch().status().name(),
@@ -71,7 +75,11 @@ public class KieDmnSnapshotPersistenceMapper {
             doc.getReleaseNotes(),
             dispatch,
             doc.getPublishedBy(),
-            doc.getPublishedAt()
+            doc.getPublishedAt(),
+            doc.getRollbackOfVersion(),
+            doc.getRollbackReason(),
+            doc.getStaticAnalysisSummary(),
+            doc.getApprovedBy()
         );
     }
 
@@ -92,7 +100,11 @@ public class KieDmnSnapshotPersistenceMapper {
             doc.getPublishedBy(),
             doc.getPublishedAt(),
             KiePublicationDispatchStatus.valueOf(dispatchSub.getStatus()),
-            dispatchSub.getPublishedToKafkaAt()
+            dispatchSub.getPublishedToKafkaAt(),
+            doc.getRollbackOfVersion(),
+            doc.getRollbackReason(),
+            doc.getStaticAnalysisSummary(),
+            doc.getApprovedBy()
         );
     }
 }

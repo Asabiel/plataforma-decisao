@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Envelope de evento Kafka publicado em {@code plataforma-decisao.rules.published.v1} (RN-007, ADR-0002).
+ * Envelope de evento Kafka publicado em {@code plataforma-decisao.rules.published.v1} (RN-007, RN-019, RN-022, ADR-0002).
  */
 public record RulePublishedEventEnvelope(
     String eventId,
@@ -50,7 +50,10 @@ public record RulePublishedEventEnvelope(
             snapshot.publishedBy(),
             snapshot.publishedAt(),
             contractSnapshot,
-            ruleDefinition
+            ruleDefinition,
+            snapshot.rollbackOfVersion(),
+            snapshot.rollbackReason(),
+            snapshot.approvedBy()
         );
         return new RulePublishedEventEnvelope(
             snapshot.publicationDispatch().eventId(),
@@ -73,8 +76,25 @@ public record RulePublishedEventEnvelope(
         String publishedBy,
         Instant publishedAt,
         ContractSnapshotResponse contractSnapshot,
-        RuleDefinitionPayload ruleDefinition
+        RuleDefinitionPayload ruleDefinition,
+        Integer rollbackOfVersion,
+        String rollbackReason,
+        String approvedBy
     ) {
+        public EventPayload(
+            String snapshotId,
+            String engineKey,
+            int versionNumber,
+            String checksumSha256,
+            String releaseNotes,
+            String publishedBy,
+            Instant publishedAt,
+            ContractSnapshotResponse contractSnapshot,
+            RuleDefinitionPayload ruleDefinition
+        ) {
+            this(snapshotId, engineKey, versionNumber, checksumSha256, releaseNotes, publishedBy, publishedAt,
+                contractSnapshot, ruleDefinition, null, null, null);
+        }
     }
 
     public record RuleDefinitionPayload(

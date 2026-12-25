@@ -35,6 +35,36 @@
     </div>
   </header>
 
+  @if (rollbackFeedback(); as msg) {
+    <div class="success-banner" role="status" aria-live="polite" data-testid="rollback-feedback">
+      {{ msg }}
+    </div>
+  }
+
+  @if (rollbackTarget(); as targetVer) {
+    <div class="card" role="dialog" aria-label="Confirmar rollback" data-testid="rollback-dialog" style="margin-bottom: 1rem;">
+      <h2>Restaurar versão v{{ targetVer }}</h2>
+      <p>Gera uma nova versão imutável (vN+1) com o mesmo conteúdo/checksum de v{{ targetVer }} (RN-019).</p>
+      @if (rollbackError(); as rErr) {
+        <p class="form-error" role="alert">{{ rErr }}</p>
+      }
+      <label style="display: grid; gap: 0.25rem; margin-bottom: 0.75rem;">
+        Justificativa (5 a 500 caracteres)
+        <textarea rows="2" [(ngModel)]="rollbackReason" maxlength="500"></textarea>
+      </label>
+      <div style="display: flex; gap: 0.5rem;">
+        <button type="button" class="btn btn--primary" (click)="onConfirmRollback()">Confirmar rollback</button>
+        <button type="button" class="btn btn--secondary" (click)="onCancelRollback()">Cancelar</button>
+      </div>
+    </div>
+  }
+
+  @if (store.pendingApprovalId(); as crId) {
+    <div class="success-banner" role="status" aria-live="polite" data-testid="pending-approval-banner">
+      Solicitação de aprovação 4-olhos criada (<a [routerLink]="['/approvals', crId]">{{ crId }}</a>). A versão será publicada após aprovação por um segundo revisor (RN-022).
+    </div>
+  }
+
   @if (store.lastPublishedVersion(); as publishedVer) {
     <div class="success-banner" role="status" aria-live="polite">
       Versão <strong class="mono">v{{ publishedVer }}</strong> publicada com sucesso e registrada no histórico imutável.
@@ -76,6 +106,7 @@
         [activeVersionNumber]="store.activeVersionNumber()"
         [loading]="store.loadingSnapshot()"
         (inspectRequested)="onInspectVersion($event)"
+        (rollbackRequested)="onOpenRollback($event)"
       />
 
       @if (store.totalPages() > 1) {

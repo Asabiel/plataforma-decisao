@@ -12,7 +12,13 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { ProblemDetailAlertComponent } from '../../../../shared/ui/problem-detail-alert/problem-detail-alert.component';
+import {
+  StaticAnalysisPanelComponent,
+  StaticAnalysisReportResponse,
+} from '../../../../shared/ui/static-analysis-panel/static-analysis-panel.component';
+import { KieDmnDraftApiService } from '../../data/kie-dmn-draft-api.service';
 import { KieDmnDraftStore } from '../../data/kie-dmn-draft.store';
 import {
   KIE_DMN_MAX_BYTES,
@@ -32,6 +38,7 @@ type EditorTab = 'visual' | 'xml';
     FormsModule,
     RouterLink,
     ProblemDetailAlertComponent,
+    StaticAnalysisPanelComponent,
     DmnVisualEditorHostComponent,
   ],
   templateUrl: './kie-dmn-editor.page.html',
@@ -42,7 +49,25 @@ export class KieDmnEditorPageComponent {
   readonly engineKey = input<string>();
 
   protected readonly store = inject(KieDmnDraftStore);
+  private readonly draftApi = inject(KieDmnDraftApiService);
   private readonly visualHost = viewChild(DmnVisualEditorHostComponent);
+
+  protected readonly analyzing = signal(false);
+  protected readonly analysisReport = signal<StaticAnalysisReportResponse | null>(null);
+
+  protected async onAnalyzeDraft(): Promise<void> {
+    const key = this.engineKey();
+    if (!key) {
+      return;
+    }
+    this.analyzing.set(true);
+    try {
+      const xml = this.xmlContent().trim() || null;
+      this.analysisReport.set(await firstValueFrom(this.draftApi.analyzeDraft(key, xml)));
+    } finally {
+      this.analyzing.set(false);
+    }
+  }
 
   protected readonly maxBytes = KIE_DMN_MAX_BYTES;
   protected readonly activeTab = signal<EditorTab>('visual');

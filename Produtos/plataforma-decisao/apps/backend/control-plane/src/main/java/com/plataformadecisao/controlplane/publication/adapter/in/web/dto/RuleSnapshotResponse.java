@@ -2,6 +2,7 @@ package com.plataformadecisao.controlplane.publication.adapter.in.web.dto;
 
 import com.plataformadecisao.controlplane.publication.domain.model.PublicationDispatchStatus;
 import com.plataformadecisao.controlplane.ruleset.adapter.in.web.dto.DecisionRuleResponse;
+import com.plataformadecisao.core.analysis.StaticAnalysisSummary;
 import com.plataformadecisao.core.rule.HitPolicy;
 import java.time.Instant;
 import java.util.List;
@@ -23,6 +24,28 @@ public record RuleSnapshotResponse(
     String releaseNotes,
     PublicationDispatchStatus publicationStatus,
     String publishedBy,
-    Instant publishedAt
+    Instant publishedAt,
+    Integer rollbackOfVersion,
+    String rollbackReason,
+    StaticAnalysisSummary staticAnalysisSummary,
+    String approvedBy
 ) {
+    public RuleSnapshotResponse(
+        String id,
+        String engineKey,
+        int versionNumber,
+        ContractSnapshotResponse contractSnapshot,
+        String ruleType,
+        HitPolicy hitPolicy,
+        List<DecisionRuleResponse> rules,
+        Map<String, Object> defaultOutput,
+        String checksumSha256,
+        String releaseNotes,
+        PublicationDispatchStatus publicationStatus,
+        String publishedBy,
+        Instant publishedAt
+    ) {
+        this(id, engineKey, versionNumber, contractSnapshot, ruleType, hitPolicy, rules, defaultOutput,
+            checksumSha256, releaseNotes, publicationStatus, publishedBy, publishedAt, null, null, null, null);
+    }
 }

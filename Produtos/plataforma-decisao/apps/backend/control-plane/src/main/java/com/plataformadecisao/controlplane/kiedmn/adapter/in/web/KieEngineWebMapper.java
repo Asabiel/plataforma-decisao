@@ -36,7 +36,8 @@ public class KieEngineWebMapper {
             payload.description(),
             payload.modelNamespace(),
             payload.modelName(),
-            payload.version()
+            payload.version(),
+            payload.toPoliciesOrNull()
         );
     }
 
@@ -52,7 +53,10 @@ public class KieEngineWebMapper {
             engine.latestPublishedVersion(),
             engine.version(),
             engine.createdAt(),
-            engine.updatedAt()
+            engine.updatedAt(),
+            engine.policies().staticAnalysisPolicy(),
+            engine.policies().regressionGatePolicy(),
+            engine.policies().governancePolicy()
         );
     }
 

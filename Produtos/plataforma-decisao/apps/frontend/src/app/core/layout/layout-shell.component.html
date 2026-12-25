@@ -32,6 +32,16 @@
       >
         Topologia
       </a>
+      <a
+        class="main-nav__link"
+        routerLink="/approvals"
+        routerLinkActive="main-nav__link--active"
+      >
+        Aprovações
+        @if (changeRequests.pendingCount() > 0) {
+          <span class="nav-badge" data-testid="pending-approvals-badge">{{ changeRequests.pendingCount() }}</span>
+        }
+      </a>
     </nav>
   </div>
 </header>

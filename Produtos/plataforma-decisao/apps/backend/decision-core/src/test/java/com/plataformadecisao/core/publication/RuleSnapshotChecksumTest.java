@@ -187,5 +187,29 @@ class RuleSnapshotChecksumTest {
             .isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> RuleSnapshotChecksum.computeSha256(contract, null))
             .isInstanceOf(NullPointerException.class);
+
+        DecisionTableDefinition changedOrder = new DecisionTableDefinition(
+            HitPolicy.FIRST,
+            List.of(new DecisionRule("regra-zero", 1, 1, "Zero", true,
+                zeroPos.rules().getFirst().conditions(), zeroPos.rules().getFirst().outputs())),
+            zeroPos.defaultOutput()
+        );
+        DecisionTableDefinition changedPriority = new DecisionTableDefinition(
+            HitPolicy.FIRST,
+            List.of(new DecisionRule("regra-zero", 0, 9, "Zero", true,
+                zeroPos.rules().getFirst().conditions(), zeroPos.rules().getFirst().outputs())),
+            zeroPos.defaultOutput()
+        );
+        DecisionTableDefinition changedDesc = new DecisionTableDefinition(
+            HitPolicy.FIRST,
+            List.of(new DecisionRule("regra-zero", 0, 1, "Outra", true,
+                zeroPos.rules().getFirst().conditions(), zeroPos.rules().getFirst().outputs())),
+            zeroPos.defaultOutput()
+        );
+        String baseZero = RuleSnapshotChecksum.computeSha256(contract, zeroPos);
+        assertThat(baseZero)
+            .isNotEqualTo(RuleSnapshotChecksum.computeSha256(contract, changedOrder))
+            .isNotEqualTo(RuleSnapshotChecksum.computeSha256(contract, changedPriority))
+            .isNotEqualTo(RuleSnapshotChecksum.computeSha256(contract, changedDesc));
     }
 }

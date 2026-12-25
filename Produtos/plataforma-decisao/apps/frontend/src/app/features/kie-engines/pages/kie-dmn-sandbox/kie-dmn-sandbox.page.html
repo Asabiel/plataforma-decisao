@@ -208,6 +208,20 @@
     </form>
 
     @if (store.result(); as simulationResult) {
+      <div style="display: flex; justify-content: flex-end; gap: 0.75rem; align-items: center; margin-bottom: 0.5rem;">
+        @if (savedScenarioFeedback(); as msg) {
+          <span role="status" style="font-size: 0.85rem; color: #065f46;">{{ msg }}</span>
+        }
+        <button
+          type="button"
+          class="btn btn--secondary btn--sm"
+          [disabled]="savingScenario()"
+          (click)="onSaveAsScenario()"
+          data-testid="kie-save-as-scenario-btn"
+        >
+          {{ savingScenario() ? 'Salvando...' : 'Salvar como cenário' }}
+        </button>
+      </div>
       <app-kie-dmn-simulation-result-panel [result]="simulationResult" />
     }
   }

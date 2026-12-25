@@ -3,6 +3,10 @@ package com.plataformadecisao.controlplane.engine.adapter.out.persistence;
 import com.plataformadecisao.controlplane.engine.adapter.out.persistence.EngineDocument.InputFieldSubdocument;
 import com.plataformadecisao.controlplane.engine.adapter.out.persistence.EngineDocument.OutputFieldSubdocument;
 import com.plataformadecisao.controlplane.engine.domain.model.DecisionEngine;
+import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies;
+import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.GovernancePolicy;
+import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.RegressionGatePolicy;
+import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.StaticAnalysisPolicy;
 import com.plataformadecisao.core.engine.EngineContract;
 import com.plataformadecisao.core.engine.EngineKey;
 import com.plataformadecisao.core.engine.FieldType;
@@ -27,10 +31,18 @@ public class EnginePersistenceMapper {
         doc.setVersion(domain.version());
         doc.setCreatedAt(domain.createdAt());
         doc.setUpdatedAt(domain.updatedAt());
+        doc.setBlockOnStaticAnalysisErrors(domain.policies().staticAnalysisPolicy().blockOnErrors());
+        doc.setRegressionGateEnabled(domain.policies().regressionGatePolicy().enabled());
+        doc.setFourEyesRequired(domain.policies().governancePolicy().fourEyesRequired());
         return doc;
     }
 
     public DecisionEngine toDomain(EngineDocument doc) {
+        EnginePolicies policies = new EnginePolicies(
+            new StaticAnalysisPolicy(Boolean.TRUE.equals(doc.getBlockOnStaticAnalysisErrors())),
+            new RegressionGatePolicy(Boolean.TRUE.equals(doc.getRegressionGateEnabled())),
+            new GovernancePolicy(Boolean.TRUE.equals(doc.getFourEyesRequired()))
+        );
         return new DecisionEngine(
             doc.getId(),
             new EngineKey(doc.getEngineKey()),
@@ -40,7 +52,8 @@ public class EnginePersistenceMapper {
             doc.getLatestPublishedVersion(),
             doc.getVersion(),
             doc.getCreatedAt(),
-            doc.getUpdatedAt()
+            doc.getUpdatedAt(),
+            policies
         );
     }
 

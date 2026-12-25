@@ -11,10 +11,22 @@ public record PublishRuleCommand(
     String releaseNotes,
     String idempotencyKey,
     String actorId,
-    String correlationId
+    String correlationId,
+    String approvedBy
 ) {
 
     public static final int MAX_IDEMPOTENCY_KEY_LENGTH = 128;
+
+    public PublishRuleCommand(
+        String engineKey,
+        Long expectedDraftVersion,
+        String releaseNotes,
+        String idempotencyKey,
+        String actorId,
+        String correlationId
+    ) {
+        this(engineKey, expectedDraftVersion, releaseNotes, idempotencyKey, actorId, correlationId, null);
+    }
 
     public PublishRuleCommand {
         if (expectedDraftVersion == null || expectedDraftVersion < 0) {
@@ -27,6 +39,7 @@ public record PublishRuleCommand(
         idempotencyKey = normalizeIdempotencyKey(idempotencyKey);
         actorId = normalizeOptional(actorId, RuleSnapshot.MAX_PUBLISHED_BY_LENGTH);
         correlationId = normalizeOptional(correlationId, 64);
+        approvedBy = normalizeOptional(approvedBy, RuleSnapshot.MAX_PUBLISHED_BY_LENGTH);
     }
 
     private static String normalizeReleaseNotes(String raw) {

@@ -155,3 +155,55 @@ Todas as respostas de erro utilizam `Content-Type: application/problem+json` com
 | `422 Unprocessable Entity` | `INVALID_OUTPUT_VALUE` | Linha sem nenhum campo de saída (`RN-004`) ou valor de saída incompatível com o `FieldType` declarado (`RN-012`). |
 | `422 Unprocessable Entity` | `INVALID_RULE_DEFINITION` | Mais de `1` linha fallback (`RN-004`), `rule.id` duplicado, `priority < 0`, excesso de regras (`> 500`) ou condições (`> 20`). |
 | `422 Unprocessable Entity` | `INVALID_EVALUATION_INPUT` | Payload `input` na simulação omite campo obrigatório do contrato ou envia valor com tipo incompatível com `FieldType` (`RN-012`). |
+
+---
+
+## 4. Governança e Qualidade da Mudança (Onda 1 — `EP-006`)
+
+### 4.1 Políticas por Motor (campos opcionais no topo de `PUT /engines/{engineKey}` e `PUT /kie-engines/{engineKey}`)
+
+```json
+{
+  "staticAnalysisPolicy": { "blockOnErrors": false },
+  "regressionGatePolicy": { "enabled": false },
+  "governancePolicy": { "fourEyesRequired": false }
+}
+```
+
+Todas as políticas possuem valor padrão `false` (retrocompatível).
+
+### 4.2 Endpoints Onda 1 (`US-018` a `US-021`)
+
+| Método | Caminho | Retorno | Descrição |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/{engines\|kie-engines}/{engineKey}/versions/diff?from={ref}&to={ref}` | `200 OK` | Diff estrutural (`NATIVE` por contrato/regras; `APACHE_KIE_DMN` por decisões/entradas + diff unificado XML). Aceita número de versão ou `DRAFT`. |
+| `POST` | `/api/v1/{engines\|kie-engines}/{engineKey}/versions/{versionNumber}/rollback` | `201`, `200`, `202` | Rollback imutável `vN+1` com mesmo `checksumSha256` e `rollbackOfVersion = vK`. Requer `{ "reason": "...", "expectedLatestVersion": N }`. Retorna `202 Accepted` se `fourEyesRequired = true`. |
+| `POST` | `/api/v1/{engines\|kie-engines}/{engineKey}/draft/analyze` | `200 OK` | Análise estática de `GAP`, `OVERLAP`, `UNREACHABLE_RULE`, `REDUNDANT_CONDITION` e `ANALYSIS_TRUNCATED` (aceita override opcional do rascunho). |
+| `GET/POST/PUT/DELETE` | `/api/v1/{engines\|kie-engines}/{engineKey}/scenarios[/{scenarioId}]` | `200`/`201`/`204` | CRUD de cenários de regressão versionados (`@Version`). |
+| `POST` | `/api/v1/{engines\|kie-engines}/{engineKey}/scenarios/import` | `200 OK` | Importação `multipart/form-data` (`.json`, `.csv` e `.scesim` anti-XXE em KIE DMN). |
+| `GET` | `/api/v1/{engines\|kie-engines}/{engineKey}/scenarios/export?format={json\|csv}` | `200 OK` | Exportação da suíte cadastrada. |
+| `POST` | `/api/v1/{engines\|kie-engines}/{engineKey}/scenarios/run` | `200 OK` | Execução em lote contra `DRAFT` ou `PUBLISHED` retornando `PASSED`/`FAILED` e divergências por campo. |
+| `GET` | `/api/v1/{engines\|kie-engines}/{engineKey}/scenarios/runs` | `200 OK` | Histórico paginado das execuções da suíte. |
+| `GET` | `/api/v1/auth/config` | `200 OK` | Configuração pública de autenticação (`securityEnabled`, `issuerUri`, `clientId`). |
+| `GET` | `/api/v1/auth/me` | `200` / `401` | Identidade e papéis RBAC do principal atual (ignora `X-Actor-Id` quando `app.security.enabled=true`). |
+| `GET` | `/api/v1/change-requests[/{id}]` | `200 OK` | Listagem paginada e detalhe de solicitações de mudança 4-olhos. |
+| `POST` | `/api/v1/change-requests/{id}/approve` | `200` / `403` / `409` | Aprova e executa a mudança (`APPROVER`/`ADMIN`, distinto do solicitante). |
+| `POST` | `/api/v1/change-requests/{id}/reject` | `200` / `403` | Rejeita com justificativa obrigatória (`reason`). |
+| `POST` | `/api/v1/change-requests/{id}/cancel` | `200` / `403` | Cancela solicitação pendente (solicitante ou `ADMIN`). |
+
+### 4.3 Novos Códigos de Erro (`ProblemDetail`) da Onda 1
+
+| Status HTTP | `code` | Gatilho |
+| :--- | :--- | :--- |
+| `401 Unauthorized` | — | Ausência/invalidade de token JWT quando `app.security.enabled=true`. |
+| `403 Forbidden` | `FORBIDDEN` | Papel RBAC insuficiente para a rota/ação. |
+| `403 Forbidden` | `SELF_APPROVAL_FORBIDDEN` | Tentativa de autoaprovação (`approverId == requesterId`, `RN-022`). |
+| `404 Not Found` | `SCENARIO_NOT_FOUND` / `CHANGE_REQUEST_NOT_FOUND` | Cenário ou solicitação inexistente. |
+| `409 Conflict` | `DUPLICATE_SCENARIO_NAME` | Nome de cenário já existente no mesmo motor. |
+| `409 Conflict` | `CHANGE_REQUEST_STALE` | Rascunho/versão/checksum alterado desde a abertura da solicitação. |
+| `409 Conflict` | `INVALID_STATE` | Tentativa de aprovar/rejeitar/cancelar solicitação que não está `PENDING_APPROVAL`. |
+| `413 Content Too Large` | `SCENARIO_PAYLOAD_TOO_LARGE` | Arquivo `.json`/`.csv`/`.scesim` acima do limite permitido. |
+| `422 Unprocessable Entity` | `ROLLBACK_SAME_VERSION` | Rollback tentando restaurar a versão já ativa (`RN-019`). |
+| `422 Unprocessable Entity` | `STATIC_ANALYSIS_BLOCKED` | Publicação bloqueada por achados `ERROR` com `blockOnErrors=true` (`RN-020`). |
+| `422 Unprocessable Entity` | `REGRESSION_GATE_FAILED` | Publicação bloqueada por ausência, falha ou defasagem da suíte com `regressionGatePolicy.enabled=true` (`RN-021`). |
+| `422 Unprocessable Entity` | `NO_ENABLED_SCENARIOS` | Execução da suíte sem cenários habilitados. |

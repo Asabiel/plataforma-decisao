@@ -21,6 +21,57 @@ export interface ContractSnapshotDto {
   readonly outputFields: readonly OutputFieldDto[];
 }
 
+export interface StaticAnalysisSummaryDto {
+  readonly errorCount: number;
+  readonly warningCount: number;
+  readonly analyzedAt?: string;
+}
+
+export type DiffChangeType = 'ADDED' | 'REMOVED' | 'MODIFIED' | 'UNCHANGED';
+
+export interface ContractFieldDiffDto {
+  readonly section: 'INPUT' | 'OUTPUT';
+  readonly fieldName: string;
+  readonly changeType: DiffChangeType;
+  readonly beforeType: string | null;
+  readonly afterType: string | null;
+  readonly beforeRequired: boolean | null;
+  readonly afterRequired: boolean | null;
+}
+
+export interface RuleRowDiffDto {
+  readonly ruleId: string;
+  readonly changeType: DiffChangeType;
+  readonly changedFields: readonly string[];
+  readonly beforeSummary: string | null;
+  readonly afterSummary: string | null;
+}
+
+export interface NativeVersionDiffResponse {
+  readonly engineKey: string;
+  readonly fromRef: string;
+  readonly toRef: string;
+  readonly diff: {
+    readonly hasDifferences: boolean;
+    readonly hitPolicyChanged: boolean;
+    readonly beforeHitPolicy: string | null;
+    readonly afterHitPolicy: string | null;
+    readonly contractChanges: readonly ContractFieldDiffDto[];
+    readonly ruleChanges: readonly RuleRowDiffDto[];
+    readonly defaultOutputChanged: boolean;
+  };
+}
+
+export interface RollbackRequest {
+  readonly reason: string;
+  readonly expectedLatestVersion?: number | null;
+}
+
+export interface PendingApprovalResponse {
+  readonly changeRequestId: string;
+  readonly status: 'PENDING_APPROVAL';
+}
+
 export interface RuleVersionSummaryResponse {
   readonly id: string;
   readonly engineKey: string;
@@ -32,6 +83,10 @@ export interface RuleVersionSummaryResponse {
   readonly publishedAt: string;
   readonly ruleCount: number;
   readonly activeRuleCount: number;
+  readonly rollbackOfVersion?: number | null;
+  readonly rollbackReason?: string | null;
+  readonly staticAnalysisSummary?: StaticAnalysisSummaryDto | null;
+  readonly approvedBy?: string | null;
 }
 
 export interface RuleSnapshotResponse {
@@ -48,6 +103,10 @@ export interface RuleSnapshotResponse {
   readonly publicationStatus: PublicationDispatchStatus;
   readonly publishedBy: string | null;
   readonly publishedAt: string;
+  readonly rollbackOfVersion?: number | null;
+  readonly rollbackReason?: string | null;
+  readonly staticAnalysisSummary?: StaticAnalysisSummaryDto | null;
+  readonly approvedBy?: string | null;
 }
 
 export interface DraftRuleCounts {

@@ -30,6 +30,30 @@ export interface OutputFieldDto {
   readonly description: string | null;
 }
 
+export interface StaticAnalysisPolicyDto {
+  readonly blockOnErrors: boolean;
+}
+
+export interface RegressionGatePolicyDto {
+  readonly enabled: boolean;
+}
+
+export interface GovernancePolicyDto {
+  readonly fourEyesRequired: boolean;
+}
+
+export interface EnginePoliciesDto {
+  readonly staticAnalysisPolicy: StaticAnalysisPolicyDto;
+  readonly regressionGatePolicy: RegressionGatePolicyDto;
+  readonly governancePolicy: GovernancePolicyDto;
+}
+
+export const DEFAULT_ENGINE_POLICIES: EnginePoliciesDto = {
+  staticAnalysisPolicy: { blockOnErrors: false },
+  regressionGatePolicy: { enabled: false },
+  governancePolicy: { fourEyesRequired: false },
+};
+
 export interface CreateEngineRequest {
   readonly engineKey: string;
   readonly name: string;
@@ -44,6 +68,9 @@ export interface UpdateEngineRequest {
   readonly inputFields: readonly InputFieldDto[];
   readonly outputFields: readonly OutputFieldDto[];
   readonly version: number;
+  readonly staticAnalysisPolicy?: StaticAnalysisPolicyDto;
+  readonly regressionGatePolicy?: RegressionGatePolicyDto;
+  readonly governancePolicy?: GovernancePolicyDto;
 }
 
 export interface EngineResponse {
@@ -57,6 +84,9 @@ export interface EngineResponse {
   readonly version: number;
   readonly createdAt: string;
   readonly updatedAt: string;
+  readonly staticAnalysisPolicy?: StaticAnalysisPolicyDto;
+  readonly regressionGatePolicy?: RegressionGatePolicyDto;
+  readonly governancePolicy?: GovernancePolicyDto;
 }
 
 export interface EngineSummaryResponse {

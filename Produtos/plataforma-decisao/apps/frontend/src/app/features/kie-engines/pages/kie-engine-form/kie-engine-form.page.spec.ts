@@ -246,6 +246,9 @@ describe('KieEngineFormPageComponent', () => {
       modelNamespace: 'https://plataforma-decisao.local/dmn/credito-dmn',
       modelName: 'CreditoPF',
       version: 2,
+      staticAnalysisPolicy: { blockOnErrors: false },
+      regressionGatePolicy: { enabled: false },
+      governancePolicy: { fourEyesRequired: false },
     });
     putReq.flush({
       id: 'kie-1',

@@ -32,7 +32,7 @@ public class RuleSnapshotPersistenceMapper {
             dispatch.lastError()
         );
 
-        return new RuleSnapshotDocument(
+        RuleSnapshotDocument doc = new RuleSnapshotDocument(
             snapshot.id(),
             snapshot.engineKey().value(),
             snapshot.versionNumber(),
@@ -47,6 +47,11 @@ public class RuleSnapshotPersistenceMapper {
             snapshot.publishedBy(),
             dispatchDoc
         );
+        doc.setRollbackOfVersion(snapshot.rollbackOfVersion());
+        doc.setRollbackReason(snapshot.rollbackReason());
+        doc.setStaticAnalysisSummary(snapshot.staticAnalysisSummary());
+        doc.setApprovedBy(snapshot.approvedBy());
+        return doc;
     }
 
     public RuleSnapshot toDomain(RuleSnapshotDocument doc) {
@@ -80,7 +85,11 @@ public class RuleSnapshotPersistenceMapper {
             doc.getReleaseNotes(),
             dispatch,
             doc.getPublishedBy(),
-            doc.getPublishedAt()
+            doc.getPublishedAt(),
+            doc.getRollbackOfVersion(),
+            doc.getRollbackReason(),
+            doc.getStaticAnalysisSummary(),
+            doc.getApprovedBy()
         );
     }
 }

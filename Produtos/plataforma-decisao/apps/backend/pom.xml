@@ -53,6 +53,11 @@
                 <artifactId>kie-dmn-core</artifactId>
                 <version>${apache-kie.version}</version>
             </dependency>
+            <dependency>
+                <groupId>org.kie</groupId>
+                <artifactId>kie-dmn-validation</artifactId>
+                <version>${apache-kie.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 

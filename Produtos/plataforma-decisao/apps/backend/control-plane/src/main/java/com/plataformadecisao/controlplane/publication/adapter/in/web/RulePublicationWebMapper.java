@@ -57,7 +57,11 @@ public class RulePublicationWebMapper {
             snapshot.releaseNotes(),
             snapshot.publicationDispatch().status(),
             snapshot.publishedBy(),
-            snapshot.publishedAt()
+            snapshot.publishedAt(),
+            snapshot.rollbackOfVersion(),
+            snapshot.rollbackReason(),
+            snapshot.staticAnalysisSummary(),
+            snapshot.approvedBy()
         );
     }
 
@@ -85,7 +89,11 @@ public class RulePublicationWebMapper {
             summary.publishedBy(),
             summary.publishedAt(),
             summary.ruleCount(),
-            summary.activeRuleCount()
+            summary.activeRuleCount(),
+            summary.rollbackOfVersion(),
+            summary.rollbackReason(),
+            summary.staticAnalysisSummary(),
+            summary.approvedBy()
         );
     }
 }

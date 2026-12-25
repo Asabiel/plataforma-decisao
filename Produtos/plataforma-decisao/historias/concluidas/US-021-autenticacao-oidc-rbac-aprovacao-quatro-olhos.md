@@ -2,7 +2,7 @@
 id: US-021
 epico: EP-006
 titulo: "Implementar autenticação OIDC/JWT, RBAC e aprovação 4-olhos (Maker-Checker)"
-status: backlog
+status: concluida
 prioridade: alta
 regras_negocio: [RN-006, RN-013, RN-019, RN-020, RN-021, RN-022]
 adrs: [ADR-0001, ADR-0005]
@@ -117,10 +117,68 @@ Inspirado na governança de **IBM ODM/ADS** e **GoRules Enterprise**, esta hist�
 
 ## Camada 3 — Qualidade e Casos de Teste BDD (`garantir-qualidade`)
 
-> *A ser preenchida pela habilidade `garantir-qualidade` (Modo 1: BDD) antes de mover a história para `refinadas/`.*
+### 3.1 Cenários BDD (Gherkin)
+```gherkin
+Funcionalidade: Autenticação OIDC/JWT, RBAC e aprovação 4-olhos (Maker-Checker)
+
+  Cenário: CT-01 - Exigência de JWT quando APP_SECURITY_ENABLED=true
+    Dado que app.security.enabled=true no control-plane
+    Quando uma requisição sem token acessa GET /api/v1/engines
+    Então a API retorna 401 Unauthorized mantendo /actuator/health e /api/v1/auth/config públicos
+
+  Cenário: CT-02 - RBAC restringe ação por papel JWT
+    Dado um usuário autenticado apenas com papel VIEWER
+    Quando tenta criar ou alterar um motor ou aprovar um change_request
+    Então a API retorna 403 Forbidden com ProblemDetail
+
+  Cenário: CT-03 - Fluxo 4-olhos cria change_request PENDING_APPROVAL
+    Dado um motor com governancePolicy.fourEyesRequired=true
+    Quando o autor "alice" solicita publicação ou rollback
+    Então a API retorna 202 Accepted com Location /api/v1/change-requests/{id} em status PENDING_APPROVAL
+
+  Cenário: CT-04 - Proibição absoluta de autoaprovação
+    Dado um change_request criado por "alice"
+    Quando "alice" tenta aprovar a própria solicitação (mesmo com papel APPROVER/ADMIN)
+    Então a API retorna 403 Forbidden com código SELF_APPROVAL_FORBIDDEN
+
+  Cenário: CT-05 - Aprovação por usuário distinto executa a operação e grava approvedBy
+    Dado um change_request PENDING_APPROVAL criado por "alice" com checksum atual válido
+    Quando "bob" (APPROVER) aprova a solicitação
+    Então a operação é executada gerando versão publicada com publishedBy="alice" e approvedBy="bob" e status=EXECUTED
+
+  Cenário: CT-06 - Detecção de solicitação desatualizada (stale draft)
+    Dado um change_request PENDING_APPROVAL sobre draftVersion=1
+    Quando o rascunho é alterado para draftVersion=2 antes da aprovação
+    Então a tentativa de aprovação retorna 409 Conflict com código CHANGE_REQUEST_STALE
+
+  Cenário: CT-07 - Fail-fast em perfil prod com segurança desligada
+    Dado o perfil Spring "prod" ativo com app.security.enabled=false
+    Quando o contexto de aplicação inicializa
+    Então ProdSecurityGuard aborta a inicialização com erro explícito
+```
+
+### 3.2 Matriz de Rastreabilidade
+| Regra (`RN`) | Critério (`CA`) | Caso BDD (`CT`) | Camada de Teste Automatizado |
+| :--- | :--- | :--- | :--- |
+| `RN-022` | `CA-01`, `CA-02` | `CT-01`, `CT-02` | `@WebMvcTest` (`GovernanceSecurityControllerTest`) |
+| `RN-006`, `RN-019`, `RN-022` | `CA-03`, `CA-04`, `CA-05` | `CT-03`, `CT-04`, `CT-05`, `CT-06` | Unitário (`ChangeRequestManagementServiceTest`) + Testcontainers `Onda1GovernanceIT` + Playwright E2E |
+| `RN-022` | `CA-06` | `CT-07` | Unitário (`ProdSecurityGuardTest`) |
+
+### 3.3 Alvos de Qualidade e Mutação
+- **PITest:** `controlplane.governance.{domain,application}.*` `>= 80%`.
+- **StrykerJS / Playwright:** `core/auth/**` e `features/approvals/{data,models}` `>= 75%` e jornada E2E fila + bloqueio autoaprovação + aprovação.
 
 ---
 
 ## Camada 4 — Registro de Entrega e Sincronização (`escrever-documentacao`)
 
 > *A ser preenchida ao concluir implementação, testes e validação local.*
+
+
+---
+
+## Camada 4 — Evidências de Implementação e Qualidade (DoD — `2026-12-24`)
+
+- **Escopo entregue:** [ADR-0005](../../contexto/adrs/ADR-0005-autenticacao-oidc-rbac-maker-checker.md), `spring-boot-starter-security-oauth2-resource-server` (`OidcSecurityConfig` + `PermissiveLocalSecurityConfig` + `ProdSecurityGuard` *fail-fast* em `prod`), `ChangeRequest` 4-olhos (`AuthController`, `ChangeRequestController`, `ChangeRequestManagementService`, `ControlPlaneChangeRequestExecutorAdapter` estampando `approvedBy` em snapshots publicados e revertidos), `core/auth/` e `features/approvals/` (`/approvals`, `/approvals/:id` com autoaprovação desabilitada e badge no `LayoutShellComponent`).
+- **Qualidade:** Pureza hexagonal `HEXAGONAL_PURITY_OK`; Maven `.\mvnw.cmd verify` **`426/426`** (incluindo `GovernanceSecurityControllerTest` e `Onda1GovernanceIT` validando `202 Accepted`, `403 SELF_APPROVAL_FORBIDDEN`, `EXECUTED` e `approvedBy="bob"`); PITest `control-plane` **`82%`**; Vitest **`164/164`**; StrykerJS focado **`77.33%`** (`core/auth` **`80.25%`**, `auth.guard.ts` `100%`, `change-requests-api.service.ts` `100%`); Playwright E2E **`16/16`**; smoke live `control-plane` `UP` (`/actuator/health`, `/api/v1/auth/config`, `/api/v1/auth/me`, `/api/v1/change-requests`).
+- **RN promovida:** `RN-022` → `ativa`.

@@ -101,6 +101,9 @@ export class EngineFormPageComponent {
     description: ['', [trimmedMaxLengthValidator(ENGINE_LIMITS.maxDescriptionLength)]],
     inputFields: this.fb.array<InputFieldFormGroup>([]),
     outputFields: this.fb.array<OutputFieldFormGroup>([]),
+    blockOnErrors: [false],
+    regressionGateEnabled: [false],
+    fourEyesRequired: [false],
   });
 
   constructor() {
@@ -255,6 +258,9 @@ export class EngineFormPageComponent {
         inputFields,
         outputFields,
         version,
+        staticAnalysisPolicy: { blockOnErrors: raw.blockOnErrors },
+        regressionGatePolicy: { enabled: raw.regressionGateEnabled },
+        governancePolicy: { fourEyesRequired: raw.fourEyesRequired },
       });
     } else {
       saved = await this.store.createEngine({
@@ -291,6 +297,9 @@ export class EngineFormPageComponent {
       engineKey: engine.engineKey,
       name: engine.name,
       description: engine.description ?? '',
+      blockOnErrors: engine.staticAnalysisPolicy?.blockOnErrors ?? false,
+      regressionGateEnabled: engine.regressionGatePolicy?.enabled ?? false,
+      fourEyesRequired: engine.governancePolicy?.fourEyesRequired ?? false,
     });
 
     this.inputFieldsArray.clear();

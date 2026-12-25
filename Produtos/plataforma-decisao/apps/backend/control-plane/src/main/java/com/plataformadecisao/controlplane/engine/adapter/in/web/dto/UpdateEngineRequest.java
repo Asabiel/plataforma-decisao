@@ -1,5 +1,9 @@
 package com.plataformadecisao.controlplane.engine.adapter.in.web.dto;
 
+import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies;
+import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.GovernancePolicy;
+import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.RegressionGatePolicy;
+import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.StaticAnalysisPolicy;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -8,7 +12,7 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 
 /**
- * Payload de entrada para atualização de metadados e contrato do motor ({@code PUT /api/v1/engines/{engineKey}}).
+ * Payload de entrada para atualização de metadados, contrato e políticas do motor ({@code PUT /api/v1/engines/{engineKey}}).
  */
 public record UpdateEngineRequest(
     @NotBlank(message = "Nome do motor é obrigatório.")
@@ -26,6 +30,26 @@ public record UpdateEngineRequest(
 
     @NotNull(message = "version é obrigatória para controle otimista.")
     @Min(value = 0, message = "version deve ser >= 0.")
-    Long version
+    Long version,
+
+    StaticAnalysisPolicy staticAnalysisPolicy,
+    RegressionGatePolicy regressionGatePolicy,
+    GovernancePolicy governancePolicy
 ) {
+    public UpdateEngineRequest(
+        String name,
+        String description,
+        List<InputFieldRequest> inputFields,
+        List<OutputFieldRequest> outputFields,
+        Long version
+    ) {
+        this(name, description, inputFields, outputFields, version, null, null, null);
+    }
+
+    public EnginePolicies toPoliciesOrNull() {
+        if (staticAnalysisPolicy == null && regressionGatePolicy == null && governancePolicy == null) {
+            return null;
+        }
+        return new EnginePolicies(staticAnalysisPolicy, regressionGatePolicy, governancePolicy);
+    }
 }

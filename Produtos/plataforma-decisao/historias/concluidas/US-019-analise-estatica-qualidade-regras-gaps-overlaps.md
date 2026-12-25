@@ -2,7 +2,7 @@
 id: US-019
 epico: EP-006
 titulo: "Executar análise estática de qualidade de regras (gaps, overlaps e redundâncias)"
-status: backlog
+status: concluida
 prioridade: alta
 regras_negocio: [RN-003, RN-004, RN-005, RN-006, RN-012, RN-013, RN-014, RN-020]
 adrs: [ADR-0001, ADR-0003]
@@ -104,10 +104,63 @@ Inspirado no analisador estático do **Apache KIE DMN** e em suítes como **IBM 
 
 ## Camada 3 — Qualidade e Casos de Teste BDD (`garantir-qualidade`)
 
-> *A ser preenchida pela habilidade `garantir-qualidade` (Modo 1: BDD) antes de mover a história para `refinadas/`.*
+### 3.1 Cenários BDD (Gherkin)
+```gherkin
+Funcionalidade: Análise estática de qualidade de regras (gaps, overlaps e redundâncias)
+
+  Cenário: CT-01 - Detectar gap numérico e booleano em tabela nativa sem fallback
+    Dado um rascunho nativo com regra "score >= 700" e outra "score < 600" sem linha fallback
+    Quando o analista aciona POST /api/v1/engines/{engineKey}/draft/analyze
+    Então o relatório retorna achado GAP de severidade ERROR indicando a faixa descoberta [600, 700)
+
+  Cenário: CT-02 - Detectar overlap e regra inalcançável em tabela nativa
+    Dado um rascunho com duas regras PRIORITY de mesma prioridade que se sobrepõem com saídas distintas e uma regra após fallback
+    Quando a análise estática é executada
+    Então o relatório sinaliza OVERLAP e UNREACHABLE_RULE com targetId e sugestão de correção
+
+  Cenário: CT-03 - Análise estática em modelo DMN via Apache KIE
+    Dado um rascunho DMN válido e protegido contra XXE com tabela de decisão contendo lacuna
+    Quando o analista aciona POST /api/v1/kie-engines/{engineKey}/draft/analyze
+    Então o adaptador DMNDTAnalyser mapeia os achados para o formato unificado StaticAnalysisReport
+
+  Cenário: CT-04 - Bloqueio de publicação quando blockOnErrors=true
+    Dado um motor com staticAnalysisPolicy.blockOnErrors=true e rascunho contendo achado ERROR
+    Quando o analista tenta publicar via POST /publish
+    Então a API retorna 422 Unprocessable Entity com código STATIC_ANALYSIS_BLOCKED listando os achados
+
+  Cenário: CT-05 - Publicação liberada quando há apenas WARNING ou política desativada
+    Dado um motor com blockOnErrors=false ou rascunho contendo apenas achados WARNING
+    Quando o analista publica o rascunho
+    Então a publicação conclui normalmente e registra staticAnalysisSummary no snapshot publicado
+
+  Cenário: CT-06 - Proteção anti-XXE e limite de 512 KB na análise DMN
+    Dado um XML DMN contendo declaração <!DOCTYPE>
+    Quando a análise é solicitada via dmnXmlOverride
+    Então a API retorna 400 Bad Request com código DMN_SECURITY_VIOLATION
+```
+
+### 3.2 Matriz de Rastreabilidade
+| Regra (`RN`) | Critério (`CA`) | Caso BDD (`CT`) | Camada de Teste Automatizado |
+| :--- | :--- | :--- | :--- |
+| `RN-004`, `RN-005`, `RN-012`, `RN-020` | `CA-01` | `CT-01`, `CT-02` | Unitário (`DecisionTableStaticAnalyzerTest`) + PITest |
+| `RN-013`, `RN-014`, `RN-020` | `CA-02` | `CT-03`, `CT-06` | Unitário (`KieDmnStaticAnalyzerAdapterTest`) + `@WebMvcTest` |
+| `RN-006`, `RN-020` | `CA-03`, `CA-04`, `CA-05` | `CT-04`, `CT-05` | Testcontainers `Onda1GovernanceIT` + Playwright E2E |
+
+### 3.3 Alvos de Qualidade e Mutação
+- **PITest:** `core.analysis.*` e `controlplane.analysis.{domain,application}.*` `>= 80%`.
+- **StrykerJS / Playwright:** `shared/ui/static-analysis-panel` `>= 75%` e jornada E2E análise + bloqueio.
 
 ---
 
 ## Camada 4 — Registro de Entrega e Sincronização (`escrever-documentacao`)
 
 > *A ser preenchida ao concluir implementação, testes e validação local.*
+
+
+---
+
+## Camada 4 — Evidências de Implementação e Qualidade (DoD — `2026-12-24`)
+
+- **Escopo entregue:** `DecisionTableStaticAnalyzer` (`decision-core`), `kie-dmn-validation:10.2.0` + `KieDmnStaticAnalyzerAdapter` (anti-XXE `RN-014` antes da análise), `StaticAnalysisService`, `StaticAnalysisController` (`POST .../draft/analyze`), `StaticAnalysisBlockedException` (`422 STATIC_ANALYSIS_BLOCKED`), `StaticAnalysisPolicy.blockOnErrors` nos formulários de motor e `StaticAnalysisPanelComponent` nos editores nativo e DMN.
+- **Qualidade:** Pureza hexagonal `HEXAGONAL_PURITY_OK`; Maven `.\mvnw.cmd verify` **`426/426`** (incluindo `KieDmnStaticAnalyzerAdapterTest` real KIE 10.2.0 e `Onda1GovernanceIT` bloqueando publicação com `422 STATIC_ANALYSIS_BLOCKED`); PITest `decision-core` **`81%`** e `control-plane` **`82%`**; Vitest **`164/164`**; `ng build` Initial **`300.53 kB`**; Playwright E2E **`16/16`**.
+- **RN promovida:** `RN-020` → `ativa`.

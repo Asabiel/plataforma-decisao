@@ -62,7 +62,11 @@ public class KieDmnPublicationWebMapper {
             snapshot.releaseNotes(),
             snapshot.publishedBy(),
             snapshot.publishedAt(),
-            dispatch
+            dispatch,
+            snapshot.rollbackOfVersion(),
+            snapshot.rollbackReason(),
+            snapshot.staticAnalysisSummary(),
+            snapshot.approvedBy()
         );
     }
 
@@ -93,7 +97,11 @@ public class KieDmnPublicationWebMapper {
             summary.publishedBy(),
             summary.publishedAt(),
             summary.dispatchStatus(),
-            summary.publishedToKafkaAt()
+            summary.publishedToKafkaAt(),
+            summary.rollbackOfVersion(),
+            summary.rollbackReason(),
+            summary.staticAnalysisSummary(),
+            summary.approvedBy()
         );
     }
 }

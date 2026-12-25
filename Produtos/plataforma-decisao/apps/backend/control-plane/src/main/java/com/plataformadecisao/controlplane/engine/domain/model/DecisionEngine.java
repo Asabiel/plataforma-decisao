@@ -19,8 +19,23 @@ public record DecisionEngine(
     Integer latestPublishedVersion,
     Long version,
     Instant createdAt,
-    Instant updatedAt
+    Instant updatedAt,
+    EnginePolicies policies
 ) {
+
+    public DecisionEngine(
+        String id,
+        EngineKey engineKey,
+        String name,
+        String description,
+        EngineContract contract,
+        Integer latestPublishedVersion,
+        Long version,
+        Instant createdAt,
+        Instant updatedAt
+    ) {
+        this(id, engineKey, name, description, contract, latestPublishedVersion, version, createdAt, updatedAt, EnginePolicies.DEFAULT);
+    }
 
     public static final int MIN_NAME_LENGTH = 3;
     public static final int MAX_NAME_LENGTH = 100;
@@ -51,6 +66,7 @@ public record DecisionEngine(
             throw new InvalidEngineMetadataException("timestamps", "Datas de criação e atualização são obrigatórias.");
         }
         id = id.trim();
+        policies = policies == null ? EnginePolicies.DEFAULT : policies;
     }
 
     public static DecisionEngine createNew(
@@ -61,13 +77,24 @@ public record DecisionEngine(
         EngineContract contract,
         Instant now
     ) {
-        return new DecisionEngine(id, engineKey, name, description, contract, null, null, now, now);
+        return new DecisionEngine(id, engineKey, name, description, contract, null, null, now, now, EnginePolicies.DEFAULT);
     }
 
     public DecisionEngine update(
         String newName,
         String newDescription,
         EngineContract newContract,
+        Long expectedVersion,
+        Instant now
+    ) {
+        return update(newName, newDescription, newContract, this.policies, expectedVersion, now);
+    }
+
+    public DecisionEngine update(
+        String newName,
+        String newDescription,
+        EngineContract newContract,
+        EnginePolicies newPolicies,
         Long expectedVersion,
         Instant now
     ) {
@@ -86,7 +113,8 @@ public record DecisionEngine(
             this.latestPublishedVersion,
             this.version,
             this.createdAt,
-            now
+            now,
+            newPolicies == null ? this.policies : newPolicies
         );
     }
 

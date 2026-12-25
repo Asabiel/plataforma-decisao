@@ -24,6 +24,10 @@ export const routes: Routes = [
         path: 'topology',
         loadChildren: () => import('./features/topology/topology.routes').then((m) => m.TOPOLOGY_ROUTES),
       },
+      {
+        path: 'approvals',
+        loadChildren: () => import('./features/approvals/approvals.routes').then((m) => m.APPROVALS_ROUTES),
+      },
     ],
   },
   {

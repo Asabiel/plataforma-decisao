@@ -2,7 +2,7 @@
 id: US-020
 epico: EP-006
 titulo: "Manter suíte de testes de regressão (JSON/CSV e .scesim) como gate de publicação"
-status: backlog
+status: concluida
 prioridade: alta
 regras_negocio: [RN-004, RN-005, RN-006, RN-009, RN-012, RN-013, RN-014, RN-021]
 adrs: [ADR-0001, ADR-0003]
@@ -109,10 +109,63 @@ Alinhado ao padrão **Test Scenarios (`.scesim`)** do **Apache KIE 10.x** e às 
 
 ## Camada 3 — Qualidade e Casos de Teste BDD (`garantir-qualidade`)
 
-> *A ser preenchida pela habilidade `garantir-qualidade` (Modo 1: BDD) antes de mover a história para `refinadas/`.*
+### 3.1 Cenários BDD (Gherkin)
+```gherkin
+Funcionalidade: Suíte de testes de regressão (JSON/CSV e .scesim) como gate de publicação
+
+  Cenário: CT-01 - CRUD de cenários de regressão por motor
+    Dado um motor nativo ou DMN cadastrado
+    Quando o analista cria, edita, lista e exclui cenários em /api/v1/{base}/{engineKey}/scenarios
+    Então os cenários são persistidos com unicidade por nome e controle otimista (@Version)
+
+  Cenário: CT-02 - Importação JSON/CSV e .scesim (DMN) com proteção anti-XXE
+    Dado um motor APACHE_KIE_DMN
+    Quando o analista importa um arquivo .scesim válido
+    Então os cenários são extraídos com sourceFormat=SCESIM; arquivos com <!DOCTYPE> são rejeitados com 400 DMN_SECURITY_VIOLATION
+
+  Cenário: CT-03 - Execução em lote contra DRAFT com diff por campo
+    Dado 2 cenários habilitados (1 aprovado e 1 com saída divergente)
+    Quando o analista executa POST /scenarios/run com target=DRAFT
+    Então o relatório retorna status=FAILED, passedCount=1, failedCount=1 e targetChecksumSha256 do rascunho
+
+  Cenário: CT-04 - Gate obrigatório bloqueia publicação com rascunho alterado ou falha
+    Dado um motor com regressionGatePolicy.enabled=true
+    Quando o analista edita o rascunho após uma execução PASSED e tenta publicar
+    Então a API retorna 422 Unprocessable Entity com código REGRESSION_GATE_FAILED
+
+  Cenário: CT-05 - Publicação liberada após suíte 100% PASSED no checksum atual
+    Dado um motor com regressionGatePolicy.enabled=true e execução mais recente PASSED com mesmo checksum do rascunho
+    Quando o analista solicita publicação
+    Então a publicação é concluída com sucesso
+
+  Cenário: CT-06 - Exportação CSV neutraliza CSV Injection
+    Dado um cenário contendo valor iniciado por "="
+    Quando o analista exporta GET /scenarios/export?format=csv
+    Então o valor perigoso é neutralizado com prefixo seguro "'"
+```
+
+### 3.2 Matriz de Rastreabilidade
+| Regra (`RN`) | Critério (`CA`) | Caso BDD (`CT`) | Camada de Teste Automatizado |
+| :--- | :--- | :--- | :--- |
+| `RN-004`, `RN-005`, `RN-012`, `RN-021` | `CA-01`, `CA-03`, `CA-05` | `CT-01`, `CT-03` | Unitário (`TestSuiteExecutionServiceTest`) + Testcontainers |
+| `RN-013`, `RN-014`, `RN-021` | `CA-02` | `CT-02`, `CT-06` | Unitário (`ScenarioImportExportServiceTest`, `ScesimXmlParserTest`) |
+| `RN-006`, `RN-021` | `CA-04` | `CT-04`, `CT-05` | Testcontainers `Onda1GovernanceIT` + Playwright E2E |
+
+### 3.3 Alvos de Qualidade e Mutação
+- **PITest:** `controlplane.regression.{domain,application}.*` `>= 80%`.
+- **StrykerJS / Playwright:** `features/regression/{data,models}` `>= 75%` e jornada E2E import + run + gate.
 
 ---
 
 ## Camada 4 — Registro de Entrega e Sincronização (`escrever-documentacao`)
 
 > *A ser preenchida ao concluir implementação, testes e validação local.*
+
+
+---
+
+## Camada 4 — Evidências de Implementação e Qualidade (DoD — `2026-12-24`)
+
+- **Escopo entregue:** Bounded context `regression/` (`TestScenario`, `TestSuiteRun`, `TestScenarioManagementService`, `TestSuiteExecutionService`, `ScesimXmlParser` anti-XXE, `ScenarioImportExportService` `.json`/`.csv`/`.scesim`, `TestScenarioController`), gate `REGRESSION_GATE_FAILED` (`422`) em `PublishGovernanceGuard`, feature Angular `features/regression/` (`/engines/:engineKey/tests`, `/kie-engines/:engineKey/tests`) e botão **"Salvar como cenário"** em ambos os Sandboxes.
+- **Qualidade:** Pureza hexagonal `HEXAGONAL_PURITY_OK`; Maven `.\mvnw.cmd verify` **`426/426`** (incluindo `Onda1GovernanceIT` validando `422 REGRESSION_GATE_FAILED`, import `.json`, export `.csv` e run `PASSED`); PITest `control-plane` **`82%`**; Vitest **`164/164`**; StrykerJS focado **`77.33%`** (`features/regression/` **`79.10%`**, `regression-api.service.ts` `95.24%`); Playwright E2E **`16/16`**.
+- **RN promovida:** `RN-021` → `ativa`.

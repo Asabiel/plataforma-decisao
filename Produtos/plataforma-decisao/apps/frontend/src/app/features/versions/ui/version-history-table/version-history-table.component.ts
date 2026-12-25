@@ -32,6 +32,9 @@ import {
                   @if (item.versionNumber === activeVersionNumber()) {
                     <span class="badge badge--active">Versão ativa</span>
                   }
+                  @if (item.rollbackOfVersion) {
+                    <span class="badge badge--rollback">Rollback de v{{ item.rollbackOfVersion }}</span>
+                  }
                 </div>
               </td>
               <td>{{ item.activeRuleCount }} ativa(s) de {{ item.ruleCount }}</td>
@@ -53,6 +56,23 @@ import {
                   >
                     Visualizar snapshot
                   </button>
+                  <a
+                    class="btn btn--secondary btn--sm"
+                    [routerLink]="['/engines', engineKey(), 'versions', 'diff']"
+                    [queryParams]="{ from: item.versionNumber, to: 'DRAFT' }"
+                  >
+                    Comparar com DRAFT
+                  </a>
+                  @if (item.versionNumber !== activeVersionNumber()) {
+                    <button
+                      type="button"
+                      class="btn btn--secondary btn--sm"
+                      [disabled]="loading()"
+                      (click)="rollbackRequested.emit(item.versionNumber)"
+                    >
+                      Restaurar versão
+                    </button>
+                  }
                   <a
                     class="btn btn--secondary btn--sm"
                     [routerLink]="['/engines', engineKey(), 'sandbox']"
@@ -86,6 +106,11 @@ import {
       &--active {
         background: #dbeafe;
         color: #1d4ed8;
+      }
+
+      &--rollback {
+        background: #fef3c7;
+        color: #92400e;
       }
     }
 
@@ -127,6 +152,7 @@ export class VersionHistoryTableComponent {
   readonly loading = input(false);
 
   readonly inspectRequested = output<number>();
+  readonly rollbackRequested = output<number>();
 
   protected formatUtc(iso: string): string {
     return `${iso.replace('T', ' ').replace(/\.\d+Z$/, 'Z')}`;

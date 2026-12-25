@@ -1,5 +1,9 @@
 package com.plataformadecisao.controlplane.kiedmn.adapter.out.persistence;
 
+import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies;
+import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.GovernancePolicy;
+import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.RegressionGatePolicy;
+import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.StaticAnalysisPolicy;
 import com.plataformadecisao.controlplane.kiedmn.domain.model.EngineType;
 import com.plataformadecisao.controlplane.kiedmn.domain.model.KieEngine;
 import com.plataformadecisao.core.engine.EngineKey;
@@ -22,6 +26,9 @@ public class KieEnginePersistenceMapper {
         doc.setVersion(domain.version());
         doc.setCreatedAt(domain.createdAt());
         doc.setUpdatedAt(domain.updatedAt());
+        doc.setBlockOnStaticAnalysisErrors(domain.policies().staticAnalysisPolicy().blockOnErrors());
+        doc.setRegressionGateEnabled(domain.policies().regressionGatePolicy().enabled());
+        doc.setFourEyesRequired(domain.policies().governancePolicy().fourEyesRequired());
         return doc;
     }
 
@@ -29,6 +36,11 @@ public class KieEnginePersistenceMapper {
         EngineType type = doc.getEngineType() == null
             ? EngineType.APACHE_KIE_DMN
             : EngineType.valueOf(doc.getEngineType());
+        EnginePolicies policies = new EnginePolicies(
+            new StaticAnalysisPolicy(Boolean.TRUE.equals(doc.getBlockOnStaticAnalysisErrors())),
+            new RegressionGatePolicy(Boolean.TRUE.equals(doc.getRegressionGateEnabled())),
+            new GovernancePolicy(Boolean.TRUE.equals(doc.getFourEyesRequired()))
+        );
         return new KieEngine(
             doc.getId(),
             new EngineKey(doc.getEngineKey()),
@@ -40,7 +52,8 @@ public class KieEnginePersistenceMapper {
             doc.getLatestPublishedVersion(),
             doc.getVersion(),
             doc.getCreatedAt(),
-            doc.getUpdatedAt()
+            doc.getUpdatedAt(),
+            policies
         );
     }
 }

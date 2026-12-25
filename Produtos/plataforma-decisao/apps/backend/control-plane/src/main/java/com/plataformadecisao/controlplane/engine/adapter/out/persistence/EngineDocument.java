@@ -30,6 +30,9 @@ public class EngineDocument {
     private List<OutputFieldSubdocument> outputFields;
     private Integer latestPublishedVersion;
     private Integer publishedVersionSequence;
+    private Boolean blockOnStaticAnalysisErrors;
+    private Boolean regressionGateEnabled;
+    private Boolean fourEyesRequired;
 
     @Version
     private Long version;
@@ -129,6 +132,30 @@ public class EngineDocument {
 
     public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public Boolean getBlockOnStaticAnalysisErrors() {
+        return blockOnStaticAnalysisErrors;
+    }
+
+    public void setBlockOnStaticAnalysisErrors(Boolean blockOnStaticAnalysisErrors) {
+        this.blockOnStaticAnalysisErrors = blockOnStaticAnalysisErrors;
+    }
+
+    public Boolean getRegressionGateEnabled() {
+        return regressionGateEnabled;
+    }
+
+    public void setRegressionGateEnabled(Boolean regressionGateEnabled) {
+        this.regressionGateEnabled = regressionGateEnabled;
+    }
+
+    public Boolean getFourEyesRequired() {
+        return fourEyesRequired;
+    }
+
+    public void setFourEyesRequired(Boolean fourEyesRequired) {
+        this.fourEyesRequired = fourEyesRequired;
     }
 
     public static class InputFieldSubdocument {

@@ -89,6 +89,7 @@ public class KieEngineManagementService implements
             command.description(),
             command.modelNamespace(),
             command.modelName(),
+            command.policies(),
             command.expectedVersion(),
             clock.instant()
         );

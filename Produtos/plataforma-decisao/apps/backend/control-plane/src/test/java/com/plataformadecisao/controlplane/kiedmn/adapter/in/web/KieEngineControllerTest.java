@@ -42,6 +42,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
+import com.plataformadecisao.controlplane.governance.config.PermissiveLocalSecurityConfig;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -50,7 +51,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 @WebMvcTest(KieEngineController.class)
-@Import(KieEngineWebMapper.class)
+@Import({KieEngineWebMapper.class, PermissiveLocalSecurityConfig.class})
 class KieEngineControllerTest {
 
     private static final String BASE = "/api/v1/kie-engines";

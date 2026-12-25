@@ -1,5 +1,8 @@
 package com.plataformadecisao.controlplane.engine.adapter.in.web.dto;
 
+import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.GovernancePolicy;
+import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.RegressionGatePolicy;
+import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.StaticAnalysisPolicy;
 import java.time.Instant;
 import java.util.List;
 
@@ -16,6 +19,24 @@ public record EngineResponse(
     Integer latestPublishedVersion,
     Long version,
     Instant createdAt,
-    Instant updatedAt
+    Instant updatedAt,
+    StaticAnalysisPolicy staticAnalysisPolicy,
+    RegressionGatePolicy regressionGatePolicy,
+    GovernancePolicy governancePolicy
 ) {
+    public EngineResponse(
+        String id,
+        String engineKey,
+        String name,
+        String description,
+        List<InputFieldResponse> inputFields,
+        List<OutputFieldResponse> outputFields,
+        Integer latestPublishedVersion,
+        Long version,
+        Instant createdAt,
+        Instant updatedAt
+    ) {
+        this(id, engineKey, name, description, inputFields, outputFields, latestPublishedVersion, version, createdAt, updatedAt,
+            StaticAnalysisPolicy.DEFAULT, RegressionGatePolicy.DEFAULT, GovernancePolicy.DEFAULT);
+    }
 }

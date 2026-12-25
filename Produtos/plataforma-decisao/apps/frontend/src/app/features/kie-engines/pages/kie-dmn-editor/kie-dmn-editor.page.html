@@ -16,6 +16,12 @@
       </div>
 
       <div class="row-actions">
+        <button type="button" class="btn btn--secondary" (click)="onAnalyzeDraft()" [disabled]="analyzing() || !editorInitialized()">
+          {{ analyzing() ? 'Analisando...' : 'Analisar regras' }}
+        </button>
+        <a class="btn btn--secondary" [routerLink]="['/kie-engines', engineKey(), 'tests']">
+          Regressão
+        </a>
         <a class="btn btn--secondary" [routerLink]="['/kie-engines', engineKey(), 'versions']">
           Versões e Publicação
         </a>
@@ -52,6 +58,8 @@
       [dismissible]="true"
       (dismissed)="store.clearError()"
     />
+
+    <app-static-analysis-panel [report]="analysisReport()" />
 
     @if (saveFeedback(); as feedback) {
       <div class="status-banner" role="status" aria-live="polite">

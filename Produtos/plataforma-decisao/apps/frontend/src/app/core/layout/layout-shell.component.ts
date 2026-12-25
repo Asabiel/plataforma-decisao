@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AuthService } from '../auth/auth.service';
+import { ChangeRequestsStore } from '../../features/approvals/data/change-requests.store';
 
 @Component({
   selector: 'app-layout-shell',
@@ -9,4 +11,11 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
   styleUrl: './layout-shell.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class LayoutShellComponent {}
+export class LayoutShellComponent implements OnInit {
+  protected readonly auth = inject(AuthService);
+  protected readonly changeRequests = inject(ChangeRequestsStore);
+
+  ngOnInit(): void {
+    void this.auth.initialize().then(() => this.changeRequests.refreshPendingCount());
+  }
+}

@@ -9,7 +9,9 @@ import {
   untracked,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { ProblemDetailAlertComponent } from '../../../../shared/ui/problem-detail-alert/problem-detail-alert.component';
+import { RegressionApiService } from '../../../regression/data/regression-api.service';
 import { KieDmnSandboxStore } from '../../data/kie-dmn-sandbox.store';
 import {
   KieSandboxInputMode,
@@ -34,6 +36,40 @@ export class KieDmnSandboxPageComponent {
 
   protected readonly store = inject(KieDmnSandboxStore);
   private readonly route = inject(ActivatedRoute);
+  private readonly regressionApi = inject(RegressionApiService);
+
+  protected readonly savingScenario = signal(false);
+  protected readonly savedScenarioFeedback = signal<string | null>(null);
+
+  protected async onSaveAsScenario(): Promise<void> {
+    const res = this.store.result();
+    if (!res) {
+      return;
+    }
+    this.savingScenario.set(true);
+    this.savedScenarioFeedback.set(null);
+    try {
+      const parsedJson = parseJsonObjectPayload(this.jsonText());
+      const parsed = this.store.inputMode() === 'JSON'
+        ? (parsedJson.ok ? parsedJson.value : {})
+        : serializeFormInputsToPayload(this.formValues(), this.inputDataNames());
+      const name = `Sandbox DMN ${new Date().toISOString().slice(0, 19).replace('T', ' ')}`;
+      await firstValueFrom(this.regressionApi.create('APACHE_KIE_DMN', this.engineKey(), {
+        name,
+        description: 'Salvo a partir do Sandbox DMN',
+        input: parsed,
+        expectedOutput: res.outputs,
+        expectedMatched: !res.hasErrors,
+        enabled: true,
+      }));
+      this.savedScenarioFeedback.set(`Cenário "${name}" salvo na suíte de regressão DMN.`);
+    } catch (err) {
+      const detail = (err as { error?: { detail?: string } })?.error?.detail;
+      this.savedScenarioFeedback.set(detail ?? 'Erro ao salvar cenário DMN.');
+    } finally {
+      this.savingScenario.set(false);
+    }
+  }
 
   protected readonly formValues = signal<Readonly<Record<string, string>>>({});
   protected readonly jsonText = signal<string>('{}');

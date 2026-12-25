@@ -17,6 +17,12 @@
       }
     </div>
     <div class="row-actions">
+      <button type="button" class="btn btn--secondary" (click)="onAnalyzeRules()" [disabled]="analyzing()">
+        {{ analyzing() ? 'Analisando...' : 'Analisar regras' }}
+      </button>
+      <a class="btn btn--secondary" [routerLink]="['/engines', engineKey(), 'tests']">
+        Regressão
+      </a>
       <a class="btn btn--secondary" [routerLink]="['/engines', engineKey(), 'versions']">
         Versões publicadas
       </a>
@@ -31,6 +37,8 @@
     [dismissible]="true"
     (dismissed)="store.clearError()"
   />
+
+  <app-static-analysis-panel [report]="analysisReport()" />
 
   @if (store.savedSuccess()) {
     <div class="save-banner card" role="status" aria-live="polite">

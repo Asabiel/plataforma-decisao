@@ -1,6 +1,7 @@
 package com.plataformadecisao.controlplane.kiedmn.adapter.out.persistence;
 
 import com.plataformadecisao.controlplane.kiedmn.adapter.out.persistence.KieDmnDraftDocument.ModelSummarySubdocument;
+import com.plataformadecisao.core.analysis.StaticAnalysisSummary;
 import java.time.Instant;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
@@ -40,6 +41,10 @@ public class KieDmnSnapshotDocument {
     private Instant publishedAt;
     private String publishedBy;
     private PublicationDispatchSubdocument publicationDispatch;
+    private Integer rollbackOfVersion;
+    private String rollbackReason;
+    private StaticAnalysisSummary staticAnalysisSummary;
+    private String approvedBy;
 
     public KieDmnSnapshotDocument() {
     }
@@ -131,6 +136,15 @@ public class KieDmnSnapshotDocument {
     public void setPublicationDispatch(PublicationDispatchSubdocument publicationDispatch) {
         this.publicationDispatch = publicationDispatch;
     }
+
+    public Integer getRollbackOfVersion() { return rollbackOfVersion; }
+    public void setRollbackOfVersion(Integer rollbackOfVersion) { this.rollbackOfVersion = rollbackOfVersion; }
+    public String getRollbackReason() { return rollbackReason; }
+    public void setRollbackReason(String rollbackReason) { this.rollbackReason = rollbackReason; }
+    public StaticAnalysisSummary getStaticAnalysisSummary() { return staticAnalysisSummary; }
+    public void setStaticAnalysisSummary(StaticAnalysisSummary staticAnalysisSummary) { this.staticAnalysisSummary = staticAnalysisSummary; }
+    public String getApprovedBy() { return approvedBy; }
+    public void setApprovedBy(String approvedBy) { this.approvedBy = approvedBy; }
 
     public static class PublicationDispatchSubdocument {
 
