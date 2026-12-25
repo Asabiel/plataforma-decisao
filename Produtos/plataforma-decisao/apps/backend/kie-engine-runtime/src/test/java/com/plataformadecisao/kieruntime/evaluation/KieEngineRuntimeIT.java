@@ -327,7 +327,9 @@ class KieEngineRuntimeIT {
 
     private static void waitForKafkaListenerReady(KafkaListenerEndpointRegistry registry) {
         for (MessageListenerContainer container : registry.getListenerContainers()) {
-            ContainerTestUtils.waitForAssignment(container, 1);
+            if (container.isRunning()) {
+                ContainerTestUtils.waitForAssignment(container, 1);
+            }
         }
     }
 

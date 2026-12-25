@@ -3,6 +3,8 @@ package com.plataformadecisao.runtime.evaluation.application.service;
 import com.plataformadecisao.core.audit.AuditPolicy;
 import com.plataformadecisao.core.audit.DecisionAuditRecord;
 import com.plataformadecisao.core.audit.PiiMasker;
+import com.plataformadecisao.core.enrichment.EnrichmentOutcome;
+import com.plataformadecisao.runtime.enrichment.application.service.EnrichmentService;
 import com.plataformadecisao.core.evaluation.EvaluationResult;
 import com.plataformadecisao.core.evaluation.RuleEvaluator;
 import com.plataformadecisao.core.experiment.DecisionVariant;
@@ -55,6 +57,7 @@ public class RuntimeEvaluationService implements EvaluateDecisionUseCase, GetRun
     private AuditEventDispatcherPort auditDispatcher = AuditEventDispatcherPort.NOOP;
     private String maskingSalt = "";
     private boolean includeTrace = true;
+    private EnrichmentService enrichmentService = EnrichmentService.NOOP;
 
     public RuntimeEvaluationService(
         RuntimeIdentity identity,
@@ -97,6 +100,10 @@ public class RuntimeEvaluationService implements EvaluateDecisionUseCase, GetRun
         this.includeTrace = includeTrace;
     }
 
+    public void configureEnrichment(EnrichmentService enrichmentService) {
+        this.enrichmentService = enrichmentService == null ? EnrichmentService.NOOP : enrichmentService;
+    }
+
     @Override
     public RuntimeEvaluationOutcome evaluate(Map<String, Object> rawInput) {
         return evaluate(rawInput, null, null);
@@ -127,10 +134,13 @@ public class RuntimeEvaluationService implements EvaluateDecisionUseCase, GetRun
                 .orElseThrow(() -> new EngineSnapshotNotLoadedException(identity.configuredEngineKey().value()));
         }
 
+        EnrichmentOutcome enrichment = enrichmentService.enrich(rawInput);
+        Map<String, Object> effectiveInput = enrichment.enrichedInput();
+
         EvaluationResult result = ruleEvaluator.evaluate(
             snapshot.ruleDefinition(),
             snapshot.contract(),
-            rawInput
+            effectiveInput
         );
         double evaluationTimeMs = Math.round((result.durationMicros() / 1_000.0) * 1000.0) / 1000.0;
         executionRateTracker.recordExecution();
@@ -147,7 +157,7 @@ public class RuntimeEvaluationService implements EvaluateDecisionUseCase, GetRun
                 shadowSlot.policy(),
                 shadowSlot.championSnapshot(),
                 shadowSlot.challengerSnapshot(),
-                rawInput,
+                effectiveInput,
                 decisionId,
                 result.output(),
                 result.matched(),
@@ -156,7 +166,7 @@ public class RuntimeEvaluationService implements EvaluateDecisionUseCase, GetRun
             );
         }
 
-        emitAuditNonBlocking(decisionId, correlationId, snapshot, variant.name(), rawInput, result, evaluationTimeMs);
+        emitAuditNonBlocking(decisionId, correlationId, snapshot, variant.name(), effectiveInput, result, evaluationTimeMs);
 
         log.info(
             "Decisão avaliada: decisionId={}, engineKey={}, instanceId={}, ruleVersion={}, variant={}, matched={}, fallbackApplied={}, appliedRuleId={}, evaluationTimeMs={}",
@@ -181,7 +191,8 @@ public class RuntimeEvaluationService implements EvaluateDecisionUseCase, GetRun
             evaluationTimeMs,
             identity.instanceId(),
             decisionId,
-            variant.name()
+            variant.name(),
+            enrichment.warnings()
         );
     }
 

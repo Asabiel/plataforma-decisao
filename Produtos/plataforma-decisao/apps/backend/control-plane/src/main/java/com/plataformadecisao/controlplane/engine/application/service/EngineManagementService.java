@@ -1,5 +1,6 @@
 package com.plataformadecisao.controlplane.engine.application.service;
 
+import com.plataformadecisao.controlplane.analytics.application.service.AnalyticsQueryService;
 import com.plataformadecisao.controlplane.engine.domain.exception.EngineAlreadyExistsException;
 import com.plataformadecisao.controlplane.engine.domain.exception.EngineNotFoundException;
 import com.plataformadecisao.controlplane.engine.domain.exception.InvalidEngineMetadataException;
@@ -12,8 +13,11 @@ import com.plataformadecisao.controlplane.engine.domain.port.in.UpdateEngineUseC
 import com.plataformadecisao.controlplane.engine.domain.port.out.EngineContractCompatibilityPort;
 import com.plataformadecisao.controlplane.engine.domain.port.out.EngineRepositoryPort;
 import com.plataformadecisao.core.engine.EngineKey;
+import com.plataformadecisao.core.engine.OutputFieldDefinition;
 import java.time.Clock;
+import java.util.LinkedHashSet;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Supplier;
 
 /**
@@ -95,6 +99,13 @@ public class EngineManagementService implements
             command.expectedVersion(),
             clock.instant()
         );
+        Set<String> piiFields = new LinkedHashSet<>(updated.policies().auditPolicy().maskedFields());
+        for (OutputFieldDefinition outputField : updated.contract().outputFields()) {
+            if (outputField.pii()) {
+                piiFields.add(outputField.name());
+            }
+        }
+        AnalyticsQueryService.validateDriftPolicy(updated.policies().driftPolicy(), piiFields);
         contractCompatibilityPort.ensureCompatibleWithActiveDraft(
             current.engineKey(),
             current.contract(),

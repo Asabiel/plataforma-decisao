@@ -23,7 +23,8 @@ public record KieEvaluationOutcome(
     List<KieDecisionOutcome> decisions,
     List<KieMessageOutcome> messages,
     String decisionId,
-    String variant
+    String variant,
+    List<String> enrichmentWarnings
 ) {
 
     public KieEvaluationOutcome(
@@ -40,7 +41,26 @@ public record KieEvaluationOutcome(
         List<KieMessageOutcome> messages
     ) {
         this(engineKey, engineType, ruleVersion, instanceId, modelNamespace, modelName, hasErrors,
-            evaluationTimeMs, outputs, decisions, messages, null, "CHAMPION");
+            evaluationTimeMs, outputs, decisions, messages, null, "CHAMPION", List.of());
+    }
+
+    public KieEvaluationOutcome(
+        EngineKey engineKey,
+        String engineType,
+        int ruleVersion,
+        String instanceId,
+        String modelNamespace,
+        String modelName,
+        boolean hasErrors,
+        double evaluationTimeMs,
+        Map<String, Object> outputs,
+        List<KieDecisionOutcome> decisions,
+        List<KieMessageOutcome> messages,
+        String decisionId,
+        String variant
+    ) {
+        this(engineKey, engineType, ruleVersion, instanceId, modelNamespace, modelName, hasErrors,
+            evaluationTimeMs, outputs, decisions, messages, decisionId, variant, List.of());
     }
 
     public KieEvaluationOutcome {
@@ -52,5 +72,6 @@ public record KieEvaluationOutcome(
         decisions = decisions == null ? List.of() : List.copyOf(decisions);
         messages = messages == null ? List.of() : List.copyOf(messages);
         variant = (variant == null || variant.isBlank()) ? "CHAMPION" : variant;
+        enrichmentWarnings = enrichmentWarnings == null ? List.of() : List.copyOf(enrichmentWarnings);
     }
 }

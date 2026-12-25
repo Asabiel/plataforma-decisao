@@ -68,6 +68,7 @@ app:
       experiments-shadow: ${APP_KAFKA_TOPICS_EXPERIMENTS_SHADOW:plataforma-decisao.experiments.shadow.v1}
       decisions-audit: ${APP_KAFKA_TOPICS_DECISIONS_AUDIT:plataforma-decisao.decisions.audit.v1}
       decisions-audit-dlt: ${APP_KAFKA_TOPICS_DECISIONS_AUDIT_DLT:plataforma-decisao.decisions.audit.v1-dlt}
+      connectors-updated: ${APP_KAFKA_TOPICS_CONNECTORS_UPDATED:plataforma-decisao.connectors.updated.v1}
   topology:
     heartbeat-timeout-seconds: ${TOPOLOGY_HEARTBEAT_TIMEOUT_SECONDS:30}
     instance-ttl-seconds: ${TOPOLOGY_INSTANCE_TTL_SECONDS:86400}
@@ -115,3 +116,16 @@ app:
     max-rows: ${APP_BACKTEST_MAX_ROWS:50000}
     ttl-days: ${APP_BACKTEST_TTL_DAYS:30}
     staging-dir: ${APP_BACKTEST_STAGING_DIR:${java.io.tmpdir}/plataforma-decisao-backtests}
+  analytics:
+    consumer:
+      group-id: ${APP_ANALYTICS_CONSUMER_GROUP_ID:plataforma-decisao.control-plane.analytics}
+      auto-startup: ${APP_ANALYTICS_CONSUMER_AUTO_STARTUP:true}
+    drift:
+      scheduler-enabled: ${APP_ANALYTICS_DRIFT_SCHEDULER_ENABLED:true}
+      fixed-delay-ms: ${APP_ANALYTICS_DRIFT_FIXED_DELAY_MS:300000}
+  connectors:
+    allowed-hosts: ${APP_CONNECTORS_ALLOWED_HOSTS:}
+    allow-http-local: ${APP_CONNECTORS_ALLOW_HTTP_LOCAL:false}
+    relay:
+      enabled: ${APP_CONNECTORS_RELAY_ENABLED:true}
+      fixed-delay-ms: ${APP_CONNECTORS_RELAY_FIXED_DELAY_MS:15000}

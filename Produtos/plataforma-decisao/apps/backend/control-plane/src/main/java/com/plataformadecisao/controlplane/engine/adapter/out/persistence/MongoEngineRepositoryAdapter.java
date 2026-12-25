@@ -44,8 +44,10 @@ public class MongoEngineRepositoryAdapter implements EngineRepositoryPort {
         try {
             EngineDocument document = mapper.toDocument(engine);
             if (engine.version() != null && engine.id() != null) {
-                repository.findById(engine.id())
-                    .ifPresent(existing -> document.setPublishedVersionSequence(existing.getPublishedVersionSequence()));
+                repository.findById(engine.id()).ifPresent(existing -> {
+                    document.setPublishedVersionSequence(existing.getPublishedVersionSequence());
+                    document.setConnectorBindings(existing.getConnectorBindings());
+                });
             }
             EngineDocument saved = repository.save(document);
             return mapper.toDomain(saved);

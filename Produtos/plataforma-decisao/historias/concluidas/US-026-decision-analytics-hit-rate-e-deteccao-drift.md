@@ -2,11 +2,11 @@
 id: US-026
 epico: EP-008
 titulo: "Exibir Decision Analytics (hit-rate por regra, regras mortas e alertas de drift)"
-status: backlog
+status: concluida
 prioridade: media
 regras_negocio: [RN-013, RN-016, RN-017, RN-025, RN-027]
 adrs: [ADR-0001, ADR-0007]
-atualizado_em: 2026-12-24
+atualizado_em: 2026-12-25
 tags: [historia, analytics, hit-rate, regras-mortas, decision-drift, observabilidade, ep-008]
 ---
 
@@ -108,10 +108,62 @@ Inspirado em **Sparkling Logic SMARTS** e **FICO Platform**, esta história tran
 
 ## Camada 3 — Qualidade e Casos de Teste BDD (`garantir-qualidade`)
 
-> *A ser preenchida pela habilidade `garantir-qualidade` (Modo 1: BDD) antes de mover a história para `refinadas/`.*
+```gherkin
+# language: pt
+Funcionalidade: Decision Analytics (hit-rate por regra, regras mortas e alertas de drift)
+
+  Cenário: CT-01 Agregação idempotente de eventos de auditoria em rollups horários
+    Dado eventos produtivos e eventos "SHADOW" recebidos em "plataforma-decisao.decisions.audit.v1"
+    Quando o consumidor "plataforma-decisao.control-plane.analytics" processa os eventos, incluindo um decisionId duplicado
+    Então os rollups horários incrementam totalCount, ruleHitCounts e outputDistributions apenas uma vez por decisionId produtivo
+    E eventos "SHADOW" são contabilizados separadamente em shadowCount sem inflar totalCount
+
+  Cenário: CT-02 Cálculo de summary e hit-rate por regra na janela solicitada
+    Dado rollups horários persistidos para o motor "motor-credito" nos últimos 7 dias
+    Quando o usuário consulta GET "/api/v1/engines/motor-credito/analytics/summary?window=7d" e "/rule-hit-rate?window=7d"
+    Então o sistema devolve total de avaliações, taxa de matched, latência média, distribuição de saídas e hit-rate percentual consistente por regra
+
+  Cenário: CT-03 Teto de cardinalidade na distribuição de valores de saída
+    Dado um campo de saída com mais de 50 valores distintos
+    Quando os rollups e sumários são consolidados
+    Então apenas os 50 valores permitidos são mantidos individualmente e os excedentes são agrupados em "__OTHER__"
+
+  Cenário: CT-04 Detecção de regras mortas na janela configurável
+    Dado regras habilitadas na versão publicada ativa de um motor
+    Quando o usuário consulta "/analytics/dead-rules?days=30"
+    Então regras sem nenhum disparo nos últimos 30 dias são listadas como mortas com lastMatchedAt quando existir disparo anterior
+
+  Cenário: CT-05 Geração e reconhecimento de alerta de decision drift respeitando minSamples
+    Dado uma política driftPolicy habilitada com minSamples 100 e maxDeltaPercent 15
+    Quando a distribuição atual desvia acima de 15% em relação ao baseline com ao menos 100 amostras
+    Então um alerta de drift com status "OPEN" é criado
+    E o usuário consegue reconhecê-lo alterando o status para "ACKNOWLEDGED"
+
+  Cenário: CT-06 Bloqueio de campo PII em driftPolicy.primaryOutputField
+    Dado um motor cujo campo "cpf" está marcado como PII em auditPolicy
+    Quando o usuário tenta atualizar driftPolicy com primaryOutputField igual a "cpf"
+    Então o sistema rejeita a atualização com HTTP 422 "INVALID_DRIFT_POLICY"
+```
+
+### Matriz de Rastreabilidade (BDD -> Testes)
+
+| Caso | Critério / RN | Camada Principal | Arquivo / Classe de Teste |
+| :--- | :--- | :--- | :--- |
+| `CT-01` | `CA-01`, `CA-04`, `RN-025`, `RN-027` | Unitário + Integração | `AnalyticsServicesTest`, `Onda3ScaleAnalyticsConnectorsIT` |
+| `CT-02` | `CA-01`, `RN-013`, `RN-017`, `RN-027` | Unitário + Integração + Frontend + E2E | `AnalyticsServicesTest`, `Onda3ScaleAnalyticsConnectorsIT`, `analytics.store.spec.ts`, `onda3-scale-analytics-connectors.spec.ts` |
+| `CT-03` | `CA-01`, `RN-027` | Unitário | `AnalyticsCoreTest`, `AnalyticsServicesTest` |
+| `CT-04` | `CA-02`, `RN-027` | Unitário + Integração + E2E | `AnalyticsServicesTest`, `Onda3ScaleAnalyticsConnectorsIT`, `onda3-scale-analytics-connectors.spec.ts` |
+| `CT-05` | `CA-03`, `RN-027` | Unitário + Integração + Frontend + E2E | `AnalyticsCoreTest`, `AnalyticsServicesTest`, `Onda3ScaleAnalyticsConnectorsIT`, `analytics.store.spec.ts` |
+| `CT-06` | `CA-01`, `RN-025`, `RN-027` | Unitário + Integração | `AnalyticsServicesTest`, `Onda3ScaleAnalyticsConnectorsIT` |
 
 ---
 
 ## Camada 4 — Registro de Entrega e Sincronização (`escrever-documentacao`)
 
-> *A ser preenchida ao concluir implementação, testes e validação local.*
+- **Status:** `concluida` (`2026-12-25`, Onda 3 — `EP-008`).
+- **Principais entregas:**
+  - `DriftPolicy`, `DriftViolation`, `DriftDeltaCalculator` e `CardinalityCap` (`MAX_DISTINCT_VALUES = 50`, `"__OTHER__"`) em `decision-core`.
+  - Pacote hexagonal `analytics` no `control-plane` (`AnalyticsIngestionService` dedup `decisionId` e exclusão de `SHADOW` do total, `AnalyticsQueryService` com bloqueio PII `422 INVALID_DRIFT_POLICY`, `DriftDetectionService` + scheduler, `DecisionAnalyticsKafkaListener` grupo `plataforma-decisao.control-plane.analytics`, coleções TTL `180d`/`24h` e `drift_alerts`, `AnalyticsController`).
+  - Feature Angular lazy `features/analytics/` (`/engines/:engineKey/analytics` e `/kie-engines/:engineKey/analytics`) com gráfico SVG nativo leve, KPIs, tabela *hit-rate*, aba de regras mortas e banner/acknowledge de drift.
+- **Verificação:** `decision-core` PITest **`80%`**, `control-plane` PITest **`80%`** (`1259/1566`, linha `97%`), `Onda3ScaleAnalyticsConnectorsIT` green, StrykerJS `analytics` **`90.16%`** (`analytics-api.service.ts` `100%`, `analytics.store.ts` `81.82%`), Playwright E2E **`18/18`**.
+- **Sincronização:** `docs/contratos-rest-control-plane.md`, `RN-027` (`ativa`), `README.md` e `CHANGELOG.md`.

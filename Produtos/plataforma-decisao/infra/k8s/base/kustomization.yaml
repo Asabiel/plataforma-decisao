@@ -10,4 +10,5 @@ resources:
   - control-plane
   - engine-runtime
   - kie-engine-runtime
+  - decision-gateway
   - frontend

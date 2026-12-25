@@ -31,6 +31,7 @@ public class KieEnginePersistenceMapper {
         doc.setRegressionGateEnabled(domain.policies().regressionGatePolicy().enabled());
         doc.setFourEyesRequired(domain.policies().governancePolicy().fourEyesRequired());
         doc.setAuditPolicy(EnginePersistenceMapper.toAuditSubdocument(domain.policies().auditPolicy()));
+        doc.setDriftPolicy(EnginePersistenceMapper.toDriftSubdocument(domain.policies().driftPolicy()));
         return doc;
     }
 
@@ -42,7 +43,8 @@ public class KieEnginePersistenceMapper {
             new StaticAnalysisPolicy(Boolean.TRUE.equals(doc.getBlockOnStaticAnalysisErrors())),
             new RegressionGatePolicy(Boolean.TRUE.equals(doc.getRegressionGateEnabled())),
             new GovernancePolicy(Boolean.TRUE.equals(doc.getFourEyesRequired())),
-            EnginePersistenceMapper.toAuditPolicy(doc.getAuditPolicy())
+            EnginePersistenceMapper.toAuditPolicy(doc.getAuditPolicy()),
+            EnginePersistenceMapper.toDriftPolicy(doc.getDriftPolicy())
         );
         return new KieEngine(
             doc.getId(),

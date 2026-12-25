@@ -1,7 +1,10 @@
 package com.plataformadecisao.controlplane.kiedmn.adapter.out.persistence;
 
 import com.plataformadecisao.controlplane.engine.adapter.out.persistence.EngineDocument.AuditPolicySubdocument;
+import com.plataformadecisao.controlplane.engine.adapter.out.persistence.EngineDocument.ConnectorBindingSubdocument;
+import com.plataformadecisao.controlplane.engine.adapter.out.persistence.EngineDocument.DriftPolicySubdocument;
 import java.time.Instant;
+import java.util.List;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
@@ -35,6 +38,8 @@ public class KieEngineDocument {
     private Boolean regressionGateEnabled;
     private Boolean fourEyesRequired;
     private AuditPolicySubdocument auditPolicy;
+    private DriftPolicySubdocument driftPolicy;
+    private List<ConnectorBindingSubdocument> connectorBindings;
 
     @Version
     private Long version;
@@ -174,5 +179,21 @@ public class KieEngineDocument {
 
     public void setAuditPolicy(AuditPolicySubdocument auditPolicy) {
         this.auditPolicy = auditPolicy;
+    }
+
+    public DriftPolicySubdocument getDriftPolicy() {
+        return driftPolicy;
+    }
+
+    public void setDriftPolicy(DriftPolicySubdocument driftPolicy) {
+        this.driftPolicy = driftPolicy;
+    }
+
+    public List<ConnectorBindingSubdocument> getConnectorBindings() {
+        return connectorBindings;
+    }
+
+    public void setConnectorBindings(List<ConnectorBindingSubdocument> connectorBindings) {
+        this.connectorBindings = connectorBindings;
     }
 }

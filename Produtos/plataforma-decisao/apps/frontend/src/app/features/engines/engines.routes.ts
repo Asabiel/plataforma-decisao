@@ -68,4 +68,12 @@ export const ENGINES_ROUTES: Routes = [
       ),
     data: { engineType: 'NATIVE' },
   },
+  {
+    path: ':engineKey/analytics',
+    loadComponent: () =>
+      import('../analytics/pages/analytics/analytics.page').then(
+        (m) => m.AnalyticsPageComponent
+      ),
+    data: { engineType: 'NATIVE' },
+  },
 ];

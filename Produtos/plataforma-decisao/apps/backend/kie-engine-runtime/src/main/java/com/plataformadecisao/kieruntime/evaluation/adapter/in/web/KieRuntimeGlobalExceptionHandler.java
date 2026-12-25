@@ -1,5 +1,6 @@
 package com.plataformadecisao.kieruntime.evaluation.adapter.in.web;
 
+import com.plataformadecisao.kieruntime.enrichment.domain.exception.KieEnrichmentUnavailableException;
 import com.plataformadecisao.kieruntime.evaluation.adapter.in.web.dto.FieldViolationResponse;
 import com.plataformadecisao.kieruntime.evaluation.domain.exception.KieEngineNotReadyException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -68,6 +69,12 @@ public class KieRuntimeGlobalExceptionHandler {
     @ExceptionHandler(KieEngineNotReadyException.class)
     ResponseEntity<ProblemDetail> onNotReady(KieEngineNotReadyException ex, HttpServletRequest request) {
         return build(HttpStatus.SERVICE_UNAVAILABLE, "engine-not-ready", "Motor DMN ainda sem versão publicada",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(KieEnrichmentUnavailableException.class)
+    ResponseEntity<ProblemDetail> onEnrichmentUnavailable(KieEnrichmentUnavailableException ex, HttpServletRequest request) {
+        return build(HttpStatus.SERVICE_UNAVAILABLE, "enrichment-unavailable", "Conector de enriquecimento indisponível",
             ex.getMessage(), ex.getCode(), List.of(), request);
     }
 

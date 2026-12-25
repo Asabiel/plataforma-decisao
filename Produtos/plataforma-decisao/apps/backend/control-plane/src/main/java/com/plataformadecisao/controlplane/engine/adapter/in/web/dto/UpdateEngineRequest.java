@@ -4,6 +4,7 @@ import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies;
 import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.GovernancePolicy;
 import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.RegressionGatePolicy;
 import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.StaticAnalysisPolicy;
+import com.plataformadecisao.core.analytics.DriftPolicy;
 import com.plataformadecisao.core.audit.AuditPolicy;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
@@ -36,7 +37,8 @@ public record UpdateEngineRequest(
     StaticAnalysisPolicy staticAnalysisPolicy,
     RegressionGatePolicy regressionGatePolicy,
     GovernancePolicy governancePolicy,
-    AuditPolicy auditPolicy
+    AuditPolicy auditPolicy,
+    DriftPolicy driftPolicy
 ) {
     public UpdateEngineRequest(
         String name,
@@ -45,7 +47,7 @@ public record UpdateEngineRequest(
         List<OutputFieldRequest> outputFields,
         Long version
     ) {
-        this(name, description, inputFields, outputFields, version, null, null, null, null);
+        this(name, description, inputFields, outputFields, version, null, null, null, null, null);
     }
 
     public UpdateEngineRequest(
@@ -58,13 +60,27 @@ public record UpdateEngineRequest(
         RegressionGatePolicy regressionGatePolicy,
         GovernancePolicy governancePolicy
     ) {
-        this(name, description, inputFields, outputFields, version, staticAnalysisPolicy, regressionGatePolicy, governancePolicy, null);
+        this(name, description, inputFields, outputFields, version, staticAnalysisPolicy, regressionGatePolicy, governancePolicy, null, null);
+    }
+
+    public UpdateEngineRequest(
+        String name,
+        String description,
+        List<InputFieldRequest> inputFields,
+        List<OutputFieldRequest> outputFields,
+        Long version,
+        StaticAnalysisPolicy staticAnalysisPolicy,
+        RegressionGatePolicy regressionGatePolicy,
+        GovernancePolicy governancePolicy,
+        AuditPolicy auditPolicy
+    ) {
+        this(name, description, inputFields, outputFields, version, staticAnalysisPolicy, regressionGatePolicy, governancePolicy, auditPolicy, null);
     }
 
     public EnginePolicies toPoliciesOrNull() {
-        if (staticAnalysisPolicy == null && regressionGatePolicy == null && governancePolicy == null && auditPolicy == null) {
+        if (staticAnalysisPolicy == null && regressionGatePolicy == null && governancePolicy == null && auditPolicy == null && driftPolicy == null) {
             return null;
         }
-        return new EnginePolicies(staticAnalysisPolicy, regressionGatePolicy, governancePolicy, auditPolicy);
+        return new EnginePolicies(staticAnalysisPolicy, regressionGatePolicy, governancePolicy, auditPolicy, driftPolicy);
     }
 }

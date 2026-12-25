@@ -23,7 +23,8 @@ public class EvaluationWebMapper {
             outcome.evaluationTimeMs(),
             outcome.instanceId(),
             outcome.decisionId(),
-            outcome.variant()
+            outcome.variant(),
+            outcome.enrichmentWarnings()
         );
     }
 

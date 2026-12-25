@@ -1,6 +1,17 @@
 package com.plataformadecisao.controlplane.engine.adapter.in.web;
 
 import com.plataformadecisao.controlplane.analysis.domain.exception.StaticAnalysisBlockedException;
+import com.plataformadecisao.controlplane.analytics.domain.exception.AnalyticsExceptions.DriftAlertInvalidStateException;
+import com.plataformadecisao.controlplane.analytics.domain.exception.AnalyticsExceptions.DriftAlertNotFoundException;
+import com.plataformadecisao.controlplane.analytics.domain.exception.AnalyticsExceptions.InvalidAnalyticsQueryException;
+import com.plataformadecisao.controlplane.analytics.domain.exception.AnalyticsExceptions.InvalidDriftPolicyException;
+import com.plataformadecisao.controlplane.connector.domain.exception.ConnectorExceptions.ConnectorAlreadyExistsException;
+import com.plataformadecisao.controlplane.connector.domain.exception.ConnectorExceptions.ConnectorConcurrencyException;
+import com.plataformadecisao.controlplane.connector.domain.exception.ConnectorExceptions.ConnectorInUseException;
+import com.plataformadecisao.controlplane.connector.domain.exception.ConnectorExceptions.ConnectorNotFoundException;
+import com.plataformadecisao.controlplane.connector.domain.exception.ConnectorExceptions.InvalidBindingException;
+import com.plataformadecisao.controlplane.connector.domain.exception.ConnectorExceptions.InvalidConnectorException;
+import com.plataformadecisao.controlplane.connector.domain.exception.ConnectorExceptions.SsrfPolicyViolationException;
 import com.plataformadecisao.controlplane.audit.domain.exception.AuditExceptions.AuditRecordNotFoundException;
 import com.plataformadecisao.controlplane.audit.domain.exception.AuditExceptions.InvalidAuditPolicyException;
 import com.plataformadecisao.controlplane.audit.domain.exception.AuditExceptions.InvalidAuditQueryException;
@@ -533,6 +544,52 @@ public class GlobalExceptionHandler {
     ResponseEntity<ProblemDetail> onBacktestInvalidState(BacktestInvalidStateException ex, HttpServletRequest request) {
         return build(HttpStatus.CONFLICT, "invalid-state", "Estado inválido do backtesting",
             ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(InvalidDriftPolicyException.class)
+    ResponseEntity<ProblemDetail> onInvalidDriftPolicy(InvalidDriftPolicyException ex, HttpServletRequest request) {
+        return build(HttpStatus.UNPROCESSABLE_CONTENT, BUSINESS_SLUG, "Política de drift inválida",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(InvalidAnalyticsQueryException.class)
+    ResponseEntity<ProblemDetail> onInvalidAnalyticsQuery(InvalidAnalyticsQueryException ex, HttpServletRequest request) {
+        return build(HttpStatus.BAD_REQUEST, VALIDATION_SLUG, VALIDATION_TITLE,
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(DriftAlertNotFoundException.class)
+    ResponseEntity<ProblemDetail> onDriftAlertNotFound(DriftAlertNotFoundException ex, HttpServletRequest request) {
+        return build(HttpStatus.NOT_FOUND, "drift-alert-not-found", "Alerta de drift não encontrado",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(DriftAlertInvalidStateException.class)
+    ResponseEntity<ProblemDetail> onDriftAlertInvalidState(DriftAlertInvalidStateException ex, HttpServletRequest request) {
+        return build(HttpStatus.CONFLICT, "invalid-state", "Estado inválido do alerta",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(ConnectorNotFoundException.class)
+    ResponseEntity<ProblemDetail> onConnectorNotFound(ConnectorNotFoundException ex, HttpServletRequest request) {
+        return build(HttpStatus.NOT_FOUND, "connector-not-found", "Conector não encontrado",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler({ConnectorAlreadyExistsException.class, ConnectorConcurrencyException.class, ConnectorInUseException.class})
+    ResponseEntity<ProblemDetail> onConnectorConflict(RuntimeException ex, HttpServletRequest request) {
+        String code = ex instanceof ConnectorAlreadyExistsException e ? e.getCode()
+            : (ex instanceof ConnectorConcurrencyException e ? e.getCode() : ((ConnectorInUseException) ex).getCode());
+        return build(HttpStatus.CONFLICT, "connector-conflict", "Conflito de conector",
+            ex.getMessage(), code, List.of(), request);
+    }
+
+    @ExceptionHandler({SsrfPolicyViolationException.class, InvalidConnectorException.class, InvalidBindingException.class})
+    ResponseEntity<ProblemDetail> onConnectorValidation(RuntimeException ex, HttpServletRequest request) {
+        String code = ex instanceof SsrfPolicyViolationException e ? e.getCode()
+            : (ex instanceof InvalidConnectorException e ? e.getCode() : ((InvalidBindingException) ex).getCode());
+        return build(HttpStatus.UNPROCESSABLE_CONTENT, BUSINESS_SLUG, "Política de conector violada",
+            ex.getMessage(), code, List.of(), request);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

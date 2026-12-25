@@ -33,6 +33,11 @@ export const routes: Routes = [
         loadChildren: () => import('./features/audit/audit.routes').then((m) => m.AUDIT_ROUTES),
         title: 'Auditoria & Decision Trace — Plataforma de Decisão',
       },
+      {
+        path: 'connectors',
+        loadChildren: () => import('./features/connectors/connectors.routes').then((m) => m.CONNECTORS_ROUTES),
+        title: 'Conectores de Enriquecimento — Plataforma de Decisão',
+      },
     ],
   },
   {

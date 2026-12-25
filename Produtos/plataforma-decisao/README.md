@@ -11,6 +11,7 @@ Plataforma distribuída de motores de regras isolados (Execution Plane em contai
 - **Prefixo de Tópicos Kafka:** `plataforma-decisao.<entidade>.<evento>.v1`
 - **Portas Locais Previstas:**
   - Portal / Control Plane Backend: `8080`
+  - Gateway Central Stateless (`decision-gateway`): `8088`
   - Portal Frontend Angular: `4200`
   - Instâncias de Motor Isolado (`engine-runtime`): `8081`, `8082`, `8083`, ... (parametrizáveis por container)
   - Instâncias de Motor Apache KIE DMN (`kie-engine-runtime`): `8091`, `8092`, `8093` via [docker-compose.kie-runtimes.yml](./infra/local/docker-compose.kie-runtimes.yml) (`8081` padrão local em processo)
@@ -39,8 +40,8 @@ flowchart LR
 - **Checkpoint Atual da Sessão:** [estado-sessao.md](./contexto/estado-sessao.md)
 - **Contexto de Negócio:** [visao-produto.md](./contexto/visao-produto.md), [personas.md](./contexto/personas.md), [regras-negocio.md](./contexto/regras-negocio.md), [glossario-dominio.md](./contexto/glossario-dominio.md)
 - **Épicos:** [EP-001](./contexto/epicos/EP-001-portal-parametrizacao-regras.md), [EP-002](./contexto/epicos/EP-002-runtime-isolado-sincrono-observabilidade.md), [EP-003](./contexto/epicos/EP-003-motor-decisao-apache-kie-dmn.md), [EP-004](./contexto/epicos/EP-004-observabilidade-telemetria-execucao-portal.md), [EP-005](./contexto/epicos/EP-005-prontidao-kubernetes-alta-disponibilidade.md), [EP-006](./contexto/epicos/EP-006-seguranca-mudanca-e-governanca.md), [EP-007](./contexto/epicos/EP-007-experimentacao-segura-e-explicabilidade.md), [EP-008](./contexto/epicos/EP-008-escala-eventos-analytics-e-conectividade.md) e [EP-009](./contexto/epicos/EP-009-decision-intelligence-hibrida-e-ciclo-multi-ambiente.md)
-- **ADRs do Projeto:** [ADR-0001](./contexto/adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md), [ADR-0002](./contexto/adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md), [ADR-0003](./contexto/adrs/ADR-0003-motor-apache-kie-dmn.md), [ADR-0004](./contexto/adrs/ADR-0004-prontidao-kubernetes-multi-no.md), [ADR-0005](./contexto/adrs/ADR-0005-autenticacao-oidc-rbac-maker-checker.md), [ADR-0006](./contexto/adrs/ADR-0006-experimentos-shadow-champion-challenger.md), [ADR-0007](./contexto/adrs/ADR-0007-trilha-auditoria-lgpd-e-analytics-assincrono.md)
-- **Documentação Técnica (`docs/`):** [contratos-rest-control-plane.md](./docs/contratos-rest-control-plane.md), [contratos-rest-engine-runtime.md](./docs/contratos-rest-engine-runtime.md), [contratos-rest-kie-engine-runtime.md](./docs/contratos-rest-kie-engine-runtime.md), [boas-decisoes-e-padroes.md](./docs/boas-decisoes-e-padroes.md) e [arquitetura-componentes.drawio](./docs/arquitetura-componentes.drawio)
+- **ADRs do Projeto:** [ADR-0001](./contexto/adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md), [ADR-0002](./contexto/adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md), [ADR-0003](./contexto/adrs/ADR-0003-motor-apache-kie-dmn.md), [ADR-0004](./contexto/adrs/ADR-0004-prontidao-kubernetes-multi-no.md), [ADR-0005](./contexto/adrs/ADR-0005-autenticacao-oidc-rbac-maker-checker.md), [ADR-0006](./contexto/adrs/ADR-0006-experimentos-shadow-champion-challenger.md), [ADR-0007](./contexto/adrs/ADR-0007-trilha-auditoria-lgpd-e-analytics-assincrono.md), [ADR-0008](./contexto/adrs/ADR-0008-gateway-central-e-avaliacao-assincrona-kafka.md), [ADR-0009](./contexto/adrs/ADR-0009-conectores-enriquecimento-ssrf-resiliencia.md)
+- **Documentação Técnica (`docs/`):** [contratos-rest-control-plane.md](./docs/contratos-rest-control-plane.md), [contratos-rest-engine-runtime.md](./docs/contratos-rest-engine-runtime.md), [contratos-rest-kie-engine-runtime.md](./docs/contratos-rest-kie-engine-runtime.md), [contratos-rest-decision-gateway.md](./docs/contratos-rest-decision-gateway.md), [boas-decisoes-e-padroes.md](./docs/boas-decisoes-e-padroes.md) e [arquitetura-componentes.drawio](./docs/arquitetura-componentes.drawio)
 - **Histórias Concluídas:**
   - [US-001 — Cadastrar motor de decisão e definir contrato de entrada e saída](./historias/concluidas/US-001-cadastrar-motor-decisao.md)
   - [US-002 — Criar e editar tabela de decisão em rascunho com condições JSON e Hit Policy](./historias/concluidas/US-002-editar-tabela-decisao-rascunho.md)
@@ -66,11 +67,10 @@ flowchart LR
   - [US-022 — Executar experimentos em Shadow Mode e Champion/Challenger com split de tráfego](./historias/concluidas/US-022-shadow-mode-e-champion-challenger-split-trafego.md)
   - [US-023 — Executar backtesting e simulação em lote (What-If) com matriz de impacto](./historias/concluidas/US-023-backtesting-e-simulacao-em-lote-what-if.md)
   - [US-024 — Persistir trilha de auditoria (LGPD) e exibir Decision Trace visual no Portal](./historias/concluidas/US-024-trilha-auditoria-persistida-decision-trace-visual.md)
+  - [US-025 — Suportar avaliação assíncrona via Kafka e Gateway central stateless de roteamento](./historias/concluidas/US-025-execucao-assincrona-kafka-e-gateway-central-roteamento.md)
+  - [US-026 — Exibir Decision Analytics (hit-rate por regra, regras mortas e alertas de drift)](./historias/concluidas/US-026-decision-analytics-hit-rate-e-deteccao-drift.md)
+  - [US-027 — Gerenciar conectores de enriquecimento de dados pré-avaliação com cache e fallback](./historias/concluidas/US-027-enriquecimento-dados-conectores-cache-fallback.md)
 - **Histórias em Backlog (Camadas 1 e 2 refinadas, aguardando BDD):**
-  - **EP-008 — Escala Orientada a Eventos, Analytics e Conectividade (Onda 3):**
-    - [US-025 — Suportar avaliação assíncrona via Kafka e Gateway central stateless de roteamento](./historias/backlog/US-025-execucao-assincrona-kafka-e-gateway-central-roteamento.md)
-    - [US-026 — Exibir Decision Analytics (hit-rate por regra, regras mortas e alertas de drift)](./historias/backlog/US-026-decision-analytics-hit-rate-e-deteccao-drift.md)
-    - [US-027 — Gerenciar conectores de enriquecimento de dados pré-avaliação com cache e fallback](./historias/backlog/US-027-enriquecimento-dados-conectores-cache-fallback.md)
   - **EP-009 — Decision Intelligence Híbrida e Ciclo de Vida Multi-Ambiente (Onda 4):**
     - [US-028 — Integrar modelos preditivos ML (PMML e ONNX) versionados às decisões](./historias/backlog/US-028-modelos-preditivos-ml-integrados-pmml-onnx.md)
     - [US-029 — Oferecer assistente de autoria por IA (somente DRAFT) e análise contrafactual no Sandbox](./historias/backlog/US-029-assistente-autoria-ia-e-explicacoes-contrafactuais.md)

@@ -3,6 +3,8 @@ package com.plataformadecisao.kieruntime.evaluation.application.service;
 import com.plataformadecisao.core.audit.AuditPolicy;
 import com.plataformadecisao.core.audit.DecisionAuditRecord;
 import com.plataformadecisao.core.audit.PiiMasker;
+import com.plataformadecisao.core.enrichment.EnrichmentOutcome;
+import com.plataformadecisao.kieruntime.enrichment.application.service.KieEnrichmentService;
 import com.plataformadecisao.core.experiment.DecisionVariant;
 import com.plataformadecisao.core.experiment.DeterministicTrafficSplitter;
 import com.plataformadecisao.core.experiment.ExperimentMode;
@@ -57,6 +59,7 @@ public class KieRuntimeEvaluationService implements EvaluateKieDmnUseCase, GetKi
     private KieAuditEventDispatcherPort auditDispatcher = KieAuditEventDispatcherPort.NOOP;
     private String maskingSalt = "";
     private boolean includeTrace = true;
+    private KieEnrichmentService enrichmentService = KieEnrichmentService.NOOP;
 
     public KieRuntimeEvaluationService(
         KieRuntimeIdentity identity,
@@ -99,6 +102,10 @@ public class KieRuntimeEvaluationService implements EvaluateKieDmnUseCase, GetKi
         this.includeTrace = includeTrace;
     }
 
+    public void configureEnrichment(KieEnrichmentService enrichmentService) {
+        this.enrichmentService = enrichmentService == null ? KieEnrichmentService.NOOP : enrichmentService;
+    }
+
     @Override
     public KieEvaluationOutcome evaluate(KieEvaluationCommand command) {
         Objects.requireNonNull(command, "KieEvaluationCommand é obrigatório.");
@@ -125,7 +132,10 @@ public class KieRuntimeEvaluationService implements EvaluateKieDmnUseCase, GetKi
                 .orElseThrow(() -> new KieEngineNotReadyException(identity.configuredEngineKey().value()));
         }
 
-        KieEvaluationResult result = evaluatorPort.evaluate(snapshot, command.input(), command.decisionNames());
+        EnrichmentOutcome enrichment = enrichmentService.enrich(command.input());
+        Map<String, Object> effectiveInput = enrichment.enrichedInput();
+
+        KieEvaluationResult result = evaluatorPort.evaluate(snapshot, effectiveInput, command.decisionNames());
         double evaluationTimeMs = Math.round((result.durationMicros() / 1_000.0) * 1000.0) / 1000.0;
         executionRateTracker.recordExecution();
         CompiledKieSnapshotMetadata meta = snapshot.metadata();
@@ -141,7 +151,7 @@ public class KieRuntimeEvaluationService implements EvaluateKieDmnUseCase, GetKi
                 shadowSlot.policy(),
                 shadowSlot.championSnapshot(),
                 shadowSlot.challengerSnapshot(),
-                command.input(),
+                effectiveInput,
                 command.decisionNames(),
                 decisionId,
                 result.outputs(),
@@ -150,7 +160,7 @@ public class KieRuntimeEvaluationService implements EvaluateKieDmnUseCase, GetKi
             );
         }
 
-        emitAuditNonBlocking(decisionId, command.correlationId(), meta, variant.name(), command.input(), result, evaluationTimeMs);
+        emitAuditNonBlocking(decisionId, command.correlationId(), meta, variant.name(), effectiveInput, result, evaluationTimeMs);
 
         log.info(
             "Decisão DMN avaliada: decisionId={}, engineKey={}, instanceId={}, ruleVersion={}, variant={}, decisionCount={}, hasErrors={}, evaluationTimeMs={}",
@@ -177,7 +187,8 @@ public class KieRuntimeEvaluationService implements EvaluateKieDmnUseCase, GetKi
             result.decisions(),
             result.messages(),
             decisionId,
-            variant.name()
+            variant.name(),
+            enrichment.warnings()
         );
     }
 

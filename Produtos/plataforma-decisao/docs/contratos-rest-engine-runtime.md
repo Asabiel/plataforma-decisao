@@ -128,6 +128,12 @@ Avalia o objeto `input` contra o snapshot publicado ativo em memória. Limite m�
 - **Consumo:** `${APP_KAFKA_TOPICS_EXPERIMENTS_POLICY:plataforma-decisao.experiments.policy.v1}` (ativa/atualiza/limpa o slot dual-snapshot `ActiveExperimentSlot` sem bloquear avaliações).
 - **Produção assíncrona:** `${APP_KAFKA_TOPICS_EXPERIMENTS_SHADOW:plataforma-decisao.experiments.shadow.v1}` (pool limitado `APP_EXPERIMENT_SHADOW_QUEUE_CAPACITY=2048`) e `${APP_KAFKA_TOPICS_DECISIONS_AUDIT:plataforma-decisao.decisions.audit.v1}` (fila `APP_AUDIT_QUEUE_CAPACITY=4096` com mascaramento LGPD pré-emissão via `APP_AUDIT_MASKING_SALT`).
 
+### 3.1.2 Extensões Aditivas da Onda 3 (`EP-008` — `US-025` e `US-027`)
+- **`EvaluateResponse`:** inclui campo aditivo `enrichmentWarnings: string[]` (ex.: `["bureau-score:fallback_applied"]` quando `FAIL_OPEN_DEFAULT` é acionado).
+- **Novo erro `503 Service Unavailable` (`ENRICHMENT_UNAVAILABLE`):** retornado quando conector com `FAIL_CLOSED` falha ou está com *circuit breaker* aberto (`RN-028`).
+- **Avaliação assíncrona via Kafka (`APP_ASYNC_EVALUATION_ENABLED=false|true`):** consome `plataforma-decisao.decisions.input.v1` em grupo compartilhado `plataforma-decisao.async-eval.NATIVE.<engineKey>`, deduplica por `eventId` (`10.000` / `10` min), valida `replyTopic` contra `APP_ASYNC_ALLOWED_REPLY_TOPICS` e publica resultado em `plataforma-decisao.decisions.evaluated.v1`.
+- **Enriquecimento pré-avaliação:** consome `plataforma-decisao.connectors.updated.v1` (`APP_ENRICHMENT_CONSUMER_AUTO_STARTUP=false|true`) com cache TTL bounded, `SimpleCircuitBreaker`, DNS anti-SSRF, `Redirect.NEVER` e segredo lido exclusivamente via `System.getenv(secretEnvVarName)`.
+
 > **Sem correspondência (`RN-009`):** quando nenhuma regra condicional nem fallback for satisfeita, retorna `200 OK` com `matched = false`, `appliedRuleId = null` e `output` igual ao `defaultOutput` da tabela de decisão.
 
 ### 3.2 `GET /api/v1/runtime/info`

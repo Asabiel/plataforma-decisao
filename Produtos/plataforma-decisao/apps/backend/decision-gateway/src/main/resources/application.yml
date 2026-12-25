@@ -1,0 +1,48 @@
+server:
+  port: ${SERVER_PORT:8088}
+  shutdown: graceful
+
+spring:
+  application:
+    name: decision-gateway
+  threads:
+    virtual:
+      enabled: true
+  lifecycle:
+    timeout-per-shutdown-phase: ${SHUTDOWN_TIMEOUT:30s}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  health:
+    livenessState:
+      enabled: true
+    readinessState:
+      enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+app:
+  gateway:
+    timeout-ms: ${GATEWAY_TIMEOUT_MS:3000}
+    circuit-breaker-failure-threshold: ${GATEWAY_CB_FAILURE_THRESHOLD:5}
+    circuit-breaker-open-seconds: ${GATEWAY_CB_OPEN_SECONDS:15}
+    circuit-breaker-half-open-calls: ${GATEWAY_CB_HALF_OPEN_CALLS:2}
+    rate-limit-requests-per-second: ${GATEWAY_RATE_LIMIT_RPS:200}
+    kubernetes-dns-enabled: ${GATEWAY_K8S_DNS_ENABLED:false}
+    kubernetes-namespace: ${GATEWAY_K8S_NAMESPACE:default}
+    kubernetes-service-suffix: ${GATEWAY_K8S_SERVICE_SUFFIX:-runtime}
+    kubernetes-kie-service-suffix: ${GATEWAY_K8S_KIE_SERVICE_SUFFIX:-kie-runtime}
+    kubernetes-service-port: ${GATEWAY_K8S_SERVICE_PORT:8081}
+    static-routes: {}

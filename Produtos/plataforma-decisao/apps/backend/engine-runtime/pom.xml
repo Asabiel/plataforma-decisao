@@ -101,10 +101,13 @@
                         <param>com.plataformadecisao.runtime.evaluation.application.*</param>
                         <param>com.plataformadecisao.runtime.heartbeat.domain.*</param>
                         <param>com.plataformadecisao.runtime.heartbeat.application.*</param>
+                        <param>com.plataformadecisao.runtime.enrichment.application.*</param>
+                        <param>com.plataformadecisao.runtime.async.application.*</param>
                     </targetClasses>
                     <targetTests>
                         <param>com.plataformadecisao.runtime.evaluation.*Test</param>
                         <param>com.plataformadecisao.runtime.heartbeat.*Test</param>
+                        <param>com.plataformadecisao.runtime.onda3.*Test</param>
                     </targetTests>
                     <mutators>
                         <mutator>DEFAULTS</mutator>

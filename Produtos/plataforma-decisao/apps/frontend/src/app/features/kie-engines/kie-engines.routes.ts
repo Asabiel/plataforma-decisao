@@ -75,4 +75,12 @@ export const KIE_ENGINES_ROUTES: Routes = [
       ),
     data: { engineType: 'APACHE_KIE_DMN' },
   },
+  {
+    path: ':engineKey/analytics',
+    loadComponent: () =>
+      import('../analytics/pages/analytics/analytics.page').then(
+        (m) => m.AnalyticsPageComponent
+      ),
+    data: { engineType: 'APACHE_KIE_DMN' },
+  },
 ];

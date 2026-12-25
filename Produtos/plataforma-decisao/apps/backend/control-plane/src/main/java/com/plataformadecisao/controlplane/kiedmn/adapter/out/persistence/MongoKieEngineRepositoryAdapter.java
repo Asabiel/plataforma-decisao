@@ -44,8 +44,10 @@ public class MongoKieEngineRepositoryAdapter implements KieEngineRepositoryPort 
         try {
             KieEngineDocument document = mapper.toDocument(engine);
             if (engine.version() != null && engine.id() != null) {
-                repository.findById(engine.id())
-                    .ifPresent(existing -> document.setPublishedVersionSequence(existing.getPublishedVersionSequence()));
+                repository.findById(engine.id()).ifPresent(existing -> {
+                    document.setPublishedVersionSequence(existing.getPublishedVersionSequence());
+                    document.setConnectorBindings(existing.getConnectorBindings());
+                });
             }
             KieEngineDocument saved = repository.save(document);
             return mapper.toDomain(saved);

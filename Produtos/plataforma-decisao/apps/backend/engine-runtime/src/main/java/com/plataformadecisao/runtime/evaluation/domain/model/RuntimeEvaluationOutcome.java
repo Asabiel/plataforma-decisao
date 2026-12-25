@@ -3,6 +3,7 @@ package com.plataformadecisao.runtime.evaluation.domain.model;
 import com.plataformadecisao.core.engine.EngineKey;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -19,7 +20,8 @@ public record RuntimeEvaluationOutcome(
     double evaluationTimeMs,
     String instanceId,
     String decisionId,
-    String variant
+    String variant,
+    List<String> enrichmentWarnings
 ) {
 
     public RuntimeEvaluationOutcome(
@@ -32,7 +34,22 @@ public record RuntimeEvaluationOutcome(
         double evaluationTimeMs,
         String instanceId
     ) {
-        this(engineKey, ruleVersion, matched, fallbackApplied, appliedRuleId, output, evaluationTimeMs, instanceId, null, "CHAMPION");
+        this(engineKey, ruleVersion, matched, fallbackApplied, appliedRuleId, output, evaluationTimeMs, instanceId, null, "CHAMPION", List.of());
+    }
+
+    public RuntimeEvaluationOutcome(
+        EngineKey engineKey,
+        int ruleVersion,
+        boolean matched,
+        boolean fallbackApplied,
+        String appliedRuleId,
+        Map<String, Object> output,
+        double evaluationTimeMs,
+        String instanceId,
+        String decisionId,
+        String variant
+    ) {
+        this(engineKey, ruleVersion, matched, fallbackApplied, appliedRuleId, output, evaluationTimeMs, instanceId, decisionId, variant, List.of());
     }
 
     public RuntimeEvaluationOutcome {
@@ -44,5 +61,6 @@ public record RuntimeEvaluationOutcome(
             throw new IllegalArgumentException("O instanceId da avaliação é obrigatório.");
         }
         variant = (variant == null || variant.isBlank()) ? "CHAMPION" : variant;
+        enrichmentWarnings = enrichmentWarnings == null ? List.of() : List.copyOf(enrichmentWarnings);
     }
 }

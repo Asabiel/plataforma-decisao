@@ -7,6 +7,7 @@ COPY control-plane/pom.xml control-plane/pom.xml
 COPY decision-core/pom.xml decision-core/pom.xml
 COPY engine-runtime/pom.xml engine-runtime/pom.xml
 COPY kie-engine-runtime/pom.xml kie-engine-runtime/pom.xml
+COPY decision-gateway/pom.xml decision-gateway/pom.xml
 
 RUN chmod +x mvnw && ./mvnw -pl control-plane -am dependency:go-offline -B
 

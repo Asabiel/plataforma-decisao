@@ -2,6 +2,7 @@ package com.plataformadecisao.controlplane.engine.adapter.out.persistence;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
@@ -34,6 +35,8 @@ public class EngineDocument {
     private Boolean regressionGateEnabled;
     private Boolean fourEyesRequired;
     private AuditPolicySubdocument auditPolicy;
+    private DriftPolicySubdocument driftPolicy;
+    private List<ConnectorBindingSubdocument> connectorBindings;
 
     @Version
     private Long version;
@@ -165,6 +168,85 @@ public class EngineDocument {
 
     public void setAuditPolicy(AuditPolicySubdocument auditPolicy) {
         this.auditPolicy = auditPolicy;
+    }
+
+    public DriftPolicySubdocument getDriftPolicy() {
+        return driftPolicy;
+    }
+
+    public void setDriftPolicy(DriftPolicySubdocument driftPolicy) {
+        this.driftPolicy = driftPolicy;
+    }
+
+    public List<ConnectorBindingSubdocument> getConnectorBindings() {
+        return connectorBindings;
+    }
+
+    public void setConnectorBindings(List<ConnectorBindingSubdocument> connectorBindings) {
+        this.connectorBindings = connectorBindings;
+    }
+
+    public static class DriftPolicySubdocument {
+        private Boolean enabled;
+        private String primaryOutputField;
+        private Integer baselineWindowHours;
+        private Integer currentWindowHours;
+        private Double maxDeltaPercent;
+        private Integer minSamples;
+        private Integer deadRuleWindowDays;
+
+        public DriftPolicySubdocument() {}
+
+        public DriftPolicySubdocument(Boolean enabled, String primaryOutputField, Integer baselineWindowHours,
+                                      Integer currentWindowHours, Double maxDeltaPercent, Integer minSamples, Integer deadRuleWindowDays) {
+            this.enabled = enabled;
+            this.primaryOutputField = primaryOutputField;
+            this.baselineWindowHours = baselineWindowHours;
+            this.currentWindowHours = currentWindowHours;
+            this.maxDeltaPercent = maxDeltaPercent;
+            this.minSamples = minSamples;
+            this.deadRuleWindowDays = deadRuleWindowDays;
+        }
+
+        public Boolean getEnabled() { return enabled; }
+        public void setEnabled(Boolean enabled) { this.enabled = enabled; }
+        public String getPrimaryOutputField() { return primaryOutputField; }
+        public void setPrimaryOutputField(String primaryOutputField) { this.primaryOutputField = primaryOutputField; }
+        public Integer getBaselineWindowHours() { return baselineWindowHours; }
+        public void setBaselineWindowHours(Integer baselineWindowHours) { this.baselineWindowHours = baselineWindowHours; }
+        public Integer getCurrentWindowHours() { return currentWindowHours; }
+        public void setCurrentWindowHours(Integer currentWindowHours) { this.currentWindowHours = currentWindowHours; }
+        public Double getMaxDeltaPercent() { return maxDeltaPercent; }
+        public void setMaxDeltaPercent(Double maxDeltaPercent) { this.maxDeltaPercent = maxDeltaPercent; }
+        public Integer getMinSamples() { return minSamples; }
+        public void setMinSamples(Integer minSamples) { this.minSamples = minSamples; }
+        public Integer getDeadRuleWindowDays() { return deadRuleWindowDays; }
+        public void setDeadRuleWindowDays(Integer deadRuleWindowDays) { this.deadRuleWindowDays = deadRuleWindowDays; }
+    }
+
+    public static class ConnectorBindingSubdocument {
+        private String connectorKey;
+        private Integer order;
+        private Boolean enabled;
+        private Map<String, String> fieldMappings;
+
+        public ConnectorBindingSubdocument() {}
+
+        public ConnectorBindingSubdocument(String connectorKey, Integer order, Boolean enabled, Map<String, String> fieldMappings) {
+            this.connectorKey = connectorKey;
+            this.order = order;
+            this.enabled = enabled;
+            this.fieldMappings = fieldMappings;
+        }
+
+        public String getConnectorKey() { return connectorKey; }
+        public void setConnectorKey(String connectorKey) { this.connectorKey = connectorKey; }
+        public Integer getOrder() { return order; }
+        public void setOrder(Integer order) { this.order = order; }
+        public Boolean getEnabled() { return enabled; }
+        public void setEnabled(Boolean enabled) { this.enabled = enabled; }
+        public Map<String, String> getFieldMappings() { return fieldMappings; }
+        public void setFieldMappings(Map<String, String> fieldMappings) { this.fieldMappings = fieldMappings; }
     }
 
     public static class AuditPolicySubdocument {

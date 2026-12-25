@@ -51,6 +51,7 @@ class Onda1GovernanceIT {
         registry.add("app.outbox.relay.enabled", () -> "false");
         registry.add("app.topology.consumer.auto-startup", () -> "false");
         registry.add("app.audit.consumer.auto-startup", () -> "false");
+        registry.add("app.analytics.consumer.auto-startup", () -> "false");
         registry.add("app.experiment.shadow-consumer.auto-startup", () -> "false");
         registry.add("app.security.enabled", () -> "false");
     }

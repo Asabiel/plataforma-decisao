@@ -19,7 +19,8 @@ public record EvaluateKieDmnResponse(
     List<KieDecisionOutcomeResponse> decisions,
     List<KieMessageOutcomeResponse> messages,
     String decisionId,
-    String variant
+    String variant,
+    List<String> enrichmentWarnings
 ) {
     public EvaluateKieDmnResponse(
         String engineKey,
@@ -35,6 +36,25 @@ public record EvaluateKieDmnResponse(
         List<KieMessageOutcomeResponse> messages
     ) {
         this(engineKey, engineType, ruleVersion, instanceId, modelNamespace, modelName, hasErrors,
-            evaluationTimeMs, outputs, decisions, messages, null, "CHAMPION");
+            evaluationTimeMs, outputs, decisions, messages, null, "CHAMPION", List.of());
+    }
+
+    public EvaluateKieDmnResponse(
+        String engineKey,
+        String engineType,
+        int ruleVersion,
+        String instanceId,
+        String modelNamespace,
+        String modelName,
+        boolean hasErrors,
+        double evaluationTimeMs,
+        Map<String, Object> outputs,
+        List<KieDecisionOutcomeResponse> decisions,
+        List<KieMessageOutcomeResponse> messages,
+        String decisionId,
+        String variant
+    ) {
+        this(engineKey, engineType, ruleVersion, instanceId, modelNamespace, modelName, hasErrors,
+            evaluationTimeMs, outputs, decisions, messages, decisionId, variant, List.of());
     }
 }

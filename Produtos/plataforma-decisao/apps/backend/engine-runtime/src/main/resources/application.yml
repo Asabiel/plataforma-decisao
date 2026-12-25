@@ -72,6 +72,9 @@ app:
       experiments-policy: ${APP_KAFKA_TOPICS_EXPERIMENTS_POLICY:plataforma-decisao.experiments.policy.v1}
       experiments-shadow: ${APP_KAFKA_TOPICS_EXPERIMENTS_SHADOW:plataforma-decisao.experiments.shadow.v1}
       decisions-audit: ${APP_KAFKA_TOPICS_DECISIONS_AUDIT:plataforma-decisao.decisions.audit.v1}
+      decisions-input: ${APP_KAFKA_TOPICS_DECISIONS_INPUT:plataforma-decisao.decisions.input.v1}
+      decisions-evaluated: ${APP_KAFKA_TOPICS_DECISIONS_EVALUATED:plataforma-decisao.decisions.evaluated.v1}
+      connectors-updated: ${APP_KAFKA_TOPICS_CONNECTORS_UPDATED:plataforma-decisao.connectors.updated.v1}
     consumer:
       auto-startup: ${APP_KAFKA_CONSUMER_AUTO_STARTUP:true}
       group-prefix: ${APP_KAFKA_CONSUMER_GROUP_PREFIX:plataforma-decisao.engine-runtime}
@@ -92,3 +95,12 @@ app:
   experiment:
     shadow-queue-capacity: ${APP_EXPERIMENT_SHADOW_QUEUE_CAPACITY:2048}
     shadow-sample-rate: ${APP_EXPERIMENT_SHADOW_SAMPLE_RATE:0.1}
+  async-evaluation:
+    enabled: ${APP_ASYNC_EVALUATION_ENABLED:false}
+    allowed-reply-topics: ${APP_ASYNC_ALLOWED_REPLY_TOPICS:plataforma-decisao.decisions.evaluated.v1}
+  enrichment:
+    consumer:
+      auto-startup: ${APP_ENRICHMENT_CONSUMER_AUTO_STARTUP:false}
+  connectors:
+    allowed-hosts: ${APP_CONNECTORS_ALLOWED_HOSTS:}
+    allow-http-local: ${APP_CONNECTORS_ALLOW_HTTP_LOCAL:false}

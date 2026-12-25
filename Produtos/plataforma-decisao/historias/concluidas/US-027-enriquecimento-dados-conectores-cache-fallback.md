@@ -2,11 +2,11 @@
 id: US-027
 epico: EP-008
 titulo: "Gerenciar conectores de enriquecimento de dados pré-avaliação com cache e fallback"
-status: backlog
+status: concluida
 prioridade: media
 regras_negocio: [RN-007, RN-008, RN-013, RN-015, RN-028]
 adrs: [ADR-0001, ADR-0002, ADR-0003, ADR-0009]
-atualizado_em: 2026-12-24
+atualizado_em: 2026-12-25
 tags: [historia, conectores, enriquecimento, cache, circuit-breaker, ssrf, ep-008]
 ---
 
@@ -112,10 +112,64 @@ Inspirado em **Provenir** e **Taktile**, esta história cria **Conectores Gerenc
 
 ## Camada 3 — Qualidade e Casos de Teste BDD (`garantir-qualidade`)
 
-> *A ser preenchida pela habilidade `garantir-qualidade` (Modo 1: BDD) antes de mover a história para `refinadas/`.*
+```gherkin
+# language: pt
+Funcionalidade: Conectores gerenciados de enriquecimento pré-avaliação com cache e fallback
+
+  Cenário: CT-01 Cadastro de conector válido com referência a segredo por variável de ambiente
+    Dado um host permitido na allowlist de conectores
+    Quando o operador cadastra um conector HTTPS com authType "BEARER_ENV" e secretEnvVarName "BUREAU_API_TOKEN"
+    Então o conector é persistido sem armazenar valor de segredo e retorna HTTP 201 Created
+    E um evento "connectors.updated.v1" é agendado via outbox
+
+  Cenário: CT-02 Bloqueio anti-SSRF para URLs não permitidas, loopback, metadata ou path traversal
+    Dado a política anti-SSRF ativa no cadastro, teste de conectividade e execução em runtime
+    Quando uma URL usa esquema "http" em modo não-local, aponta para "127.0.0.1", "169.254.169.254", rede privada, host fora da allowlist ou contém ".."
+    Então a operação é rejeitada com HTTP 422 "SSRF_POLICY_VIOLATION" sem realizar chamada externa
+
+  Cenário: CT-03 Enriquecimento condicional com cache TTL nos runtimes
+    Dado um conector vinculado ao motor mapeando "scoreExterno" para o campo de entrada "score"
+    Quando o payload já informa "score"
+    Então o conector não é invocado
+    E quando "score" está ausente, o conector é chamado na primeira avaliação e reutilizado do cache TTL na segunda dentro da validade
+
+  Cenário: CT-04 Fallback FAIL_OPEN_DEFAULT com aviso de enriquecimento
+    Dado um conector com fallbackPolicy "FAIL_OPEN_DEFAULT" e defaultValues "{ score: 500 }"
+    Quando a API externa falha com erro 5xx, timeout ou circuit breaker aberto
+    Então o runtime injeta os valores default, adiciona aviso em "enrichmentWarnings" e conclui a avaliação normalmente
+
+  Cenário: CT-05 Fallback FAIL_CLOSED interrompendo a avaliação
+    Dado um conector com fallbackPolicy "FAIL_CLOSED"
+    Quando a API externa está indisponível ou o circuit breaker está aberto
+    Então o runtime aborta a avaliação devolvendo HTTP 503 "ENRICHMENT_UNAVAILABLE"
+
+  Cenário: CT-06 Impedimento de exclusão de conector em uso e teste controlado de conectividade
+    Dado um conector vinculado a pelo menos um motor
+    Quando o operador tenta excluí-lo via DELETE "/api/v1/connectors/{connectorKey}"
+    Então o control-plane rejeita com HTTP 409 "CONNECTOR_IN_USE"
+    E o endpoint POST "/api/v1/connectors/{connectorKey}/test" permite validar conectividade respeitando Redirect.NEVER e timeout
+```
+
+### Matriz de Rastreabilidade (BDD -> Testes)
+
+| Caso | Critério / RN | Camada Principal | Arquivo / Classe de Teste |
+| :--- | :--- | :--- | :--- |
+| `CT-01` | `CA-01`, `RN-028` | Unitário + Integração + Frontend + E2E | `ConnectorServicesTest`, `Onda3ScaleAnalyticsConnectorsIT`, `connectors.store.spec.ts`, `onda3-scale-analytics-connectors.spec.ts` |
+| `CT-02` | `CA-02`, `RN-028` | Unitário + Integração | `EnrichmentCoreTest`, `ConnectorServicesTest`, `RuntimeOnda3Test`, `KieRuntimeOnda3Test` |
+| `CT-03` | `CA-03`, `RN-007`, `RN-015`, `RN-028` | Unitário + Integração | `ResilienceCoreTest`, `RuntimeOnda3Test`, `KieRuntimeOnda3Test` |
+| `CT-04` | `CA-04`, `RN-008`, `RN-028` | Unitário + Integração | `RuntimeOnda3Test`, `KieRuntimeOnda3Test` |
+| `CT-05` | `CA-04`, `RN-008`, `RN-028` | Unitário + Integração | `RuntimeOnda3Test`, `KieRuntimeOnda3Test` |
+| `CT-06` | `CA-05`, `RN-028` | Unitário + Integração + E2E | `ConnectorServicesTest`, `Onda3ScaleAnalyticsConnectorsIT`, `onda3-scale-analytics-connectors.spec.ts` |
 
 ---
 
 ## Camada 4 — Registro de Entrega e Sincronização (`escrever-documentacao`)
 
-> *A ser preenchida ao concluir implementação, testes e validação local.*
+- **Status:** `concluida` (`2026-12-25`, Onda 3 — `EP-008`).
+- **Principais entregas:**
+  - `ConnectorHttpMethod`, `ConnectorAuthType`, `FallbackPolicy`, `ConnectorDefinition`, `ConnectorBinding`, `EnrichmentOutcome` e `SsrfUrlValidator` em `decision-core` (validação URL + IP pós-resolução DNS).
+  - Pacote hexagonal `connector` no `control-plane` (`data_connectors`, CRUD anti-SSRF, `409 CONNECTOR_IN_USE`, `ConnectorBindingService` com validação `RN-003`, `ConnectorConnectivityTestService` `Redirect.NEVER`, `ConnectorOutboxRelay` -> `connectors.updated.v1`, RBAC `OPERATOR`/`ADMIN` em `OidcSecurityConfig`).
+  - `EnrichmentService` / `KieEnrichmentService` e `ConnectorUpdatedKafkaListener` nos runtimes (`skip-if-present`, cache TTL bounded, `SimpleCircuitBreaker`, segredo por `System.getenv`, `FAIL_OPEN_DEFAULT` com `enrichmentWarnings[]` / `FAIL_CLOSED` `503 ENRICHMENT_UNAVAILABLE`).
+  - Feature Angular lazy `features/connectors/` (`/connectors`) com aviso explícito de variável de ambiente/Secret e painel de teste de conectividade.
+- **Verificação:** `Onda3ScaleAnalyticsConnectorsIT` green (incl. fix `@Version` `null` em `ConnectorManagementService.create()`), `control-plane` PITest **`80%`**, `engine-runtime` PITest **`80%`**, `kie-engine-runtime` PITest **`83%`**, StrykerJS `connectors` **`90.91%`** (`connectors-api.service.ts` `82.35%`, `connectors.store.ts` `93.88%`), Playwright E2E **`18/18`**.
+- **Sincronização:** `ADR-0009`, `docs/contratos-rest-{control-plane,engine-runtime,kie-engine-runtime}.md`, `RN-028` (`ativa`), `README.md` e `CHANGELOG.md`.

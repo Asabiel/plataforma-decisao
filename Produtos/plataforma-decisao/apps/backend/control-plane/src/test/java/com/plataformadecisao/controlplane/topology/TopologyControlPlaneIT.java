@@ -79,6 +79,7 @@ class TopologyControlPlaneIT {
         kafkaContainer.start();
         ensureTopicsExist();
         registry.add("app.topology.consumer.auto-startup", () -> "true");
+        registry.add("app.analytics.consumer.auto-startup", () -> "false");
         registry.add("app.audit.consumer.auto-startup", () -> "false");
         registry.add("app.experiment.shadow-consumer.auto-startup", () -> "false");
         registry.add("app.topology.heartbeat-timeout-seconds", () -> "30");

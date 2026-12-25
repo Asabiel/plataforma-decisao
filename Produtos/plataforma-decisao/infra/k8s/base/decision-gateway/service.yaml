@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: decision-gateway
+  labels:
+    app.kubernetes.io/name: decision-gateway
+    app.kubernetes.io/component: routing-plane
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: decision-gateway
+  ports:
+    - name: http
+      port: 8088
+      targetPort: http
+      protocol: TCP

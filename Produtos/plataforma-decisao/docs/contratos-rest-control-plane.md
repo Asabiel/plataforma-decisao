@@ -269,3 +269,55 @@ Na resposta de topologia (`GET /api/v1/topology` e `/instances`), cada grupo de 
 | `409 Conflict` | `IDEMPOTENCY_CONFLICT` | Reuso conflitante de `Idempotency-Key` em operação de experimento. |
 | `413 Content Too Large` | `BACKTEST_FILE_TOO_LARGE` | Upload excede `20 MB` (`MaxUploadSizeExceededException` ou streaming `RN-024`). |
 | `422 Unprocessable Entity` | `INVALID_AUDIT_POLICY` / `INVALID_EXPERIMENT_CONFIG` / `INVALID_BACKTEST_CONFIG` / `BACKTEST_ROW_LIMIT_EXCEEDED` | Política, experimento ou lote fora dos limites permitidos (`> 50.000` linhas, `SPLIT` fora de `1..99%`, etc.). |
+
+---
+
+## 6. Escala, Decision Analytics & Conectores (Onda 3 — `EP-008`)
+
+### 6.1 Política `driftPolicy` (campo opcional no topo de `PUT/GET /api/v1/{engines|kie-engines}/{engineKey}`)
+
+```json
+{
+  "driftPolicy": {
+    "enabled": true,
+    "primaryOutputField": "decision",
+    "baselineWindowHours": 24,
+    "currentWindowHours": 1,
+    "maxDeltaPercent": 15.0,
+    "minSamples": 100,
+    "deadRuleWindowDays": 30
+  }
+}
+```
+> Validação PII: se `primaryOutputField` apontar para campo marcado com `pii = true` no contrato ou presente em `auditPolicy.maskedFields`, retorna `422 INVALID_DRIFT_POLICY`.
+
+### 6.2 Endpoints Onda 3 (`US-026` e `US-027`)
+
+| Método | Caminho | Retorno | Descrição |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/{engines\|kie-engines}/{engineKey}/analytics/summary?window={1h\|24h\|7d\|30d}&ruleVersion?` | `200 OK` | Métricas produtivas (excluindo `SHADOW` do total), `sampled`, latência média e distribuição categórica com teto `CardinalityCap = 50` (`__OTHER__`). |
+| `GET` | `/api/v1/{engines\|kie-engines}/{engineKey}/analytics/rule-hit-rate?window=...&ruleVersion?` | `200 OK` | Hit-rate percentual por regra/decisão (`dead = true` quando `0` disparos). |
+| `GET` | `/api/v1/{engines\|kie-engines}/{engineKey}/analytics/dead-rules?days?` | `200 OK` | Lista regras habilitadas da versão publicada sem disparo na janela (`lastMatchedAt` quando existir). |
+| `GET` | `/api/v1/{engines\|kie-engines}/{engineKey}/analytics/drift-alerts?status?` | `200 OK` | Lista paginada de alertas de *decision drift* (`OPEN`/`ACKNOWLEDGED`/`RESOLVED`). |
+| `POST` | `/api/v1/{engines\|kie-engines}/{engineKey}/analytics/drift-alerts/{alertId}/acknowledge` | `200 OK` | Reconhece alerta `OPEN` -> `ACKNOWLEDGED` (`409 INVALID_STATE` se não estiver aberto). |
+| `POST` | `/api/v1/connectors` | `201 Created` | Cadastra conector HTTP/REST (`secretEnvVarName` somente por referência; validação anti-SSRF obrigatória). |
+| `GET` | `/api/v1/connectors?page&size&search?` | `200 OK` | Lista paginada de conectores cadastrados. |
+| `GET` | `/api/v1/connectors/{connectorKey}` | `200 OK` | Consulta conector por chave. |
+| `PUT` | `/api/v1/connectors/{connectorKey}` | `200 OK` | Atualiza conector com controle otimista (`version`) e incrementa `configVersion`. |
+| `DELETE` | `/api/v1/connectors/{connectorKey}` | `204 No Content` | Remove conector (`409 CONNECTOR_IN_USE` se vinculado a algum motor). |
+| `POST` | `/api/v1/connectors/{connectorKey}/test` | `200 OK` | Sonda controlada de conectividade (`Redirect.NEVER`, DNS anti-SSRF, timeout rígido). |
+| `GET` / `PUT` | `/api/v1/{engines\|kie-engines}/{engineKey}/connectors` | `200 OK` | Consulta ou substitui vínculos de conectores do motor (valida campos destino `RN-003` em motores nativos). |
+
+### 6.3 Tópicos Kafka & Coleções MongoDB da Onda 3
+- **Consumer Group analítico próprio:** `plataforma-decisao.control-plane.analytics` lendo `plataforma-decisao.decisions.audit.v1` com deduplicação em `analytics_processed_events` (TTL `24h`).
+- **Novo tópico de conectores:** `plataforma-decisao.connectors.updated.v1` (via `ConnectorOutboxScheduler`).
+- **Coleções MongoDB:** `decision_analytics_rollups` (TTL `180` dias), `analytics_processed_events` (TTL `24h`), `drift_alerts`, `data_connectors`.
+
+### 6.4 Códigos de Erro (`ProblemDetail`) da Onda 3
+
+| Status HTTP | `code` | Gatilho |
+| :--- | :--- | :--- |
+| `400 Bad Request` | `INVALID_ANALYTICS_QUERY` | Janela inválida ou `days` fora de `1..365`. |
+| `404 Not Found` | `DRIFT_ALERT_NOT_FOUND` / `CONNECTOR_NOT_FOUND` | Alerta ou conector inexistente. |
+| `409 Conflict` | `CONNECTOR_ALREADY_EXISTS` / `CONNECTOR_IN_USE` / `OPTIMISTIC_LOCK_CONFLICT` / `INVALID_STATE` | Duplicidade, conector em uso por motor, versão desatualizada ou transição inválida. |
+| `422 Unprocessable Entity` | `INVALID_DRIFT_POLICY` / `SSRF_POLICY_VIOLATION` / `INVALID_CONNECTOR` / `INVALID_BINDING` | Campo PII em `driftPolicy`, URL fora da allowlist/IP reservado, segredo fora do padrão env var ou vínculo violando `RN-003`. |

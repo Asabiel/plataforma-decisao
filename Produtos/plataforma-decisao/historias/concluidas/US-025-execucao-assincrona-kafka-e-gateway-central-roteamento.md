@@ -2,11 +2,11 @@
 id: US-025
 epico: EP-008
 titulo: "Suportar avaliação assíncrona via Kafka e Gateway central stateless de roteamento"
-status: backlog
+status: concluida
 prioridade: media
 regras_negocio: [RN-007, RN-008, RN-013, RN-015, RN-017, RN-026]
 adrs: [ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0008]
-atualizado_em: 2026-12-24
+atualizado_em: 2026-12-25
 tags: [historia, kafka, async, gateway, roteamento, escalabilidade, ep-008]
 ---
 
@@ -106,10 +106,64 @@ Inspirado na arquitetura API-first e orientada a eventos de **GoRules** e **Prov
 
 ## Camada 3 — Qualidade e Casos de Teste BDD (`garantir-qualidade`)
 
-> *A ser preenchida pela habilidade `garantir-qualidade` (Modo 1: BDD) antes de mover a história para `refinadas/`.*
+```gherkin
+# language: pt
+Funcionalidade: Avaliação assíncrona via Kafka e Gateway central stateless de roteamento
+
+  Cenário: CT-01 Avaliação assíncrona de comando válido no runtime correto
+    Dado um runtime ativo com engineType "NATIVE" e engineKey "motor-credito" e consumo assíncrono habilitado
+    Quando um evento válido "plataforma-decisao.decisions.evaluate.requested" destinado a "NATIVE:motor-credito" é publicado em "plataforma-decisao.decisions.input.v1"
+    Então o runtime avalia o payload em memória
+    E publica "plataforma-decisao.decisions.evaluate.completed" em "plataforma-decisao.decisions.evaluated.v1" preservando "correlationId" e "requestId"
+
+  Cenário: CT-02 Isolamento e deduplicação por eventId no consumo assíncrono
+    Dado um evento já processado com eventId "evt-001" para "NATIVE:motor-credito"
+    Quando o mesmo eventId "evt-001" é reentregue ou chega um evento para outro motor "NATIVE:outro-motor"
+    Então o runtime não republica resultado duplicado e ignora mensagens de outros motores
+
+  Cenário: CT-03 Rejeição de payload inválido ou replyTopic fora da allowlist
+    Dado uma lista permitida de replyTopics configurada no runtime
+    Quando um evento possui payload malformado ou informa replyTopic fora da allowlist
+    Então o evento não é encaminhado para o tópico indevido
+    E o erro é registrado/direcionado para DLT com motivo explícito
+
+  Cenário: CT-04 Roteamento HTTP pelo decision-gateway preservando correlationId e header de destino
+    Dado uma rota registrada no decision-gateway para "NATIVE" e "motor-credito"
+    Quando o consumidor envia POST "/api/v1/gateway/evaluate/NATIVE/motor-credito" com "X-Correlation-Id"
+    Então o gateway encaminha a requisição ao runtime correspondente sem persistência em MongoDB
+    E devolve a resposta com o header "X-Gateway-Target-Engine" e o mesmo "X-Correlation-Id"
+
+  Cenário: CT-05 Isolamento por circuit breaker e timeout no decision-gateway
+    Dado dois motores distintos registrados no gateway ("motor-lento" e "motor-saudavel")
+    Quando "motor-lento" excede o timeout configurado repetidamente abrindo seu circuit breaker
+    Então chamadas para "motor-lento" retornam HTTP 503 "CIRCUIT_OPEN" rapidamente
+    E chamadas para "motor-saudavel" continuam retornando HTTP 200 normalmente
+
+  Cenário: CT-06 Validação de engineKey, tamanho de payload e rota inexistente no gateway
+    Dado o decision-gateway em execução
+    Quando o consumidor envia engineKey inválido, payload acima de 65536 bytes ou rota não cadastrada
+    Então o gateway retorna HTTP 400, 413 ou 404 com ProblemDetail padronizado sem acessar URLs externas arbitrárias
+```
+
+### Matriz de Rastreabilidade (BDD -> Testes)
+
+| Caso | Critério / RN | Camada Principal | Arquivo / Classe de Teste |
+| :--- | :--- | :--- | :--- |
+| `CT-01` | `CA-01`, `RN-007`, `RN-017`, `RN-026` | Unitário + Integração | `RuntimeOnda3Test`, `KieRuntimeOnda3Test`, `Onda3ScaleAnalyticsConnectorsIT` |
+| `CT-02` | `CA-02`, `RN-007`, `RN-026` | Unitário + Integração | `RuntimeOnda3Test`, `KieRuntimeOnda3Test` |
+| `CT-03` | `CA-02`, `RN-026` | Unitário + Integração | `RuntimeOnda3Test`, `KieRuntimeOnda3Test` |
+| `CT-04` | `CA-03`, `CA-05`, `RN-013`, `RN-026` | Unitário + WebMvc + IT + E2E | `GatewayRoutingServiceTest`, `GatewayControllerTest`, `DecisionGatewayIT`, `onda3-scale-analytics-connectors.spec.ts` |
+| `CT-05` | `CA-04`, `RN-008`, `RN-026` | Unitário + Integração | `GatewayRoutingServiceTest`, `DecisionGatewayIT` |
+| `CT-06` | `CA-03`, `CA-04`, `RN-001`, `RN-026` | WebMvc + Integração | `GatewayControllerTest`, `DecisionGatewayIT` |
 
 ---
 
 ## Camada 4 — Registro de Entrega e Sincronização (`escrever-documentacao`)
 
-> *A ser preenchida ao concluir implementação, testes e validação local.*
+- **Status:** `concluida` (`2026-12-25`, Onda 3 — `EP-008`).
+- **Principais entregas:**
+  - Novo módulo stateless `apps/backend/decision-gateway` (`:8088`, zero MongoDB/Kafka/KIE) com `GatewayRoutingService`, `CompositeRouteResolverAdapter` (mapa estático + DNS K8s), `JdkHttpUpstreamClientAdapter` (`Redirect.NEVER`), `SimpleCircuitBreaker`/`SimpleRateLimiter` isolados por motor, `Dockerfile` e manifestos Kustomize `infra/k8s/base/decision-gateway/`.
+  - Consumo assíncrono Kafka em `engine-runtime` (`AsyncEvaluationService` / `AsyncEvaluationKafkaListener`) e `kie-engine-runtime` (`KieAsyncEvaluationService` / `KieAsyncEvaluationKafkaListener`) com grupo compartilhado, filtro `RN-007`, deduplicação `eventId` (`10.000` / `10` min) e allowlist de `replyTopic`.
+  - Bloco *"Endpoints de Integração"* (Gateway, Runtime direto e tópicos Kafka) em `engine-detail.page.html` e `kie-engine-detail.page.html`.
+- **Verificação:** `decision-gateway` PITest **`93%`** (`62/67`, linha `100%`), `engine-runtime` PITest **`80%`** (`167/208`), `kie-engine-runtime` PITest **`83%`** (`198/239`), `.\mvnw.cmd verify` **`489/489`** (`0` falhas/skips), smoke live `decision-gateway` `:8088` `/actuator/health` `200 UP` e `/api/v1/gateway/routes` `200`.
+- **Sincronização:** `ADR-0008`, `docs/contratos-rest-decision-gateway.md`, `docs/contratos-rest-{engine-runtime,kie-engine-runtime}.md`, `RN-026` (`ativa`), `README.md` e `CHANGELOG.md`.

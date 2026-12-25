@@ -1,6 +1,7 @@
 package com.plataformadecisao.controlplane.engine.adapter.out.persistence;
 
 import com.plataformadecisao.controlplane.engine.adapter.out.persistence.EngineDocument.AuditPolicySubdocument;
+import com.plataformadecisao.controlplane.engine.adapter.out.persistence.EngineDocument.DriftPolicySubdocument;
 import com.plataformadecisao.controlplane.engine.adapter.out.persistence.EngineDocument.InputFieldSubdocument;
 import com.plataformadecisao.controlplane.engine.adapter.out.persistence.EngineDocument.OutputFieldSubdocument;
 import com.plataformadecisao.controlplane.engine.domain.model.DecisionEngine;
@@ -8,6 +9,7 @@ import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies;
 import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.GovernancePolicy;
 import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.RegressionGatePolicy;
 import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.StaticAnalysisPolicy;
+import com.plataformadecisao.core.analytics.DriftPolicy;
 import com.plataformadecisao.core.audit.AuditPolicy;
 import com.plataformadecisao.core.audit.MaskingStrategy;
 import com.plataformadecisao.core.engine.EngineContract;
@@ -38,6 +40,7 @@ public class EnginePersistenceMapper {
         doc.setRegressionGateEnabled(domain.policies().regressionGatePolicy().enabled());
         doc.setFourEyesRequired(domain.policies().governancePolicy().fourEyesRequired());
         doc.setAuditPolicy(toAuditSubdocument(domain.policies().auditPolicy()));
+        doc.setDriftPolicy(toDriftSubdocument(domain.policies().driftPolicy()));
         return doc;
     }
 
@@ -46,7 +49,8 @@ public class EnginePersistenceMapper {
             new StaticAnalysisPolicy(Boolean.TRUE.equals(doc.getBlockOnStaticAnalysisErrors())),
             new RegressionGatePolicy(Boolean.TRUE.equals(doc.getRegressionGateEnabled())),
             new GovernancePolicy(Boolean.TRUE.equals(doc.getFourEyesRequired())),
-            toAuditPolicy(doc.getAuditPolicy())
+            toAuditPolicy(doc.getAuditPolicy()),
+            toDriftPolicy(doc.getDriftPolicy())
         );
         return new DecisionEngine(
             doc.getId(),
@@ -86,6 +90,34 @@ public class EnginePersistenceMapper {
             sub.getRetentionDays() == null ? AuditPolicy.DEFAULT_RETENTION_DAYS : sub.getRetentionDays(),
             mode,
             sub.getMaskedFields() == null ? List.of() : sub.getMaskedFields()
+        );
+    }
+
+    public static DriftPolicySubdocument toDriftSubdocument(DriftPolicy policy) {
+        DriftPolicy effective = policy == null ? DriftPolicy.defaultPolicy() : policy;
+        return new DriftPolicySubdocument(
+            effective.enabled(),
+            effective.primaryOutputField(),
+            effective.baselineWindowHours(),
+            effective.currentWindowHours(),
+            effective.maxDeltaPercent(),
+            effective.minSamples(),
+            effective.deadRuleWindowDays()
+        );
+    }
+
+    public static DriftPolicy toDriftPolicy(DriftPolicySubdocument sub) {
+        if (sub == null) {
+            return DriftPolicy.defaultPolicy();
+        }
+        return new DriftPolicy(
+            Boolean.TRUE.equals(sub.getEnabled()),
+            sub.getPrimaryOutputField(),
+            sub.getBaselineWindowHours() == null ? 24 : sub.getBaselineWindowHours(),
+            sub.getCurrentWindowHours() == null ? 1 : sub.getCurrentWindowHours(),
+            sub.getMaxDeltaPercent() == null ? 15.0 : sub.getMaxDeltaPercent(),
+            sub.getMinSamples() == null ? 100 : sub.getMinSamples(),
+            sub.getDeadRuleWindowDays() == null ? 30 : sub.getDeadRuleWindowDays()
         );
     }
 

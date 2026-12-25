@@ -2,9 +2,9 @@
 id: EP-008
 tipo: epico
 camada: contexto-projeto
-status: rascunho
+status: concluido
 prioridade: media
-atualizado_em: 2026-12-24
+atualizado_em: 2026-12-25
 tags: [epico, kafka, gateway, analytics, drift, conectores, enriquecimento]
 ---
 
@@ -32,9 +32,9 @@ tags: [epico, kafka, gateway, analytics, drift, conectores, enriquecimento]
 
 | Ordem | História | Foco de Valor (Vertical Slice) | Status |
 | :---: | :--- | :--- | :---: |
-| 1 | [US-025](../../historias/backlog/US-025-execucao-assincrona-kafka-e-gateway-central-roteamento.md) | Execução assíncrona via Kafka (`input.v1 → evaluated.v1`) e Gateway central stateless de roteamento | `backlog` |
-| 2 | [US-026](../../historias/backlog/US-026-decision-analytics-hit-rate-e-deteccao-drift.md) | Decision Analytics: *hit-rate* por regra, regras mortas e alertas de *decision drift* | `backlog` |
-| 3 | [US-027](../../historias/backlog/US-027-enriquecimento-dados-conectores-cache-fallback.md) | Conectores gerenciados de enriquecimento pré-avaliação com cache TTL, *circuit breaker* e fallback | `backlog` |
+| 1 | [US-025](../../historias/concluidas/US-025-execucao-assincrona-kafka-e-gateway-central-roteamento.md) | Execução assíncrona via Kafka (`input.v1 → evaluated.v1`) e Gateway central stateless de roteamento | `concluida` |
+| 2 | [US-026](../../historias/concluidas/US-026-decision-analytics-hit-rate-e-deteccao-drift.md) | Decision Analytics: *hit-rate* por regra, regras mortas e alertas de *decision drift* | `concluida` |
+| 3 | [US-027](../../historias/concluidas/US-027-enriquecimento-dados-conectores-cache-fallback.md) | Conectores gerenciados de enriquecimento pré-avaliação com cache TTL, *circuit breaker* e fallback | `concluida` |
 
 ---
 

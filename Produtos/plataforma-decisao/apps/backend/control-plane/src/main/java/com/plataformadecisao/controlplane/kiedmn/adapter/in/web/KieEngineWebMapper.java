@@ -57,7 +57,8 @@ public class KieEngineWebMapper {
             engine.policies().staticAnalysisPolicy(),
             engine.policies().regressionGatePolicy(),
             engine.policies().governancePolicy(),
-            engine.policies().auditPolicy()
+            engine.policies().auditPolicy(),
+            engine.policies().driftPolicy()
         );
     }
 

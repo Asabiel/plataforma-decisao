@@ -156,6 +156,10 @@
                         <param>com.plataformadecisao.controlplane.experiment.application.*</param>
                         <param>com.plataformadecisao.controlplane.backtest.domain.*</param>
                         <param>com.plataformadecisao.controlplane.backtest.application.*</param>
+                        <param>com.plataformadecisao.controlplane.analytics.domain.*</param>
+                        <param>com.plataformadecisao.controlplane.analytics.application.*</param>
+                        <param>com.plataformadecisao.controlplane.connector.domain.*</param>
+                        <param>com.plataformadecisao.controlplane.connector.application.*</param>
                     </targetClasses>
                     <targetTests>
                         <param>com.plataformadecisao.controlplane.engine.*Test</param>
@@ -170,6 +174,8 @@
                         <param>com.plataformadecisao.controlplane.audit.*Test</param>
                         <param>com.plataformadecisao.controlplane.experiment.*Test</param>
                         <param>com.plataformadecisao.controlplane.backtest.*Test</param>
+                        <param>com.plataformadecisao.controlplane.analytics.*Test</param>
+                        <param>com.plataformadecisao.controlplane.connector.*Test</param>
                     </targetTests>
                     <mutators>
                         <mutator>DEFAULTS</mutator>

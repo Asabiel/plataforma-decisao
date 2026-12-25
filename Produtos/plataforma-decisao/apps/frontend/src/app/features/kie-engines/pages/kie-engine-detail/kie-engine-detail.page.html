@@ -38,6 +38,12 @@
         <a class="btn btn--secondary" [routerLink]="['/kie-engines', engine.engineKey, 'backtesting']">
           Backtesting
         </a>
+        <a class="btn btn--secondary" [routerLink]="['/kie-engines', engine.engineKey, 'analytics']">
+          Analytics &amp; Drift
+        </a>
+        <a class="btn btn--secondary" routerLink="/connectors">
+          Conectores
+        </a>
         <a class="btn btn--primary" [routerLink]="['/kie-engines', engine.engineKey, 'edit']">
           Editar metadados
         </a>
@@ -120,6 +126,25 @@
           <code>.dmn</code>.
         </p>
       }
+    </section>
+
+    <section class="card" aria-labelledby="kie-integration-endpoints-heading" style="margin-top: 1.25rem;" data-testid="integration-endpoints">
+      <h2 id="kie-integration-endpoints-heading">Endpoints de Integração</h2>
+      <p style="margin: 0.25rem 0 0.75rem;">Escolha entre avaliação direta DMN, Gateway central stateless ou fluxo assíncrono via Kafka.</p>
+      <dl class="metadata-grid">
+        <div>
+          <dt>Gateway Central (REST)</dt>
+          <dd class="mono">curl -X POST http://localhost:8088/api/v1/gateway/evaluate/APACHE_KIE_DMN/{{ engine.engineKey }} -H "Content-Type: application/json" -d '&#123;"input":&#123;&#125;&#125;'</dd>
+        </div>
+        <div>
+          <dt>Runtime Direto (REST)</dt>
+          <dd class="mono">curl -X POST http://localhost:8081/api/v1/evaluate -H "Content-Type: application/json" -d '&#123;"input":&#123;&#125;&#125;'</dd>
+        </div>
+        <div>
+          <dt>Tópicos Kafka Assíncronos</dt>
+          <dd class="mono">plataforma-decisao.decisions.input.v1 → plataforma-decisao.decisions.evaluated.v1</dd>
+        </div>
+      </dl>
     </section>
 
     <section class="card instances-section" aria-labelledby="kie-instances-heading" style="margin-top: 1.25rem;">

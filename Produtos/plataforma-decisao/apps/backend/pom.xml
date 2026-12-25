@@ -24,6 +24,7 @@
         <module>control-plane</module>
         <module>engine-runtime</module>
         <module>kie-engine-runtime</module>
+        <module>decision-gateway</module>
     </modules>
 
     <properties>

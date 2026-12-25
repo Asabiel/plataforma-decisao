@@ -1,5 +1,6 @@
 package com.plataformadecisao.controlplane.kiedmn.application.service;
 
+import com.plataformadecisao.controlplane.analytics.application.service.AnalyticsQueryService;
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.InvalidKieEngineMetadataException;
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieEngineAlreadyExistsException;
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieEngineNotFoundException;
@@ -12,7 +13,9 @@ import com.plataformadecisao.controlplane.kiedmn.domain.port.in.UpdateKieEngineU
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieEngineRepositoryPort;
 import com.plataformadecisao.core.engine.EngineKey;
 import java.time.Clock;
+import java.util.LinkedHashSet;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Supplier;
 
 /**
@@ -93,6 +96,8 @@ public class KieEngineManagementService implements
             command.expectedVersion(),
             clock.instant()
         );
+        Set<String> piiFields = new LinkedHashSet<>(updated.policies().auditPolicy().maskedFields());
+        AnalyticsQueryService.validateDriftPolicy(updated.policies().driftPolicy(), piiFields);
         return repositoryPort.save(updated);
     }
 }

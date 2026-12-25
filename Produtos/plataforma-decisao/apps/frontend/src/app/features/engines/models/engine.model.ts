@@ -42,6 +42,33 @@ export interface AuditPolicyDto {
   readonly maskedFields: readonly string[];
 }
 
+export interface DriftPolicyDto {
+  readonly enabled: boolean;
+  readonly primaryOutputField: string | null;
+  readonly baselineWindowHours: number;
+  readonly currentWindowHours: number;
+  readonly maxDeltaPercent: number;
+  readonly minSamples: number;
+  readonly deadRuleWindowDays: number;
+}
+
+export const DEFAULT_DRIFT_POLICY: DriftPolicyDto = {
+  enabled: false,
+  primaryOutputField: null,
+  baselineWindowHours: 24,
+  currentWindowHours: 1,
+  maxDeltaPercent: 15.0,
+  minSamples: 100,
+  deadRuleWindowDays: 30,
+};
+
+export interface ConnectorBindingDto {
+  readonly connectorKey: string;
+  readonly order: number;
+  readonly enabled: boolean;
+  readonly fieldMappings: Record<string, string>;
+}
+
 export const DEFAULT_AUDIT_POLICY: AuditPolicyDto = {
   enabled: true,
   sampleRate: 1.0,
@@ -94,6 +121,7 @@ export interface UpdateEngineRequest {
   readonly regressionGatePolicy?: RegressionGatePolicyDto;
   readonly governancePolicy?: GovernancePolicyDto;
   readonly auditPolicy?: AuditPolicyDto;
+  readonly driftPolicy?: DriftPolicyDto;
 }
 
 export interface EngineResponse {
@@ -111,6 +139,7 @@ export interface EngineResponse {
   readonly regressionGatePolicy?: RegressionGatePolicyDto;
   readonly governancePolicy?: GovernancePolicyDto;
   readonly auditPolicy?: AuditPolicyDto;
+  readonly driftPolicy?: DriftPolicyDto;
 }
 
 export interface EngineSummaryResponse {

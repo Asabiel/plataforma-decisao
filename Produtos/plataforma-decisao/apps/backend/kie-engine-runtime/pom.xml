@@ -105,10 +105,13 @@
                         <param>com.plataformadecisao.kieruntime.evaluation.application.*</param>
                         <param>com.plataformadecisao.kieruntime.heartbeat.domain.*</param>
                         <param>com.plataformadecisao.kieruntime.heartbeat.application.*</param>
+                        <param>com.plataformadecisao.kieruntime.enrichment.application.*</param>
+                        <param>com.plataformadecisao.kieruntime.async.application.*</param>
                     </targetClasses>
                     <targetTests>
                         <param>com.plataformadecisao.kieruntime.evaluation.*Test</param>
                         <param>com.plataformadecisao.kieruntime.heartbeat.*Test</param>
+                        <param>com.plataformadecisao.kieruntime.onda3.*Test</param>
                     </targetTests>
                     <mutators>
                         <mutator>DEFAULTS</mutator>
