@@ -38,7 +38,7 @@ flowchart LR
 
 - **Checkpoint Atual da Sessão:** [estado-sessao.md](./contexto/estado-sessao.md)
 - **Contexto de Negócio:** [visao-produto.md](./contexto/visao-produto.md), [personas.md](./contexto/personas.md), [regras-negocio.md](./contexto/regras-negocio.md), [glossario-dominio.md](./contexto/glossario-dominio.md)
-- **Épicos:** [EP-001](./contexto/epicos/EP-001-portal-parametrizacao-regras.md), [EP-002](./contexto/epicos/EP-002-runtime-isolado-sincrono-observabilidade.md), [EP-003](./contexto/epicos/EP-003-motor-decisao-apache-kie-dmn.md), [EP-004](./contexto/epicos/EP-004-observabilidade-telemetria-execucao-portal.md) e [EP-005](./contexto/epicos/EP-005-prontidao-kubernetes-alta-disponibilidade.md)
+- **Épicos:** [EP-001](./contexto/epicos/EP-001-portal-parametrizacao-regras.md), [EP-002](./contexto/epicos/EP-002-runtime-isolado-sincrono-observabilidade.md), [EP-003](./contexto/epicos/EP-003-motor-decisao-apache-kie-dmn.md), [EP-004](./contexto/epicos/EP-004-observabilidade-telemetria-execucao-portal.md), [EP-005](./contexto/epicos/EP-005-prontidao-kubernetes-alta-disponibilidade.md), [EP-006](./contexto/epicos/EP-006-seguranca-mudanca-e-governanca.md), [EP-007](./contexto/epicos/EP-007-experimentacao-segura-e-explicabilidade.md), [EP-008](./contexto/epicos/EP-008-escala-eventos-analytics-e-conectividade.md) e [EP-009](./contexto/epicos/EP-009-decision-intelligence-hibrida-e-ciclo-multi-ambiente.md)
 - **ADRs do Projeto:** [ADR-0001](./contexto/adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md), [ADR-0002](./contexto/adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md), [ADR-0003](./contexto/adrs/ADR-0003-motor-apache-kie-dmn.md), [ADR-0004](./contexto/adrs/ADR-0004-prontidao-kubernetes-multi-no.md)
 - **Documentação Técnica (`docs/`):** [contratos-rest-control-plane.md](./docs/contratos-rest-control-plane.md), [contratos-rest-engine-runtime.md](./docs/contratos-rest-engine-runtime.md), [contratos-rest-kie-engine-runtime.md](./docs/contratos-rest-kie-engine-runtime.md), [boas-decisoes-e-padroes.md](./docs/boas-decisoes-e-padroes.md) e [arquitetura-componentes.drawio](./docs/arquitetura-componentes.drawio)
 - **Histórias Concluídas:**
@@ -59,6 +59,24 @@ flowchart LR
   - [US-015 — Exemplos DMN (DRD + Scorecard `COLLECT SUM`) e suíte E2E comparativa](./historias/concluidas/US-015-exemplos-dmn-benchmark-e2e-evidencias.md)
   - [US-016 — Exibir quantidade de execuções no último minuto por instância e por motor no Portal](./historias/concluidas/US-016-exibir-execucoes-ultimo-minuto-topologia-portal.md)
   - [US-017 — Preparar motores (nativo e Apache KIE) e Control Plane para Kubernetes multi-nó](./historias/concluidas/US-017-prontidao-kubernetes-multi-no-motores.md)
+- **Histórias em Backlog (Camadas 1 e 2 refinadas, aguardando BDD):**
+  - **EP-006 — Segurança na Mudança e Governança (Onda 1):**
+    - [US-018 — Realizar rollback imutável em 1 clique e visualizar diff estrutural entre versões](./historias/backlog/US-018-rollback-um-clique-e-diff-visual-versoes.md)
+    - [US-019 — Executar análise estática de qualidade de regras (gaps, overlaps e redundâncias)](./historias/backlog/US-019-analise-estatica-qualidade-regras-gaps-overlaps.md)
+    - [US-020 — Manter suíte de testes de regressão (JSON/CSV e .scesim) como gate de publicação](./historias/backlog/US-020-suite-testes-regressao-gate-publicacao.md)
+    - [US-021 — Implementar autenticação OIDC/JWT, RBAC e aprovação 4-olhos (Maker-Checker)](./historias/backlog/US-021-autenticacao-oidc-rbac-aprovacao-quatro-olhos.md)
+  - **EP-007 — Experimentação Segura e Explicabilidade (Onda 2):**
+    - [US-022 — Executar experimentos em Shadow Mode e Champion/Challenger com split de tráfego](./historias/backlog/US-022-shadow-mode-e-champion-challenger-split-trafego.md)
+    - [US-023 — Executar backtesting e simulação em lote (What-If) com matriz de impacto](./historias/backlog/US-023-backtesting-e-simulacao-em-lote-what-if.md)
+    - [US-024 — Persistir trilha de auditoria (LGPD) e exibir Decision Trace visual no Portal](./historias/backlog/US-024-trilha-auditoria-persistida-decision-trace-visual.md)
+  - **EP-008 — Escala Orientada a Eventos, Analytics e Conectividade (Onda 3):**
+    - [US-025 — Suportar avaliação assíncrona via Kafka e Gateway central stateless de roteamento](./historias/backlog/US-025-execucao-assincrona-kafka-e-gateway-central-roteamento.md)
+    - [US-026 — Exibir Decision Analytics (hit-rate por regra, regras mortas e alertas de drift)](./historias/backlog/US-026-decision-analytics-hit-rate-e-deteccao-drift.md)
+    - [US-027 — Gerenciar conectores de enriquecimento de dados pré-avaliação com cache e fallback](./historias/backlog/US-027-enriquecimento-dados-conectores-cache-fallback.md)
+  - **EP-009 — Decision Intelligence Híbrida e Ciclo de Vida Multi-Ambiente (Onda 4):**
+    - [US-028 — Integrar modelos preditivos ML (PMML e ONNX) versionados às decisões](./historias/backlog/US-028-modelos-preditivos-ml-integrados-pmml-onnx.md)
+    - [US-029 — Oferecer assistente de autoria por IA (somente DRAFT) e análise contrafactual no Sandbox](./historias/backlog/US-029-assistente-autoria-ia-e-explicacoes-contrafactuais.md)
+    - [US-030 — Suportar multi-tenancy lógico, pacotes de promoção assinados (DEV→HML→PRD) e GitOps](./historias/backlog/US-030-promocao-multi-ambiente-multi-tenancy-gitops.md)
 - **Manifestos Kubernetes (`US-017`):** [infra/k8s/README.md](./infra/k8s/README.md) (Kustomize `base/` + `overlays/{dev,prod}`)
 - **Coleção de Exemplos & Simulação (`US-007` & `US-015`):** [exemplos/](./exemplos/README.md) (nativos + `exemplos/dmn/` `credito-scorecard-dmn` e `elegibilidade-seguro-dmn` + collections Insomnia v4)
 - **Suíte E2E Integrada & Evidências (`US-008` & `US-015`):** [executar-e2e-us007.ps1](./e2e-suite/executar-e2e-us007.ps1), [evidencias-e2e/README.md](./evidencias-e2e/README.md), [executar-e2e-us015.ps1](./e2e-suite/executar-e2e-us015.ps1) e [evidencias-e2e-dmn/README.md](./evidencias-e2e-dmn/README.md) (`quadro-desempenho-dmn.md`, `resultado-execucao-dmn.md`, `navegacao-portal-dmn.webm`)

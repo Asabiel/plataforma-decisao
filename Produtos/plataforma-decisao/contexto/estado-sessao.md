@@ -4,7 +4,7 @@ camada: contexto-projeto
 projeto: plataforma-decisao
 status: ativo
 atualizado_em: 2026-12-24
-tags: [sessao, checkpoint, retomada, plataforma-decisao, ep-001, ep-002, ep-003, ep-004, ep-005, us-001, us-017]
+tags: [sessao, checkpoint, retomada, plataforma-decisao, ep-001, ep-002, ep-003, ep-004, ep-005, ep-006, ep-007, ep-008, ep-009, us-001, us-030]
 ---
 
 # Estado da Sessão e Checkpoint — Plataforma Interna de Decisão
@@ -19,12 +19,13 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, ep-001, ep-002, ep-003,
 - Cofre de Contexto modular em `vault/`, roteador raiz [AGENTS.md](../../../AGENTS.md), habilidades em `.agents/skills/`, infraestrutura Docker em [docker-compose.yml](../../../infra/local/docker-compose.yml) e isolamento de projetos em [Produtos/README.md](../../../Produtos/README.md).
 
 ### Projeto Ativo: `plataforma-decisao` (`Produtos/plataforma-decisao/`)
-- **Contexto de Negócio:** [visao-produto.md](./visao-produto.md), [personas.md](./personas.md), [glossario-dominio.md](./glossario-dominio.md), [regras-negocio.md](./regras-negocio.md) (`RN-001` a `RN-018` **`ativa`**).
-- **Épicos:** [EP-001](./epicos/EP-001-portal-parametrizacao-regras.md) (`concluido`), [EP-002](./epicos/EP-002-runtime-isolado-sincrono-observabilidade.md) (`concluido`), [EP-003](./epicos/EP-003-motor-decisao-apache-kie-dmn.md) (`concluido`), [EP-004](./epicos/EP-004-observabilidade-telemetria-execucao-portal.md) (`concluido`) e [EP-005](./epicos/EP-005-prontidao-kubernetes-alta-disponibilidade.md) (`concluido`).
-- **ADRs do Projeto:** [ADR-0001](./adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md), [ADR-0002](./adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md), [ADR-0003](./adrs/ADR-0003-motor-apache-kie-dmn.md) e [ADR-0004](./adrs/ADR-0004-prontidao-kubernetes-multi-no.md) (`aceita` — prontidão Kubernetes multi-nó, `SHUTDOWN` monotônico, telemetria e claim atômico de Outbox).
+- **Contexto de Negócio:** [visao-produto.md](./visao-produto.md), [personas.md](./personas.md) (`PER-01`..`PER-04`), [glossario-dominio.md](./glossario-dominio.md), [regras-negocio.md](./regras-negocio.md) (`RN-001`..`RN-018` **`ativa`**, `RN-019`..`RN-031` **`proposta`**).
+- **Épicos:** [EP-001](./epicos/EP-001-portal-parametrizacao-regras.md)..[EP-005](./epicos/EP-005-prontidao-kubernetes-alta-disponibilidade.md) (`concluido`); novos [EP-006](./epicos/EP-006-seguranca-mudanca-e-governanca.md), [EP-007](./epicos/EP-007-experimentacao-segura-e-explicabilidade.md), [EP-008](./epicos/EP-008-escala-eventos-analytics-e-conectividade.md) e [EP-009](./epicos/EP-009-decision-intelligence-hibrida-e-ciclo-multi-ambiente.md) (`rascunho`).
+- **ADRs do Projeto:** [ADR-0001](./adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md), [ADR-0002](./adrs/ADR-0002-modelo-regras-outbox-fanout-runtime.md), [ADR-0003](./adrs/ADR-0003-motor-apache-kie-dmn.md) e [ADR-0004](./adrs/ADR-0004-prontidao-kubernetes-multi-no.md) (`aceita`); sinalizadas `ADR-0005`..`ADR-0012` para criação durante a implementação das ondas `EP-006`..`EP-009`.
 - **Histórias:**
-  - `US-001` a `US-017`: **100% concluídas** em [historias/concluidas/](../historias/concluidas/) (`EP-001` a `EP-005` encerrados; `US-001`..`US-015` commitadas até `0d0adfa`, `US-016` e `US-017` concluídas no working tree aguardando revisão/commit).
-  - `historias/em-desenvolvimento/` e `historias/backlog/`: vazios (apenas `.gitkeep`).
+  - `US-001` a `US-017`: **100% concluídas** em [historias/concluidas/](../historias/concluidas/) (`EP-001` a `EP-005` encerrados e commitados; ajustes HPA `1..5` commitados em `ddb7b2f`).
+  - `US-018` a `US-030`: criadas e tecnicamente refinadas (Camadas 1 e 2) em [historias/backlog/](../historias/backlog/), aguardando especificação BDD (Camada 3 via `garantir-qualidade`) para cumprir DoR.
+  - `historias/refinadas/` e `historias/em-desenvolvimento/`: vazios (apenas `.gitkeep`).
 
 ### Backend da `US-001` Concluído e Validado (`Produtos/plataforma-decisao/apps/backend/`)
 - **Reactor & Wrapper:** `pom.xml` pai (`spring-boot-starter-parent:4.2.0`, Java 25, `springdoc:3.2.1`, `pitest-maven:1.30.2`, `pitest-junit5-plugin:1.2.3`), `mvnw`, `mvnw.cmd`.
@@ -121,8 +122,9 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, ep-001, ep-002, ep-003,
 ## 2. Onde Paramos e Próximo Passo do Backlog
 
 - **`US-001` a `US-017` — 100% Concluídas (`EP-001` a `EP-005` encerrados).**
+- **`US-018` a `US-030` — Criadas e refinadas tecnicamente (Camadas 1 e 2) em `historias/backlog/` (`EP-006` a `EP-009`).**
 - **Qualidade `US-016`/`US-017`:** pureza hexagonal `0` violações, Maven `370/370`, PITest `83%`/`85%`/`80%`/`82%` nos 4 módulos, `kubectl kustomize` dev+prod OK, Vitest `151/151`, `ng build` `295.05 kB`, StrykerJS focado `94.12%`, Playwright mock E2E `15/15`.
-- **Estado do Ambiente Local:** pilha local ativa com `local-mongodb`, `local-kafka`, `control-plane` (`:8080`, JAR novo), `kie-engine-runtime` `credito-corporativo-dmn` (`:8094`, JAR novo) e Portal Angular (`:4200`).
+- **Estado do Ambiente Local:** ambientes locais e cluster `pd-cluster` encerrados (portas `4200`, `8080`, `8094`, `27017`, `9092`, `8085`, `8086`, `30094` livres).
 
 ---
 
@@ -137,4 +139,4 @@ tags: [sessao, checkpoint, retomada, plataforma-decisao, ep-001, ep-002, ep-003,
 
 ## 4. Próximo Passo Recomendado na Nova Sessão
 
-> Todas as histórias planejadas (`US-001` a `US-017`, épicos `EP-001` a `EP-005`) estão concluídas. Próximos passos opcionais: revisar `git status`/`git diff`, commitar `US-016`, `US-017` e os arquivos de `exemplos/` ou abrir um novo épico (ex.: autenticação/RBAC ou GitOps/Helm/cluster EKS).
+> Todas as entregas anteriores (`US-001` a `US-017`, `EP-001` a `EP-005`) estão concluídas e commitadas. O backlog evolutivo (`US-018` a `US-030`, `EP-006` a `EP-009`) está criado, refinado tecnicamente e revisado. Próximo passo recomendado: iniciar pela **Onda 1 (`EP-006`)**, executando `garantir-qualidade` (Modo 1: BDD) para promover `US-018` a `US-021` para `historias/refinadas/`.
