@@ -61,19 +61,20 @@ public class EngineWebMapper {
             engine.updatedAt(),
             engine.policies().staticAnalysisPolicy(),
             engine.policies().regressionGatePolicy(),
-            engine.policies().governancePolicy()
+            engine.policies().governancePolicy(),
+            engine.policies().auditPolicy()
         );
     }
 
     public static List<InputFieldResponse> toInputResponses(EngineContract contract) {
         return contract.inputFields().stream()
-            .map(item -> new InputFieldResponse(item.name(), item.type(), item.required(), item.description()))
+            .map(item -> new InputFieldResponse(item.name(), item.type(), item.required(), item.description(), item.pii()))
             .toList();
     }
 
     public static List<OutputFieldResponse> toOutputResponses(EngineContract contract) {
         return contract.outputFields().stream()
-            .map(item -> new OutputFieldResponse(item.name(), item.type(), item.description()))
+            .map(item -> new OutputFieldResponse(item.name(), item.type(), item.description(), item.pii()))
             .toList();
     }
 
@@ -120,13 +121,13 @@ public class EngineWebMapper {
         if (dto == null) {
             throw InvalidEngineContractException.invalidField("inputFields", "Definição de campo não pode ser nula.");
         }
-        return new InputFieldDefinition(dto.name(), dto.type(), dto.required(), dto.description());
+        return new InputFieldDefinition(dto.name(), dto.type(), dto.required(), dto.description(), Boolean.TRUE.equals(dto.pii()));
     }
 
     private static OutputFieldDefinition toOutputField(OutputFieldRequest dto) {
         if (dto == null) {
             throw InvalidEngineContractException.invalidField("outputFields", "Definição de campo não pode ser nula.");
         }
-        return new OutputFieldDefinition(dto.name(), dto.type(), dto.description());
+        return new OutputFieldDefinition(dto.name(), dto.type(), dto.description(), Boolean.TRUE.equals(dto.pii()));
     }
 }

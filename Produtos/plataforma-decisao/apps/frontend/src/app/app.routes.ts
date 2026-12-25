@@ -28,6 +28,11 @@ export const routes: Routes = [
         path: 'approvals',
         loadChildren: () => import('./features/approvals/approvals.routes').then((m) => m.APPROVALS_ROUTES),
       },
+      {
+        path: 'audit',
+        loadChildren: () => import('./features/audit/audit.routes').then((m) => m.AUDIT_ROUTES),
+        title: 'Auditoria & Decision Trace — Plataforma de Decisão',
+      },
     ],
   },
   {

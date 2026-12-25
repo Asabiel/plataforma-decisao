@@ -8,6 +8,7 @@ import com.plataformadecisao.kieruntime.evaluation.domain.port.in.EvaluateKieDmn
 import com.plataformadecisao.kieruntime.evaluation.domain.port.in.GetKieRuntimeInfoUseCase;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,8 +41,14 @@ public class KieEvaluationController {
 
     @PostMapping("/evaluate")
     @Operation(summary = "Avalia o payload JSON contra o modelo DMN pré-compilado ativo em memória")
-    public ResponseEntity<EvaluateKieDmnResponse> evaluate(@Valid @RequestBody EvaluateKieDmnRequest request) {
-        KieEvaluationCommand command = new KieEvaluationCommand(request.input(), request.decisionNames());
+    public ResponseEntity<EvaluateKieDmnResponse> evaluate(
+        @Valid @RequestBody EvaluateKieDmnRequest request,
+        HttpServletRequest httpRequest
+    ) {
+        String correlationId = httpRequest.getHeader(CorrelationIdFilter.HEADER_NAME);
+        KieEvaluationCommand command = new KieEvaluationCommand(
+            request.input(), request.decisionNames(), request.routingKey(), correlationId
+        );
         return ResponseEntity.ok(mapper.toEvaluateResponse(evaluateUseCase.evaluate(command)));
     }
 

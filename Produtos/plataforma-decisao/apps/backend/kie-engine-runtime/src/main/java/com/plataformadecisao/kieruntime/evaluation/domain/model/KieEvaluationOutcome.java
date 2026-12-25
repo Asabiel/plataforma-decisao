@@ -21,8 +21,27 @@ public record KieEvaluationOutcome(
     double evaluationTimeMs,
     Map<String, Object> outputs,
     List<KieDecisionOutcome> decisions,
-    List<KieMessageOutcome> messages
+    List<KieMessageOutcome> messages,
+    String decisionId,
+    String variant
 ) {
+
+    public KieEvaluationOutcome(
+        EngineKey engineKey,
+        String engineType,
+        int ruleVersion,
+        String instanceId,
+        String modelNamespace,
+        String modelName,
+        boolean hasErrors,
+        double evaluationTimeMs,
+        Map<String, Object> outputs,
+        List<KieDecisionOutcome> decisions,
+        List<KieMessageOutcome> messages
+    ) {
+        this(engineKey, engineType, ruleVersion, instanceId, modelNamespace, modelName, hasErrors,
+            evaluationTimeMs, outputs, decisions, messages, null, "CHAMPION");
+    }
 
     public KieEvaluationOutcome {
         Objects.requireNonNull(engineKey, "engineKey é obrigatório.");
@@ -32,5 +51,6 @@ public record KieEvaluationOutcome(
         outputs = outputs == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(outputs));
         decisions = decisions == null ? List.of() : List.copyOf(decisions);
         messages = messages == null ? List.of() : List.copyOf(messages);
+        variant = (variant == null || variant.isBlank()) ? "CHAMPION" : variant;
     }
 }

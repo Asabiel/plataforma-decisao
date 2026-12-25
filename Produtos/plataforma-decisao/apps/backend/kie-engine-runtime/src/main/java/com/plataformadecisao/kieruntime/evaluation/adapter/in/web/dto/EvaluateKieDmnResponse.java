@@ -17,6 +17,24 @@ public record EvaluateKieDmnResponse(
     double evaluationTimeMs,
     Map<String, Object> outputs,
     List<KieDecisionOutcomeResponse> decisions,
-    List<KieMessageOutcomeResponse> messages
+    List<KieMessageOutcomeResponse> messages,
+    String decisionId,
+    String variant
 ) {
+    public EvaluateKieDmnResponse(
+        String engineKey,
+        String engineType,
+        int ruleVersion,
+        String instanceId,
+        String modelNamespace,
+        String modelName,
+        boolean hasErrors,
+        double evaluationTimeMs,
+        Map<String, Object> outputs,
+        List<KieDecisionOutcomeResponse> decisions,
+        List<KieMessageOutcomeResponse> messages
+    ) {
+        this(engineKey, engineType, ruleVersion, instanceId, modelNamespace, modelName, hasErrors,
+            evaluationTimeMs, outputs, decisions, messages, null, "CHAMPION");
+    }
 }

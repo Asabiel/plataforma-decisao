@@ -1,4 +1,5 @@
 import {
+  AuditPolicyDto,
   ENGINE_KEY_PATTERN,
   EnginePoliciesDto,
   GovernancePolicyDto,
@@ -8,7 +9,7 @@ import {
 } from '../../engines/models/engine.model';
 
 export { ENGINE_KEY_PATTERN };
-export type { EnginePoliciesDto, GovernancePolicyDto, PagedResponse, RegressionGatePolicyDto, StaticAnalysisPolicyDto };
+export type { AuditPolicyDto, EnginePoliciesDto, GovernancePolicyDto, PagedResponse, RegressionGatePolicyDto, StaticAnalysisPolicyDto };
 
 export type KieEngineType = 'APACHE_KIE_DMN';
 
@@ -43,6 +44,7 @@ export interface UpdateKieEngineRequest {
   readonly staticAnalysisPolicy?: StaticAnalysisPolicyDto;
   readonly regressionGatePolicy?: RegressionGatePolicyDto;
   readonly governancePolicy?: GovernancePolicyDto;
+  readonly auditPolicy?: AuditPolicyDto;
 }
 
 export interface KieEngineResponse {
@@ -60,6 +62,7 @@ export interface KieEngineResponse {
   readonly staticAnalysisPolicy?: StaticAnalysisPolicyDto;
   readonly regressionGatePolicy?: RegressionGatePolicyDto;
   readonly governancePolicy?: GovernancePolicyDto;
+  readonly auditPolicy?: AuditPolicyDto;
 }
 
 export interface KieEngineSummaryResponse {

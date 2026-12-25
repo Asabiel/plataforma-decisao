@@ -41,7 +41,9 @@ public class KieEvaluationWebMapper {
                     m.sourceId(),
                     m.text()
                 ))
-                .toList()
+                .toList(),
+            outcome.decisionId(),
+            outcome.variant()
         );
     }
 

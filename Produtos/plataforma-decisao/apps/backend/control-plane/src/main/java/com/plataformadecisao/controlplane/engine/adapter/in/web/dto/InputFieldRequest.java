@@ -14,6 +14,10 @@ public record InputFieldRequest(
     FieldType type,
     boolean required,
     @Size(max = 255, message = "Descrição do campo não pode exceder 255 caracteres.")
-    String description
+    String description,
+    Boolean pii
 ) {
+    public InputFieldRequest(String name, FieldType type, boolean required, String description) {
+        this(name, type, required, description, false);
+    }
 }

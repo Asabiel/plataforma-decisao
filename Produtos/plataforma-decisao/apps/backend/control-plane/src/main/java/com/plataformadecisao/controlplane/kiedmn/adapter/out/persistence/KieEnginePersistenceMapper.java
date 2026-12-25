@@ -1,5 +1,6 @@
 package com.plataformadecisao.controlplane.kiedmn.adapter.out.persistence;
 
+import com.plataformadecisao.controlplane.engine.adapter.out.persistence.EnginePersistenceMapper;
 import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies;
 import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.GovernancePolicy;
 import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.RegressionGatePolicy;
@@ -29,6 +30,7 @@ public class KieEnginePersistenceMapper {
         doc.setBlockOnStaticAnalysisErrors(domain.policies().staticAnalysisPolicy().blockOnErrors());
         doc.setRegressionGateEnabled(domain.policies().regressionGatePolicy().enabled());
         doc.setFourEyesRequired(domain.policies().governancePolicy().fourEyesRequired());
+        doc.setAuditPolicy(EnginePersistenceMapper.toAuditSubdocument(domain.policies().auditPolicy()));
         return doc;
     }
 
@@ -39,7 +41,8 @@ public class KieEnginePersistenceMapper {
         EnginePolicies policies = new EnginePolicies(
             new StaticAnalysisPolicy(Boolean.TRUE.equals(doc.getBlockOnStaticAnalysisErrors())),
             new RegressionGatePolicy(Boolean.TRUE.equals(doc.getRegressionGateEnabled())),
-            new GovernancePolicy(Boolean.TRUE.equals(doc.getFourEyesRequired()))
+            new GovernancePolicy(Boolean.TRUE.equals(doc.getFourEyesRequired())),
+            EnginePersistenceMapper.toAuditPolicy(doc.getAuditPolicy())
         );
         return new KieEngine(
             doc.getId(),

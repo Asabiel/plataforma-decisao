@@ -13,6 +13,20 @@ public record EvaluateResponse(
     String appliedRuleId,
     Map<String, Object> output,
     double evaluationTimeMs,
-    String instanceId
+    String instanceId,
+    String decisionId,
+    String variant
 ) {
+    public EvaluateResponse(
+        String engineKey,
+        int ruleVersion,
+        boolean matched,
+        boolean fallbackApplied,
+        String appliedRuleId,
+        Map<String, Object> output,
+        double evaluationTimeMs,
+        String instanceId
+    ) {
+        this(engineKey, ruleVersion, matched, fallbackApplied, appliedRuleId, output, evaluationTimeMs, instanceId, null, "CHAMPION");
+    }
 }

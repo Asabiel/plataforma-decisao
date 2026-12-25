@@ -1,5 +1,6 @@
 package com.plataformadecisao.controlplane.kiedmn.adapter.out.persistence;
 
+import com.plataformadecisao.controlplane.engine.adapter.out.persistence.EngineDocument.AuditPolicySubdocument;
 import com.plataformadecisao.controlplane.kiedmn.adapter.out.persistence.KieDmnDraftDocument.ModelSummarySubdocument;
 import com.plataformadecisao.core.analysis.StaticAnalysisSummary;
 import java.time.Instant;
@@ -45,6 +46,8 @@ public class KieDmnSnapshotDocument {
     private String rollbackReason;
     private StaticAnalysisSummary staticAnalysisSummary;
     private String approvedBy;
+    private AuditPolicySubdocument auditPolicy;
+    private String promotedFromExperimentId;
 
     public KieDmnSnapshotDocument() {
     }
@@ -145,6 +148,10 @@ public class KieDmnSnapshotDocument {
     public void setStaticAnalysisSummary(StaticAnalysisSummary staticAnalysisSummary) { this.staticAnalysisSummary = staticAnalysisSummary; }
     public String getApprovedBy() { return approvedBy; }
     public void setApprovedBy(String approvedBy) { this.approvedBy = approvedBy; }
+    public AuditPolicySubdocument getAuditPolicy() { return auditPolicy; }
+    public void setAuditPolicy(AuditPolicySubdocument auditPolicy) { this.auditPolicy = auditPolicy; }
+    public String getPromotedFromExperimentId() { return promotedFromExperimentId; }
+    public void setPromotedFromExperimentId(String promotedFromExperimentId) { this.promotedFromExperimentId = promotedFromExperimentId; }
 
     public static class PublicationDispatchSubdocument {
 

@@ -7,8 +7,13 @@ public record InputFieldDefinition(
     String name,
     FieldType type,
     boolean required,
-    String description
+    String description,
+    boolean pii
 ) {
+
+    public InputFieldDefinition(String name, FieldType type, boolean required, String description) {
+        this(name, type, required, description, false);
+    }
 
     public InputFieldDefinition {
         name = ContractFieldValidation.normalizeName(name, "inputFields.name");

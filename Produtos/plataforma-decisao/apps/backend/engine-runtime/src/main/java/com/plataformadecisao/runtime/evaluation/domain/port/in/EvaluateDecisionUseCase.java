@@ -9,4 +9,8 @@ import java.util.Map;
 public interface EvaluateDecisionUseCase {
 
     RuntimeEvaluationOutcome evaluate(Map<String, Object> rawInput);
+
+    default RuntimeEvaluationOutcome evaluate(Map<String, Object> rawInput, String routingKey, String correlationId) {
+        return evaluate(rawInput);
+    }
 }

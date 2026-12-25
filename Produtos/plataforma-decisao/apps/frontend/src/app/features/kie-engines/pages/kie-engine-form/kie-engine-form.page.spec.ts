@@ -249,6 +249,13 @@ describe('KieEngineFormPageComponent', () => {
       staticAnalysisPolicy: { blockOnErrors: false },
       regressionGatePolicy: { enabled: false },
       governancePolicy: { fourEyesRequired: false },
+      auditPolicy: {
+        enabled: true,
+        retentionDays: 90,
+        maskingMode: 'REDACT',
+        maskedFields: [],
+        sampleRate: 1,
+      },
     });
     putReq.flush({
       id: 'kie-1',

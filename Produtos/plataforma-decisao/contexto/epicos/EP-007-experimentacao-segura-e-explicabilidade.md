@@ -2,9 +2,9 @@
 id: EP-007
 tipo: epico
 camada: contexto-projeto
-status: rascunho
+status: concluido
 prioridade: alta
-atualizado_em: 2026-12-24
+atualizado_em: 2026-12-25
 tags: [epico, experimentacao, shadow-mode, champion-challenger, backtesting, auditoria, explainability]
 ---
 
@@ -32,9 +32,9 @@ tags: [epico, experimentacao, shadow-mode, champion-challenger, backtesting, aud
 
 | Ordem | História | Foco de Valor (Vertical Slice) | Status |
 | :---: | :--- | :--- | :---: |
-| 1 | [US-022](../../historias/backlog/US-022-shadow-mode-e-champion-challenger-split-trafego.md) | Shadow Mode e Champion/Challenger com split determinístico de tráfego nos runtimes | `backlog` |
-| 2 | [US-023](../../historias/backlog/US-023-backtesting-e-simulacao-em-lote-what-if.md) | Backtesting e simulação em lote (*What-If*) com matriz comparativa de impacto | `backlog` |
-| 3 | [US-024](../../historias/backlog/US-024-trilha-auditoria-persistida-decision-trace-visual.md) | Trilha de auditoria persistida (LGPD) e visualização de *Decision Trace* passo a passo no Portal | `backlog` |
+| 1 | [US-022](../../historias/concluidas/US-022-shadow-mode-e-champion-challenger-split-trafego.md) | Shadow Mode e Champion/Challenger com split determinístico de tráfego nos runtimes | `concluida` |
+| 2 | [US-023](../../historias/concluidas/US-023-backtesting-e-simulacao-em-lote-what-if.md) | Backtesting e simulação em lote (*What-If*) com matriz comparativa de impacto | `concluida` |
+| 3 | [US-024](../../historias/concluidas/US-024-trilha-auditoria-persistida-decision-trace-visual.md) | Trilha de auditoria persistida (LGPD) e visualização de *Decision Trace* passo a passo no Portal | `concluida` |
 
 ---
 

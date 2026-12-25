@@ -37,6 +37,8 @@ import org.testcontainers.mongodb.MongoDBContainer;
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = {
         "app.topology.consumer.auto-startup=false",
+        "app.audit.consumer.auto-startup=false",
+        "app.experiment.shadow-consumer.auto-startup=false",
         "management.endpoint.health.show-details=always"
     }
 )

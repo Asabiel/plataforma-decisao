@@ -1,5 +1,6 @@
 package com.plataformadecisao.kieruntime.evaluation.domain.model;
 
+import com.plataformadecisao.core.audit.AuditPolicy;
 import com.plataformadecisao.core.engine.EngineKey;
 import java.time.Instant;
 import java.util.List;
@@ -17,8 +18,24 @@ public record CompiledKieSnapshotMetadata(
     String modelName,
     List<String> decisionNames,
     double compilationTimeMs,
-    Instant loadedAt
+    Instant loadedAt,
+    AuditPolicy auditPolicy
 ) {
+
+    public CompiledKieSnapshotMetadata(
+        EngineKey engineKey,
+        String engineType,
+        int versionNumber,
+        String checksumSha256,
+        String modelNamespace,
+        String modelName,
+        List<String> decisionNames,
+        double compilationTimeMs,
+        Instant loadedAt
+    ) {
+        this(engineKey, engineType, versionNumber, checksumSha256, modelNamespace, modelName,
+            decisionNames, compilationTimeMs, loadedAt, AuditPolicy.DEFAULT);
+    }
 
     public CompiledKieSnapshotMetadata {
         Objects.requireNonNull(engineKey, "engineKey é obrigatório.");
@@ -42,5 +59,6 @@ public record CompiledKieSnapshotMetadata(
             throw new IllegalArgumentException("compilationTimeMs não pode ser negativo.");
         }
         Objects.requireNonNull(loadedAt, "loadedAt é obrigatório.");
+        auditPolicy = auditPolicy == null ? AuditPolicy.DEFAULT : auditPolicy;
     }
 }

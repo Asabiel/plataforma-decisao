@@ -6,8 +6,13 @@ package com.plataformadecisao.core.engine;
 public record OutputFieldDefinition(
     String name,
     FieldType type,
-    String description
+    String description,
+    boolean pii
 ) {
+
+    public OutputFieldDefinition(String name, FieldType type, String description) {
+        this(name, type, description, false);
+    }
 
     public OutputFieldDefinition {
         name = ContractFieldValidation.normalizeName(name, "outputFields.name");

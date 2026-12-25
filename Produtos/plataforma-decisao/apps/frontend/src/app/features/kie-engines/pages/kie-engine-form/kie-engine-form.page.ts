@@ -24,6 +24,7 @@ import {
   KieEngineResponse,
   MODEL_NAMESPACE_PATTERN,
 } from '../../models/kie-engine.model';
+import { MaskingStrategy } from '../../../engines/models/engine.model';
 
 function trimmedRequiredLengthValidator(min: number, max: number): ValidatorFn {
   return (control: AbstractControl<string>): ValidationErrors | null => {
@@ -98,6 +99,11 @@ export class KieEngineFormPageComponent {
     blockOnErrors: [false],
     regressionGateEnabled: [false],
     fourEyesRequired: [false],
+    auditEnabled: [true],
+    auditSampleRate: [1.0],
+    auditRetentionDays: [90],
+    auditMaskingMode: ['REDACT' as MaskingStrategy],
+    auditMaskedFields: [''],
   });
 
   constructor() {
@@ -199,6 +205,16 @@ export class KieEngineFormPageComponent {
         staticAnalysisPolicy: { blockOnErrors: raw.blockOnErrors },
         regressionGatePolicy: { enabled: raw.regressionGateEnabled },
         governancePolicy: { fourEyesRequired: raw.fourEyesRequired },
+        auditPolicy: {
+          enabled: raw.auditEnabled,
+          sampleRate: Math.min(1, Math.max(0, Number(raw.auditSampleRate ?? 1))),
+          retentionDays: Math.min(3650, Math.max(1, Number(raw.auditRetentionDays ?? 90))),
+          maskingMode: raw.auditMaskingMode,
+          maskedFields: raw.auditMaskedFields
+            .split(',')
+            .map((s) => s.trim())
+            .filter((s) => s.length > 0),
+        },
       });
     } else {
       saved = await this.store.createEngine({
@@ -242,6 +258,11 @@ export class KieEngineFormPageComponent {
       blockOnErrors: engine.staticAnalysisPolicy?.blockOnErrors ?? false,
       regressionGateEnabled: engine.regressionGatePolicy?.enabled ?? false,
       fourEyesRequired: engine.governancePolicy?.fourEyesRequired ?? false,
+      auditEnabled: engine.auditPolicy?.enabled ?? true,
+      auditSampleRate: engine.auditPolicy?.sampleRate ?? 1.0,
+      auditRetentionDays: engine.auditPolicy?.retentionDays ?? 90,
+      auditMaskingMode: engine.auditPolicy?.maskingMode ?? 'REDACT',
+      auditMaskedFields: (engine.auditPolicy?.maskedFields ?? []).join(', '),
     });
   }
 }

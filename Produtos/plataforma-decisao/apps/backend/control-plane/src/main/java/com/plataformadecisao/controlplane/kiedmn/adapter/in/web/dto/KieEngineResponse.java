@@ -3,6 +3,7 @@ package com.plataformadecisao.controlplane.kiedmn.adapter.in.web.dto;
 import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.GovernancePolicy;
 import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.RegressionGatePolicy;
 import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.StaticAnalysisPolicy;
+import com.plataformadecisao.core.audit.AuditPolicy;
 import java.time.Instant;
 
 /**
@@ -22,7 +23,8 @@ public record KieEngineResponse(
     Instant updatedAt,
     StaticAnalysisPolicy staticAnalysisPolicy,
     RegressionGatePolicy regressionGatePolicy,
-    GovernancePolicy governancePolicy
+    GovernancePolicy governancePolicy,
+    AuditPolicy auditPolicy
 ) {
     public KieEngineResponse(
         String id,
@@ -38,6 +40,26 @@ public record KieEngineResponse(
         Instant updatedAt
     ) {
         this(id, engineKey, engineType, name, description, modelNamespace, modelName, latestPublishedVersion, version, createdAt, updatedAt,
-            StaticAnalysisPolicy.DEFAULT, RegressionGatePolicy.DEFAULT, GovernancePolicy.DEFAULT);
+            StaticAnalysisPolicy.DEFAULT, RegressionGatePolicy.DEFAULT, GovernancePolicy.DEFAULT, AuditPolicy.DEFAULT);
+    }
+
+    public KieEngineResponse(
+        String id,
+        String engineKey,
+        String engineType,
+        String name,
+        String description,
+        String modelNamespace,
+        String modelName,
+        Integer latestPublishedVersion,
+        Long version,
+        Instant createdAt,
+        Instant updatedAt,
+        StaticAnalysisPolicy staticAnalysisPolicy,
+        RegressionGatePolicy regressionGatePolicy,
+        GovernancePolicy governancePolicy
+    ) {
+        this(id, engineKey, engineType, name, description, modelNamespace, modelName, latestPublishedVersion, version, createdAt, updatedAt,
+            staticAnalysisPolicy, regressionGatePolicy, governancePolicy, AuditPolicy.DEFAULT);
     }
 }

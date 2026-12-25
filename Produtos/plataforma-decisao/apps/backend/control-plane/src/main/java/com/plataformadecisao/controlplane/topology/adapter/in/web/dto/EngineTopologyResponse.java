@@ -1,5 +1,6 @@
 package com.plataformadecisao.controlplane.topology.adapter.in.web.dto;
 
+import com.plataformadecisao.controlplane.topology.domain.model.EngineTopologySummary.ActiveExperimentSummary;
 import java.util.List;
 
 /**
@@ -15,6 +16,22 @@ public record EngineTopologyResponse(
     int offlineCount,
     int outOfSyncCount,
     long totalExecutionsLastMinute,
-    List<InstanceTopologyResponse> instances
+    List<InstanceTopologyResponse> instances,
+    ActiveExperimentSummary activeExperiment
 ) {
+    public EngineTopologyResponse(
+        String engineType,
+        String engineKey,
+        String engineName,
+        boolean registered,
+        Integer latestPublishedVersion,
+        int onlineCount,
+        int offlineCount,
+        int outOfSyncCount,
+        long totalExecutionsLastMinute,
+        List<InstanceTopologyResponse> instances
+    ) {
+        this(engineType, engineKey, engineName, registered, latestPublishedVersion,
+            onlineCount, offlineCount, outOfSyncCount, totalExecutionsLastMinute, instances, null);
+    }
 }

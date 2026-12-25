@@ -2,11 +2,11 @@
 id: US-023
 epico: EP-007
 titulo: "Executar backtesting e simulação em lote (What-If) com matriz de impacto"
-status: backlog
+status: concluida
 prioridade: alta
 regras_negocio: [RN-004, RN-005, RN-006, RN-009, RN-012, RN-013, RN-014, RN-024]
 adrs: [ADR-0001, ADR-0003]
-atualizado_em: 2026-12-24
+atualizado_em: 2026-12-25
 tags: [historia, backtesting, what-if, simulacao-lote, impacto, ep-007]
 ---
 
@@ -99,20 +99,81 @@ Inspirado em **FICO Decision Modeler**, **Taktile** e **Sparkling Logic SMARTS**
 - **Observabilidade:** `plataforma_decisao_backtest_jobs_total` (`engineType`, `status`), `plataforma_decisao_backtest_rows_processed_total` e `plataforma_decisao_backtest_duration_seconds`.
 
 ### 2.7 Decomposição em Tarefas Técnicas
-- [ ] **Backend Domain/Application:** Criar pacote `backtest` com cálculo de `TransitionMatrix`, streaming CSV/JSON, limite de linhas, cancelamento cooperativo e *claim* atômico `findAndModify`.
-- [ ] **Backend Adapters (Web/Mongo):** Expor endpoints `/backtests*`, criar coleções `backtest_jobs`/`backtest_results` com TTL `30d`, tratamento `413` e integração opcional com `decision_audit_logs` (`US-024`).
-- [ ] **Frontend Angular:** Criar feature `features/backtesting/` com wizard de envio, polling de progresso, matriz de transição clicável e exportação de relatório.
-- [ ] **Testes Unitários / Mutação / Integração / E2E:** Unitários de parsing CSV/JSON, matriz de transição e cancelamento; Testcontainers MongoDB validando *claim* concorrente e TTL; PITest `>= 80%`; Vitest/StrykerJS `>= 75%`; Playwright E2E cobrindo upload -> conclusão -> matriz de impacto.
-- [ ] **Documentação / Sync:** Atualizar `contratos-rest-control-plane.md`, promover `RN-024` para `ativa` e atualizar `CHANGELOG.md`.
+- [x] **Backend Domain/Application:** Criar pacote `backtest` com cálculo de `TransitionMatrix`, streaming CSV/JSON, limite de linhas, cancelamento cooperativo e *claim* atômico `findAndModify`.
+- [x] **Backend Adapters (Web/Mongo):** Expor endpoints `/backtests*`, criar coleções `backtest_jobs`/`backtest_results` com TTL `30d`, tratamento `413` e integração opcional com `decision_audit_logs` (`US-024`).
+- [x] **Frontend Angular:** Criar feature `features/backtesting/` com wizard de envio, polling de progresso, matriz de transição clicável e exportação de relatório.
+- [x] **Testes Unitários / Mutação / Integração / E2E:** Unitários de parsing CSV/JSON, matriz de transição e cancelamento; Testcontainers MongoDB validando *claim* concorrente e TTL; PITest `>= 80%`; Vitest/StrykerJS `>= 75%`; Playwright E2E cobrindo upload -> conclusão -> matriz de impacto.
+- [x] **Documentação / Sync:** Atualizar `contratos-rest-control-plane.md`, promover `RN-024` para `ativa` e atualizar `CHANGELOG.md`.
 
 ---
 
 ## Camada 3 — Qualidade e Casos de Teste BDD (`garantir-qualidade`)
 
-> *A ser preenchida pela habilidade `garantir-qualidade` (Modo 1: BDD) antes de mover a história para `refinadas/`.*
+```gherkin
+Funcionalidade: Backtesting e simulação em lote (What-If) com matriz de impacto
+
+  Cenário: CT-01 - Submissão válida de arquivo CSV/JSON cria job assíncrono QUEUED
+    Dado que o motor possui uma versão publicada de referência v1 e um rascunho válido
+    Quando o analista submete um arquivo CSV dentro dos limites declarando baselineVersion 1 e candidateTarget "DRAFT"
+    Então a API deve responder "202 Accepted" com status "QUEUED"
+    E o processamento deve ocorrer em segundo plano atualizando processedRows até concluir
+
+  Esquema do Cenário: CT-02 - Rejeitar uploads acima dos limites configurados (RN-024)
+    Dado que o analista prepara uma submissão de backtesting com <condicao>
+    Quando a submissão é enviada para o control-plane
+    Então a requisição deve ser rejeitada com HTTP <status> e código "<codigo>"
+
+    Exemplos:
+      | condicao                    | status | codigo                     |
+      | arquivo maior que 20 MB     | 413    | BACKTEST_FILE_TOO_LARGE    |
+      | mais de 50.000 linhas       | 422    | BACKTEST_ROW_LIMIT_EXCEEDED|
+
+  Cenário: CT-03 - Cancelamento cooperativo de job em andamento
+    Dado que existe um job de backtesting com status "QUEUED" ou "RUNNING"
+    Quando o analista solicita o cancelamento do job
+    Então o job deve ser marcado como "CANCELLED"
+    E o arquivo temporário de upload deve ser removido
+
+  Cenário: CT-04 - Matriz de transição e contagens exatas de impacto (RN-024)
+    Dado que o lote possui casos que mudam de "APROVADO" para "REVISAO" e casos inalterados
+    Quando o job conclui com status "COMPLETED"
+    Então o resumo deve informar totalRows, unchangedRows, changedRows, changedPercentage e a transição "APROVADO -> REVISAO" com contagem exata
+    E apenas registros divergentes ou com erro devem ser persistidos na coleção de resultados detalhados
+
+  Cenário: CT-05 - Mascaramento LGPD e sanitização contra CSV Injection na exportação
+    Dado que o motor possui campos sensíveis configurados e um registro contém "=cmd|'/C calc'"
+    Quando o analista consulta as divergências ou exporta o relatório em formato CSV
+    Então campos PII devem estar mascarados em backtest_results
+    E células iniciando com "=", "+", "-", "@" devem ser neutralizadas com apóstrofo no CSV
+
+  Cenário: CT-06 - Execução a partir de AUDIT_SAMPLE sem impacto em produção (RN-017, RN-024)
+    Dado que existem registros na trilha de auditoria do motor
+    Quando um backtesting é submetido com sourceType "AUDIT_SAMPLE"
+    Então o job avalia os dados mascarados exclusivamente no control-plane
+    E não altera snapshots nem o contador executionsLastMinute dos runtimes
+```
+
+### Matriz de Rastreabilidade (`RN <-> CA <-> CT <-> Camada de Teste`)
+
+| Regra | Critério | Cenário | Camada de Teste |
+| :--- | :--- | :--- | :--- |
+| `RN-024` | `CA-01`, `CA-02` | `CT-01` | Unitário + Testcontainers (`Onda2ExperimentationExplainabilityIT`) |
+| `RN-024` | `CA-01` | `CT-02` | Unitário + `@WebMvcTest` |
+| `RN-024` | `CA-02` | `CT-03` | Unitário + Testcontainers |
+| `RN-004`, `RN-005`, `RN-024` | `CA-03` | `CT-04` | Unitário (`decision-core` `BacktestImpactAggregator`) + IT + E2E |
+| `RN-024`, `RN-025` | `CA-04` | `CT-05` | Unitário (`sanitizeCsvCell`, `PiiMasker`) + IT |
+| `RN-017`, `RN-024` | `CA-01`, `CA-05` | `CT-06` | Testcontainers |
 
 ---
 
 ## Camada 4 — Registro de Entrega e Sincronização (`escrever-documentacao`)
 
-> *A ser preenchida ao concluir implementação, testes e validação local.*
+- **Data de conclusão:** `2026-12-25`
+- **Status:** `concluida` (`RN-024` promovida para `ativa` em `regras-negocio.md`)
+- **Evidências reais verificadas:**
+  - **Pureza hexagonal:** `HEXAGONAL_PURITY_OK (0 violations)` após extração de `BacktestJsonCodecPort` + `JacksonBacktestJsonCodecAdapter`.
+  - **Reactor Maven (`.\mvnw.cmd verify` com Testcontainers `mongo:8` + `apache/kafka:4.2.2`):** **`456/456`** (`0` falhas, `0` erros, `0` skips) — `decision-core`: `84`; `control-plane`: `249` unitários/`@WebMvcTest` (incl. `BacktestServicesTest`, `BacktestWorkerServiceTest`) + `22` ITs (incl. `Onda2ExperimentationExplainabilityIT`); `engine-runtime`: `50` + `1` IT; `kie-engine-runtime`: `49` + `1` IT.
+  - **PITest (`>= 80%`, sem exclusões):** `decision-core` **`81%`** (`666/825`, linha `95%`), `control-plane` **`80%`** (`1124/1405`, linha `97%`, força `83%`).
+  - **Frontend Angular 22+:** Vitest `70/70` arquivos / `180/180` testes; `ng build` Initial `301.15 kB` (`82.58 kB` gzip); StrykerJS Onda 2 **`83.80%`** (`backtesting.store.ts` `83.33%`, `backtest.model.ts` `90.91%`, `0` sem cobertura); Playwright E2E `17/17` (incluindo `e2e/onda2-experimentation-explainability.spec.ts`).
+  - **Smoke live & cleanup:** `control-plane` `/actuator/health` `UP`, `docker compose down` (sem `-v`) e `ALL_PORTS_FREE`.
+- **Docs sincronizados:** `regras-negocio.md`, `contratos-rest-control-plane.md`, `README.md`, `CHANGELOG.md`, `EP-007` e `estado-sessao.md`.

@@ -150,6 +150,12 @@
                         <param>com.plataformadecisao.controlplane.regression.application.*</param>
                         <param>com.plataformadecisao.controlplane.governance.domain.*</param>
                         <param>com.plataformadecisao.controlplane.governance.application.*</param>
+                        <param>com.plataformadecisao.controlplane.audit.domain.*</param>
+                        <param>com.plataformadecisao.controlplane.audit.application.*</param>
+                        <param>com.plataformadecisao.controlplane.experiment.domain.*</param>
+                        <param>com.plataformadecisao.controlplane.experiment.application.*</param>
+                        <param>com.plataformadecisao.controlplane.backtest.domain.*</param>
+                        <param>com.plataformadecisao.controlplane.backtest.application.*</param>
                     </targetClasses>
                     <targetTests>
                         <param>com.plataformadecisao.controlplane.engine.*Test</param>
@@ -161,11 +167,17 @@
                         <param>com.plataformadecisao.controlplane.analysis.*Test</param>
                         <param>com.plataformadecisao.controlplane.regression.*Test</param>
                         <param>com.plataformadecisao.controlplane.governance.*Test</param>
+                        <param>com.plataformadecisao.controlplane.audit.*Test</param>
+                        <param>com.plataformadecisao.controlplane.experiment.*Test</param>
+                        <param>com.plataformadecisao.controlplane.backtest.*Test</param>
                     </targetTests>
                     <mutators>
                         <mutator>DEFAULTS</mutator>
                     </mutators>
                     <threads>4</threads>
+                    <jvmArgs>
+                        <param>-javaagent:${net.bytebuddy:byte-buddy-agent:jar}</param>
+                    </jvmArgs>
                     <outputFormats>
                         <outputFormat>HTML</outputFormat>
                         <outputFormat>XML</outputFormat>

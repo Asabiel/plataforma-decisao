@@ -1,5 +1,6 @@
 package com.plataformadecisao.controlplane.engine.adapter.out.persistence;
 
+import com.plataformadecisao.controlplane.engine.adapter.out.persistence.EngineDocument.AuditPolicySubdocument;
 import com.plataformadecisao.controlplane.engine.adapter.out.persistence.EngineDocument.InputFieldSubdocument;
 import com.plataformadecisao.controlplane.engine.adapter.out.persistence.EngineDocument.OutputFieldSubdocument;
 import com.plataformadecisao.controlplane.engine.domain.model.DecisionEngine;
@@ -7,6 +8,8 @@ import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies;
 import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.GovernancePolicy;
 import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.RegressionGatePolicy;
 import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.StaticAnalysisPolicy;
+import com.plataformadecisao.core.audit.AuditPolicy;
+import com.plataformadecisao.core.audit.MaskingStrategy;
 import com.plataformadecisao.core.engine.EngineContract;
 import com.plataformadecisao.core.engine.EngineKey;
 import com.plataformadecisao.core.engine.FieldType;
@@ -34,6 +37,7 @@ public class EnginePersistenceMapper {
         doc.setBlockOnStaticAnalysisErrors(domain.policies().staticAnalysisPolicy().blockOnErrors());
         doc.setRegressionGateEnabled(domain.policies().regressionGatePolicy().enabled());
         doc.setFourEyesRequired(domain.policies().governancePolicy().fourEyesRequired());
+        doc.setAuditPolicy(toAuditSubdocument(domain.policies().auditPolicy()));
         return doc;
     }
 
@@ -41,7 +45,8 @@ public class EnginePersistenceMapper {
         EnginePolicies policies = new EnginePolicies(
             new StaticAnalysisPolicy(Boolean.TRUE.equals(doc.getBlockOnStaticAnalysisErrors())),
             new RegressionGatePolicy(Boolean.TRUE.equals(doc.getRegressionGateEnabled())),
-            new GovernancePolicy(Boolean.TRUE.equals(doc.getFourEyesRequired()))
+            new GovernancePolicy(Boolean.TRUE.equals(doc.getFourEyesRequired())),
+            toAuditPolicy(doc.getAuditPolicy())
         );
         return new DecisionEngine(
             doc.getId(),
@@ -57,15 +62,42 @@ public class EnginePersistenceMapper {
         );
     }
 
+    public static AuditPolicySubdocument toAuditSubdocument(AuditPolicy policy) {
+        AuditPolicy effective = policy == null ? AuditPolicy.DEFAULT : policy;
+        return new AuditPolicySubdocument(
+            effective.enabled(),
+            effective.sampleRate(),
+            effective.retentionDays(),
+            effective.maskingMode().name(),
+            effective.maskedFields()
+        );
+    }
+
+    public static AuditPolicy toAuditPolicy(AuditPolicySubdocument sub) {
+        if (sub == null) {
+            return AuditPolicy.DEFAULT;
+        }
+        MaskingStrategy mode = sub.getMaskingMode() == null
+            ? MaskingStrategy.REDACT
+            : MaskingStrategy.valueOf(sub.getMaskingMode());
+        return new AuditPolicy(
+            sub.getEnabled() == null || sub.getEnabled(),
+            sub.getSampleRate() == null ? 1.0 : sub.getSampleRate(),
+            sub.getRetentionDays() == null ? AuditPolicy.DEFAULT_RETENTION_DAYS : sub.getRetentionDays(),
+            mode,
+            sub.getMaskedFields() == null ? List.of() : sub.getMaskedFields()
+        );
+    }
+
     public static List<InputFieldSubdocument> toInputSubdocuments(EngineContract contract) {
         return contract.inputFields().stream()
-            .map(f -> new InputFieldSubdocument(f.name(), f.type().name(), f.required(), f.description()))
+            .map(f -> new InputFieldSubdocument(f.name(), f.type().name(), f.required(), f.description(), f.pii()))
             .toList();
     }
 
     public static List<OutputFieldSubdocument> toOutputSubdocuments(EngineContract contract) {
         return contract.outputFields().stream()
-            .map(f -> new OutputFieldSubdocument(f.name(), f.type().name(), f.description()))
+            .map(f -> new OutputFieldSubdocument(f.name(), f.type().name(), f.description(), f.pii()))
             .toList();
     }
 
@@ -80,7 +112,8 @@ public class EnginePersistenceMapper {
                     f.getName(),
                     FieldType.valueOf(f.getType()),
                     f.isRequired(),
-                    f.getDescription()
+                    f.getDescription(),
+                    Boolean.TRUE.equals(f.getPii())
                 ))
                 .toList();
 
@@ -90,7 +123,8 @@ public class EnginePersistenceMapper {
                 .map(f -> new OutputFieldDefinition(
                     f.getName(),
                     FieldType.valueOf(f.getType()),
-                    f.getDescription()
+                    f.getDescription(),
+                    Boolean.TRUE.equals(f.getPii())
                 ))
                 .toList();
 

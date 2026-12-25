@@ -22,6 +22,14 @@ export interface InstanceTopologyResponse {
   readonly lastHeartbeatAt: string;
 }
 
+export interface ActiveExperimentBadge {
+  readonly experimentId: string;
+  readonly mode: 'SHADOW' | 'SPLIT';
+  readonly championVersion: number;
+  readonly challengerVersion: number;
+  readonly challengerPercentage: number;
+}
+
 export interface EngineTopologyResponse {
   readonly engineType: TopologyEngineType;
   readonly engineKey: string;
@@ -33,6 +41,7 @@ export interface EngineTopologyResponse {
   readonly outOfSyncCount: number;
   readonly totalExecutionsLastMinute: number;
   readonly instances: readonly InstanceTopologyResponse[];
+  readonly activeExperiment?: ActiveExperimentBadge | null;
 }
 
 export interface TopologyResponse {

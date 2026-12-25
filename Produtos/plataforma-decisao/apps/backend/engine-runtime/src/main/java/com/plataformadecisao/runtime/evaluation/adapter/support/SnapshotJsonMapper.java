@@ -1,5 +1,6 @@
 package com.plataformadecisao.runtime.evaluation.adapter.support;
 
+import com.plataformadecisao.core.audit.AuditPolicy;
 import com.plataformadecisao.core.engine.EngineContract;
 import com.plataformadecisao.core.engine.EngineKey;
 import com.plataformadecisao.core.engine.FieldType;
@@ -52,7 +53,8 @@ public class SnapshotJsonMapper {
                 contract,
                 table,
                 dto.checksumSha256(),
-                dto.publishedAt()
+                dto.publishedAt(),
+                dto.auditPolicy()
             );
         } catch (SnapshotDeserializationException ex) {
             throw ex;
@@ -88,7 +90,8 @@ public class SnapshotJsonMapper {
                 contract,
                 table,
                 payload.checksumSha256(),
-                publishedAt
+                publishedAt,
+                payload.auditPolicy()
             );
         } catch (SnapshotDeserializationException ex) {
             throw ex;
@@ -106,10 +109,10 @@ public class SnapshotJsonMapper {
 
     private static EngineContract toEngineContract(ContractPayload dto) {
         List<InputFieldDefinition> inputs = dto.inputFields() == null ? List.of() : dto.inputFields().stream()
-            .map(f -> new InputFieldDefinition(f.name(), FieldType.valueOf(f.type()), f.required(), f.description()))
+            .map(f -> new InputFieldDefinition(f.name(), FieldType.valueOf(f.type()), f.required(), f.description(), Boolean.TRUE.equals(f.pii())))
             .toList();
         List<OutputFieldDefinition> outputs = dto.outputFields() == null ? List.of() : dto.outputFields().stream()
-            .map(f -> new OutputFieldDefinition(f.name(), FieldType.valueOf(f.type()), f.description()))
+            .map(f -> new OutputFieldDefinition(f.name(), FieldType.valueOf(f.type()), f.description(), Boolean.TRUE.equals(f.pii())))
             .toList();
         return new EngineContract(inputs, outputs);
     }
@@ -156,7 +159,8 @@ public class SnapshotJsonMapper {
         String checksumSha256,
         Instant publishedAt,
         ContractPayload contractSnapshot,
-        KafkaRuleDefinitionData ruleDefinition
+        KafkaRuleDefinitionData ruleDefinition,
+        AuditPolicy auditPolicy
     ) {
     }
 
@@ -178,7 +182,8 @@ public class SnapshotJsonMapper {
         List<RuleRowPayload> rules,
         Map<String, Object> defaultOutput,
         String checksumSha256,
-        Instant publishedAt
+        Instant publishedAt,
+        AuditPolicy auditPolicy
     ) {
     }
 
@@ -192,14 +197,16 @@ public class SnapshotJsonMapper {
         String name,
         String type,
         boolean required,
-        String description
+        String description,
+        Boolean pii
     ) {
     }
 
     record OutputFieldPayload(
         String name,
         String type,
-        String description
+        String description,
+        Boolean pii
     ) {
     }
 

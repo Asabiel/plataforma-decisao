@@ -79,6 +79,8 @@ class RulePublicationControlPlaneIT {
         registry.add("spring.kafka.producer.properties.max.block.ms", () -> "1000");
         registry.add("spring.kafka.producer.properties.request.timeout.ms", () -> "1000");
         registry.add("app.topology.consumer.auto-startup", () -> "false");
+        registry.add("app.audit.consumer.auto-startup", () -> "false");
+        registry.add("app.experiment.shadow-consumer.auto-startup", () -> "false");
         registry.add("spring.kafka.producer.properties.delivery.timeout.ms", () -> "1500");
     }
 

@@ -3,6 +3,7 @@ package com.plataformadecisao.runtime.evaluation.adapter.in.web;
 import com.plataformadecisao.runtime.evaluation.adapter.in.web.dto.EvaluateRequest;
 import com.plataformadecisao.runtime.evaluation.adapter.in.web.dto.EvaluateResponse;
 import com.plataformadecisao.runtime.evaluation.adapter.in.web.dto.RuntimeInfoResponse;
+import com.plataformadecisao.runtime.evaluation.domain.model.RuntimeEvaluationOutcome;
 import com.plataformadecisao.runtime.evaluation.domain.port.in.EvaluateDecisionUseCase;
 import com.plataformadecisao.runtime.evaluation.domain.port.in.GetRuntimeStateUseCase;
 import io.swagger.v3.oas.annotations.Operation;
@@ -51,7 +52,12 @@ public class EvaluationController {
                 "Payload excede o limite máximo permitido de %d bytes (64 KB).".formatted(MAX_PAYLOAD_BYTES)
             );
         }
-        return ResponseEntity.ok(mapper.toEvaluateResponse(evaluateUseCase.evaluate(request.input())));
+        String correlationId = httpRequest.getHeader(CorrelationIdFilter.HEADER_NAME);
+        RuntimeEvaluationOutcome outcome = evaluateUseCase.evaluate(request.input(), request.routingKey(), correlationId);
+        if (outcome == null) {
+            outcome = evaluateUseCase.evaluate(request.input());
+        }
+        return ResponseEntity.ok(mapper.toEvaluateResponse(outcome));
     }
 
     @GetMapping("/runtime/info")

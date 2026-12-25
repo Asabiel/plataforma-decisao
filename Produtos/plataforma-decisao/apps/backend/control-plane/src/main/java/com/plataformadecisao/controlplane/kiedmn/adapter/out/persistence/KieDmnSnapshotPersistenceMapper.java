@@ -1,5 +1,6 @@
 package com.plataformadecisao.controlplane.kiedmn.adapter.out.persistence;
 
+import com.plataformadecisao.controlplane.engine.adapter.out.persistence.EnginePersistenceMapper;
 import com.plataformadecisao.controlplane.kiedmn.adapter.out.persistence.KieDmnDraftDocument.ModelSummarySubdocument;
 import com.plataformadecisao.controlplane.kiedmn.adapter.out.persistence.KieDmnSnapshotDocument.PublicationDispatchSubdocument;
 import com.plataformadecisao.controlplane.kiedmn.domain.model.KieDmnModelSummary;
@@ -36,6 +37,8 @@ public class KieDmnSnapshotPersistenceMapper {
         doc.setRollbackReason(domain.rollbackReason());
         doc.setStaticAnalysisSummary(domain.staticAnalysisSummary());
         doc.setApprovedBy(domain.approvedBy());
+        doc.setAuditPolicy(EnginePersistenceMapper.toAuditSubdocument(domain.auditPolicy()));
+        doc.setPromotedFromExperimentId(domain.promotedFromExperimentId());
         doc.setPublicationDispatch(new PublicationDispatchSubdocument(
             domain.publicationDispatch().eventId(),
             domain.publicationDispatch().status().name(),
@@ -79,7 +82,9 @@ public class KieDmnSnapshotPersistenceMapper {
             doc.getRollbackOfVersion(),
             doc.getRollbackReason(),
             doc.getStaticAnalysisSummary(),
-            doc.getApprovedBy()
+            doc.getApprovedBy(),
+            EnginePersistenceMapper.toAuditPolicy(doc.getAuditPolicy()),
+            doc.getPromotedFromExperimentId()
         );
     }
 

@@ -1,5 +1,6 @@
 package com.plataformadecisao.kieruntime.evaluation.adapter.in.messaging;
 
+import com.plataformadecisao.core.audit.AuditPolicy;
 import com.plataformadecisao.core.engine.EngineKey;
 import com.plataformadecisao.kieruntime.evaluation.domain.model.KieDmnSnapshotCandidate;
 import com.plataformadecisao.kieruntime.evaluation.domain.model.KieRuntimeIdentity;
@@ -36,7 +37,8 @@ public class KieRulePublishedJsonMapper {
                 requireVersion(dto.versionNumber()),
                 dto.dmnXml(),
                 dto.checksumSha256(),
-                dto.publishedAt()
+                dto.publishedAt(),
+                dto.auditPolicy()
             );
         } catch (KieSnapshotDeserializationException ex) {
             throw ex;
@@ -68,7 +70,8 @@ public class KieRulePublishedJsonMapper {
                 requireVersion(payload.versionNumber()),
                 payload.dmnXml(),
                 payload.checksumSha256(),
-                publishedAt
+                publishedAt,
+                payload.auditPolicy()
             );
         } catch (KieSnapshotDeserializationException ex) {
             throw ex;
@@ -93,7 +96,8 @@ public class KieRulePublishedJsonMapper {
         Integer versionNumber,
         String dmnXml,
         String checksumSha256,
-        Instant publishedAt
+        Instant publishedAt,
+        AuditPolicy auditPolicy
     ) {
     }
 
@@ -112,7 +116,8 @@ public class KieRulePublishedJsonMapper {
         Integer versionNumber,
         String checksumSha256,
         String dmnXml,
-        Instant publishedAt
+        Instant publishedAt,
+        AuditPolicy auditPolicy
     ) {
     }
 }

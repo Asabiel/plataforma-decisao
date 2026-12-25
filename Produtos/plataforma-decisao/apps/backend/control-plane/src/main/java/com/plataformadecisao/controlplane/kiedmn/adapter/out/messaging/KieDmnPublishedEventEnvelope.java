@@ -3,6 +3,7 @@ package com.plataformadecisao.controlplane.kiedmn.adapter.out.messaging;
 import com.plataformadecisao.controlplane.kiedmn.adapter.in.web.dto.KieDmnModelSummaryResponse;
 import com.plataformadecisao.controlplane.kiedmn.domain.model.EngineType;
 import com.plataformadecisao.controlplane.kiedmn.domain.model.KieDmnSnapshot;
+import com.plataformadecisao.core.audit.AuditPolicy;
 import java.time.Instant;
 
 /**
@@ -44,7 +45,9 @@ public record KieDmnPublishedEventEnvelope(
             snapshot.publishedAt(),
             snapshot.rollbackOfVersion(),
             snapshot.rollbackReason(),
-            snapshot.approvedBy()
+            snapshot.approvedBy(),
+            snapshot.auditPolicy(),
+            snapshot.promotedFromExperimentId()
         );
         return new KieDmnPublishedEventEnvelope(
             snapshot.publicationDispatch().eventId(),
@@ -72,7 +75,9 @@ public record KieDmnPublishedEventEnvelope(
         Instant publishedAt,
         Integer rollbackOfVersion,
         String rollbackReason,
-        String approvedBy
+        String approvedBy,
+        AuditPolicy auditPolicy,
+        String promotedFromExperimentId
     ) {
         public EventPayload(
             String snapshotId,
@@ -88,7 +93,28 @@ public record KieDmnPublishedEventEnvelope(
             Instant publishedAt
         ) {
             this(snapshotId, engineKey, engineType, versionNumber, checksumSha256, xmlSizeBytes,
-                modelSummary, dmnXml, releaseNotes, publishedBy, publishedAt, null, null, null);
+                modelSummary, dmnXml, releaseNotes, publishedBy, publishedAt, null, null, null, AuditPolicy.DEFAULT, null);
+        }
+
+        public EventPayload(
+            String snapshotId,
+            String engineKey,
+            String engineType,
+            int versionNumber,
+            String checksumSha256,
+            int xmlSizeBytes,
+            KieDmnModelSummaryResponse modelSummary,
+            String dmnXml,
+            String releaseNotes,
+            String publishedBy,
+            Instant publishedAt,
+            Integer rollbackOfVersion,
+            String rollbackReason,
+            String approvedBy
+        ) {
+            this(snapshotId, engineKey, engineType, versionNumber, checksumSha256, xmlSizeBytes,
+                modelSummary, dmnXml, releaseNotes, publishedBy, publishedAt, rollbackOfVersion, rollbackReason, approvedBy,
+                AuditPolicy.DEFAULT, null);
         }
     }
 }

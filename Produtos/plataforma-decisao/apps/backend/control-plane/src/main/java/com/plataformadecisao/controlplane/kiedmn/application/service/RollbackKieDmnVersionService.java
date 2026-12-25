@@ -1,5 +1,7 @@
 package com.plataformadecisao.controlplane.kiedmn.application.service;
 
+import com.plataformadecisao.controlplane.experiment.domain.exception.ExperimentExceptions.ActiveExperimentConflictException;
+import com.plataformadecisao.controlplane.experiment.domain.port.out.ActiveExperimentCheckPort;
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.InvalidKieEngineMetadataException;
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieDmnPublishedSnapshotNotFoundException;
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieEngineConcurrencyException;
@@ -40,6 +42,7 @@ public class RollbackKieDmnVersionService {
     private final KieDmnPublicationOutboxRelay outboxRelay;
     private final Clock clock;
     private final Supplier<String> idGenerator;
+    private ActiveExperimentCheckPort activeExperimentCheck = ActiveExperimentCheckPort.NOOP;
 
     public RollbackKieDmnVersionService(
         KieEngineRepositoryPort engineRepository,
@@ -57,6 +60,10 @@ public class RollbackKieDmnVersionService {
         this.outboxRelay = Objects.requireNonNull(outboxRelay);
         this.clock = Objects.requireNonNull(clock);
         this.idGenerator = Objects.requireNonNull(idGenerator);
+    }
+
+    public void setActiveExperimentCheck(ActiveExperimentCheckPort activeExperimentCheck) {
+        this.activeExperimentCheck = activeExperimentCheck == null ? ActiveExperimentCheckPort.NOOP : activeExperimentCheck;
     }
 
     public PublishKieDmnResult rollback(
@@ -98,6 +105,9 @@ public class RollbackKieDmnVersionService {
 
         KieEngine engine = engineRepository.findByEngineKey(key)
             .orElseThrow(() -> new KieEngineNotFoundException(key.value()));
+        if (activeExperimentCheck.hasActiveExperiment("APACHE_KIE_DMN", key.value())) {
+            throw new ActiveExperimentConflictException("APACHE_KIE_DMN", key.value());
+        }
         Integer latest = engine.latestPublishedVersion();
         if (latest == null) {
             throw new KieDmnPublishedSnapshotNotFoundException(key.value(), null);
@@ -134,7 +144,9 @@ public class RollbackKieDmnVersionService {
             targetVersion,
             cleanReason,
             targetSnapshot.staticAnalysisSummary(),
-            approvedBy
+            approvedBy,
+            targetSnapshot.auditPolicy(),
+            null
         );
 
         KieDmnSnapshot saved = snapshotRepository.save(newSnapshot);

@@ -33,6 +33,7 @@ public class EngineDocument {
     private Boolean blockOnStaticAnalysisErrors;
     private Boolean regressionGateEnabled;
     private Boolean fourEyesRequired;
+    private AuditPolicySubdocument auditPolicy;
 
     @Version
     private Long version;
@@ -158,21 +159,65 @@ public class EngineDocument {
         this.fourEyesRequired = fourEyesRequired;
     }
 
+    public AuditPolicySubdocument getAuditPolicy() {
+        return auditPolicy;
+    }
+
+    public void setAuditPolicy(AuditPolicySubdocument auditPolicy) {
+        this.auditPolicy = auditPolicy;
+    }
+
+    public static class AuditPolicySubdocument {
+        private Boolean enabled;
+        private Double sampleRate;
+        private Integer retentionDays;
+        private String maskingMode;
+        private List<String> maskedFields;
+
+        public AuditPolicySubdocument() {
+        }
+
+        public AuditPolicySubdocument(Boolean enabled, Double sampleRate, Integer retentionDays, String maskingMode, List<String> maskedFields) {
+            this.enabled = enabled;
+            this.sampleRate = sampleRate;
+            this.retentionDays = retentionDays;
+            this.maskingMode = maskingMode;
+            this.maskedFields = maskedFields;
+        }
+
+        public Boolean getEnabled() { return enabled; }
+        public void setEnabled(Boolean enabled) { this.enabled = enabled; }
+        public Double getSampleRate() { return sampleRate; }
+        public void setSampleRate(Double sampleRate) { this.sampleRate = sampleRate; }
+        public Integer getRetentionDays() { return retentionDays; }
+        public void setRetentionDays(Integer retentionDays) { this.retentionDays = retentionDays; }
+        public String getMaskingMode() { return maskingMode; }
+        public void setMaskingMode(String maskingMode) { this.maskingMode = maskingMode; }
+        public List<String> getMaskedFields() { return maskedFields; }
+        public void setMaskedFields(List<String> maskedFields) { this.maskedFields = maskedFields; }
+    }
+
     public static class InputFieldSubdocument {
 
         private String name;
         private String type;
         private boolean required;
         private String description;
+        private Boolean pii;
 
         public InputFieldSubdocument() {
         }
 
         public InputFieldSubdocument(String name, String type, boolean required, String description) {
+            this(name, type, required, description, false);
+        }
+
+        public InputFieldSubdocument(String name, String type, boolean required, String description, Boolean pii) {
             this.name = name;
             this.type = type;
             this.required = required;
             this.description = description;
+            this.pii = pii;
         }
 
         public String getName() {
@@ -206,6 +251,14 @@ public class EngineDocument {
         public void setDescription(String description) {
             this.description = description;
         }
+
+        public Boolean getPii() {
+            return pii;
+        }
+
+        public void setPii(Boolean pii) {
+            this.pii = pii;
+        }
     }
 
     public static class OutputFieldSubdocument {
@@ -213,14 +266,20 @@ public class EngineDocument {
         private String name;
         private String type;
         private String description;
+        private Boolean pii;
 
         public OutputFieldSubdocument() {
         }
 
         public OutputFieldSubdocument(String name, String type, String description) {
+            this(name, type, description, false);
+        }
+
+        public OutputFieldSubdocument(String name, String type, String description, Boolean pii) {
             this.name = name;
             this.type = type;
             this.description = description;
+            this.pii = pii;
         }
 
         public String getName() {
@@ -245,6 +304,14 @@ public class EngineDocument {
 
         public void setDescription(String description) {
             this.description = description;
+        }
+
+        public Boolean getPii() {
+            return pii;
+        }
+
+        public void setPii(Boolean pii) {
+            this.pii = pii;
         }
     }
 }

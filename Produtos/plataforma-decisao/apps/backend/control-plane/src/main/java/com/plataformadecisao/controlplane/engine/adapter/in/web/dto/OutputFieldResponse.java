@@ -8,6 +8,10 @@ import com.plataformadecisao.core.engine.FieldType;
 public record OutputFieldResponse(
     String name,
     FieldType type,
-    String description
+    String description,
+    boolean pii
 ) {
+    public OutputFieldResponse(String name, FieldType type, String description) {
+        this(name, type, description, false);
+    }
 }

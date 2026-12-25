@@ -5,6 +5,7 @@ import com.plataformadecisao.controlplane.publication.adapter.in.web.dto.Contrac
 import com.plataformadecisao.controlplane.publication.domain.model.RuleSnapshot;
 import com.plataformadecisao.controlplane.ruleset.adapter.in.web.RuleDraftWebMapper;
 import com.plataformadecisao.controlplane.ruleset.adapter.in.web.dto.DecisionRuleResponse;
+import com.plataformadecisao.core.audit.AuditPolicy;
 import com.plataformadecisao.core.rule.DecisionTableDefinition;
 import com.plataformadecisao.core.rule.HitPolicy;
 import java.time.Instant;
@@ -53,7 +54,9 @@ public record RulePublishedEventEnvelope(
             ruleDefinition,
             snapshot.rollbackOfVersion(),
             snapshot.rollbackReason(),
-            snapshot.approvedBy()
+            snapshot.approvedBy(),
+            snapshot.auditPolicy(),
+            snapshot.promotedFromExperimentId()
         );
         return new RulePublishedEventEnvelope(
             snapshot.publicationDispatch().eventId(),
@@ -79,7 +82,9 @@ public record RulePublishedEventEnvelope(
         RuleDefinitionPayload ruleDefinition,
         Integer rollbackOfVersion,
         String rollbackReason,
-        String approvedBy
+        String approvedBy,
+        AuditPolicy auditPolicy,
+        String promotedFromExperimentId
     ) {
         public EventPayload(
             String snapshotId,
@@ -93,7 +98,25 @@ public record RulePublishedEventEnvelope(
             RuleDefinitionPayload ruleDefinition
         ) {
             this(snapshotId, engineKey, versionNumber, checksumSha256, releaseNotes, publishedBy, publishedAt,
-                contractSnapshot, ruleDefinition, null, null, null);
+                contractSnapshot, ruleDefinition, null, null, null, AuditPolicy.DEFAULT, null);
+        }
+
+        public EventPayload(
+            String snapshotId,
+            String engineKey,
+            int versionNumber,
+            String checksumSha256,
+            String releaseNotes,
+            String publishedBy,
+            Instant publishedAt,
+            ContractSnapshotResponse contractSnapshot,
+            RuleDefinitionPayload ruleDefinition,
+            Integer rollbackOfVersion,
+            String rollbackReason,
+            String approvedBy
+        ) {
+            this(snapshotId, engineKey, versionNumber, checksumSha256, releaseNotes, publishedBy, publishedAt,
+                contractSnapshot, ruleDefinition, rollbackOfVersion, rollbackReason, approvedBy, AuditPolicy.DEFAULT, null);
         }
     }
 

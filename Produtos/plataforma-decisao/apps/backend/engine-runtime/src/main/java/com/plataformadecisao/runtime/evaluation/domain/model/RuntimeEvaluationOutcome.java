@@ -17,8 +17,23 @@ public record RuntimeEvaluationOutcome(
     String appliedRuleId,
     Map<String, Object> output,
     double evaluationTimeMs,
-    String instanceId
+    String instanceId,
+    String decisionId,
+    String variant
 ) {
+
+    public RuntimeEvaluationOutcome(
+        EngineKey engineKey,
+        int ruleVersion,
+        boolean matched,
+        boolean fallbackApplied,
+        String appliedRuleId,
+        Map<String, Object> output,
+        double evaluationTimeMs,
+        String instanceId
+    ) {
+        this(engineKey, ruleVersion, matched, fallbackApplied, appliedRuleId, output, evaluationTimeMs, instanceId, null, "CHAMPION");
+    }
 
     public RuntimeEvaluationOutcome {
         Objects.requireNonNull(engineKey, "O engineKey da avaliação é obrigatório.");
@@ -28,5 +43,6 @@ public record RuntimeEvaluationOutcome(
         if (instanceId == null || instanceId.isBlank()) {
             throw new IllegalArgumentException("O instanceId da avaliação é obrigatório.");
         }
+        variant = (variant == null || variant.isBlank()) ? "CHAMPION" : variant;
     }
 }

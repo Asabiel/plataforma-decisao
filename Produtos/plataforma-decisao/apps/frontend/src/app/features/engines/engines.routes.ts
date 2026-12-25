@@ -52,4 +52,20 @@ export const ENGINES_ROUTES: Routes = [
       ),
     data: { engineType: 'NATIVE' },
   },
+  {
+    path: ':engineKey/experiments',
+    loadComponent: () =>
+      import('../experiments/pages/experiments/experiments.page').then(
+        (m) => m.ExperimentsPageComponent
+      ),
+    data: { engineType: 'NATIVE' },
+  },
+  {
+    path: ':engineKey/backtesting',
+    loadComponent: () =>
+      import('../backtesting/pages/backtesting/backtesting.page').then(
+        (m) => m.BacktestingPageComponent
+      ),
+    data: { engineType: 'NATIVE' },
+  },
 ];

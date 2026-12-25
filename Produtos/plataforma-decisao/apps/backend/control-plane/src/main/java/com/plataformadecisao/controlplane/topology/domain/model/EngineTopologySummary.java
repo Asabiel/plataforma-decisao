@@ -16,7 +16,8 @@ public record EngineTopologySummary(
     int offlineCount,
     int outOfSyncCount,
     long totalExecutionsLastMinute,
-    List<InstanceTopologyView> instances
+    List<InstanceTopologyView> instances,
+    ActiveExperimentSummary activeExperiment
 ) {
 
     public EngineTopologySummary(
@@ -40,7 +41,35 @@ public record EngineTopologySummary(
             offlineCount,
             outOfSyncCount,
             0L,
-            instances
+            instances,
+            null
+        );
+    }
+
+    public EngineTopologySummary(
+        TopologyEngineType engineType,
+        String engineKey,
+        String engineName,
+        boolean registered,
+        Integer latestPublishedVersion,
+        int onlineCount,
+        int offlineCount,
+        int outOfSyncCount,
+        long totalExecutionsLastMinute,
+        List<InstanceTopologyView> instances
+    ) {
+        this(
+            engineType,
+            engineKey,
+            engineName,
+            registered,
+            latestPublishedVersion,
+            onlineCount,
+            offlineCount,
+            outOfSyncCount,
+            totalExecutionsLastMinute,
+            instances,
+            null
         );
     }
 
@@ -51,5 +80,14 @@ public record EngineTopologySummary(
             totalExecutionsLastMinute = 0L;
         }
         instances = instances == null ? List.of() : List.copyOf(instances);
+    }
+
+    public record ActiveExperimentSummary(
+        String experimentId,
+        String mode,
+        int championVersion,
+        int challengerVersion,
+        int challengerPercentage
+    ) {
     }
 }

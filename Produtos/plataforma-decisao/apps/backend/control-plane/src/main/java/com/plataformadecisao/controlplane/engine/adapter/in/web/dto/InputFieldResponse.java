@@ -9,6 +9,10 @@ public record InputFieldResponse(
     String name,
     FieldType type,
     boolean required,
-    String description
+    String description,
+    boolean pii
 ) {
+    public InputFieldResponse(String name, FieldType type, boolean required, String description) {
+        this(name, type, required, description, false);
+    }
 }

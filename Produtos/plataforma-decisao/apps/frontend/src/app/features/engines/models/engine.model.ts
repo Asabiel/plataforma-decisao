@@ -22,13 +22,33 @@ export interface InputFieldDto {
   readonly type: FieldType;
   readonly required: boolean;
   readonly description: string | null;
+  readonly pii?: boolean;
 }
 
 export interface OutputFieldDto {
   readonly name: string;
   readonly type: FieldType;
   readonly description: string | null;
+  readonly pii?: boolean;
 }
+
+export type MaskingStrategy = 'NONE' | 'REDACT' | 'SHA256_HASH';
+
+export interface AuditPolicyDto {
+  readonly enabled: boolean;
+  readonly sampleRate: number;
+  readonly retentionDays: number;
+  readonly maskingMode: MaskingStrategy;
+  readonly maskedFields: readonly string[];
+}
+
+export const DEFAULT_AUDIT_POLICY: AuditPolicyDto = {
+  enabled: true,
+  sampleRate: 1.0,
+  retentionDays: 90,
+  maskingMode: 'REDACT',
+  maskedFields: [],
+};
 
 export interface StaticAnalysisPolicyDto {
   readonly blockOnErrors: boolean;
@@ -46,12 +66,14 @@ export interface EnginePoliciesDto {
   readonly staticAnalysisPolicy: StaticAnalysisPolicyDto;
   readonly regressionGatePolicy: RegressionGatePolicyDto;
   readonly governancePolicy: GovernancePolicyDto;
+  readonly auditPolicy?: AuditPolicyDto;
 }
 
 export const DEFAULT_ENGINE_POLICIES: EnginePoliciesDto = {
   staticAnalysisPolicy: { blockOnErrors: false },
   regressionGatePolicy: { enabled: false },
   governancePolicy: { fourEyesRequired: false },
+  auditPolicy: DEFAULT_AUDIT_POLICY,
 };
 
 export interface CreateEngineRequest {
@@ -71,6 +93,7 @@ export interface UpdateEngineRequest {
   readonly staticAnalysisPolicy?: StaticAnalysisPolicyDto;
   readonly regressionGatePolicy?: RegressionGatePolicyDto;
   readonly governancePolicy?: GovernancePolicyDto;
+  readonly auditPolicy?: AuditPolicyDto;
 }
 
 export interface EngineResponse {
@@ -87,6 +110,7 @@ export interface EngineResponse {
   readonly staticAnalysisPolicy?: StaticAnalysisPolicyDto;
   readonly regressionGatePolicy?: RegressionGatePolicyDto;
   readonly governancePolicy?: GovernancePolicyDto;
+  readonly auditPolicy?: AuditPolicyDto;
 }
 
 export interface EngineSummaryResponse {

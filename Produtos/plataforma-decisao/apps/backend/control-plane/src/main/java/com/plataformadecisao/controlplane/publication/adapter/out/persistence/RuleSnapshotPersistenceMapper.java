@@ -51,6 +51,8 @@ public class RuleSnapshotPersistenceMapper {
         doc.setRollbackReason(snapshot.rollbackReason());
         doc.setStaticAnalysisSummary(snapshot.staticAnalysisSummary());
         doc.setApprovedBy(snapshot.approvedBy());
+        doc.setAuditPolicy(EnginePersistenceMapper.toAuditSubdocument(snapshot.auditPolicy()));
+        doc.setPromotedFromExperimentId(snapshot.promotedFromExperimentId());
         return doc;
     }
 
@@ -89,7 +91,9 @@ public class RuleSnapshotPersistenceMapper {
             doc.getRollbackOfVersion(),
             doc.getRollbackReason(),
             doc.getStaticAnalysisSummary(),
-            doc.getApprovedBy()
+            doc.getApprovedBy(),
+            EnginePersistenceMapper.toAuditPolicy(doc.getAuditPolicy()),
+            doc.getPromotedFromExperimentId()
         );
     }
 }

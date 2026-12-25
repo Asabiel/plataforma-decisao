@@ -84,6 +84,8 @@ class KieDmnPublicationControlPlaneIT {
         registry.add("spring.kafka.producer.properties.request.timeout.ms", () -> "1000");
         registry.add("spring.kafka.producer.properties.delivery.timeout.ms", () -> "1500");
         registry.add("app.topology.consumer.auto-startup", () -> "false");
+        registry.add("app.audit.consumer.auto-startup", () -> "false");
+        registry.add("app.experiment.shadow-consumer.auto-startup", () -> "false");
     }
 
     private static String dmnXmlWithCutoff(int cutoff) {

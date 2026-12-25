@@ -2,11 +2,11 @@
 id: US-024
 epico: EP-007
 titulo: "Persistir trilha de auditoria (LGPD) e exibir Decision Trace visual no Portal"
-status: backlog
+status: concluida
 prioridade: alta
 regras_negocio: [RN-008, RN-013, RN-015, RN-023, RN-025]
 adrs: [ADR-0001, ADR-0002, ADR-0003, ADR-0007]
-atualizado_em: 2026-12-24
+atualizado_em: 2026-12-25
 tags: [historia, auditoria, lgpd, decision-trace, explainability, kafka, ep-007]
 ---
 
@@ -107,21 +107,82 @@ Inspirado em **FICO Platform**, **IBM ADS** e **Trisotech**, esta história cria
 - **Observabilidade:** `plataforma_decisao_audit_emitted_total`, `plataforma_decisao_audit_dropped_total` (alerta SRE se `> 0`) e `plataforma_decisao_audit_ingest_lag`.
 
 ### 2.7 Decomposição em Tarefas Técnicas
-- [ ] **Backend Core:** Criar `PiiMasker`, `MaskingStrategy`, `DecisionAuditRecord` e flag `pii` nos campos de contrato em `decision-core`.
-- [ ] **Backend Runtimes (`engine-runtime` + `kie-engine-runtime`):** Gerar `decisionId`, propagar `auditPolicy` no snapshot, implementar `AuditEventDispatcher` *bounded* e produtor Kafka `decisions.audit.v1`.
-- [ ] **Backend Control Plane:** Criar pacote `audit` com consumidor em lote, coleção `decision_audit_logs` (TTL via `expiresAt`), endpoints `/api/v1/audit/decisions*` e porta de amostragem para `US-023`.
-- [ ] **Frontend Angular:** Criar feature `features/audit/`, viewers de trace (`NATIVE` e `APACHE_KIE_DMN`) e configuração `auditPolicy` nos formulários de motor.
-- [ ] **Testes Unitários / Mutação / Integração / E2E:** Unitários de mascaramento (`REDACT`, `SHA256_HASH`, campos aninhados), fila cheia sem bloquear avaliação; Testcontainers (`mongo:8` + `apache/kafka:4.2.2`) validando idempotência e TTL; PITest `>= 80%`; Vitest/StrykerJS `>= 75%`; Playwright E2E cobrindo busca por `decisionId` e renderização do trace.
-- [ ] **Documentação / ADR / Sync:** Criar `ADR-0007`, atualizar contratos REST, promover `RN-025` e atualizar `CHANGELOG.md`.
+- [x] **Backend Core:** Criar `PiiMasker`, `MaskingStrategy`, `DecisionAuditRecord` e flag `pii` nos campos de contrato em `decision-core`.
+- [x] **Backend Runtimes (`engine-runtime` + `kie-engine-runtime`):** Gerar `decisionId`, propagar `auditPolicy` no snapshot, implementar `AuditEventDispatcher` *bounded* e produtor Kafka `decisions.audit.v1`.
+- [x] **Backend Control Plane:** Criar pacote `audit` com consumidor em lote, coleção `decision_audit_logs` (TTL via `expiresAt`), endpoints `/api/v1/audit/decisions*` e porta de amostragem para `US-023`.
+- [x] **Frontend Angular:** Criar feature `features/audit/`, viewers de trace (`NATIVE` e `APACHE_KIE_DMN`) e configuração `auditPolicy` nos formulários de motor.
+- [x] **Testes Unitários / Mutação / Integração / E2E:** Unitários de mascaramento (`REDACT`, `SHA256_HASH`, campos aninhados), fila cheia sem bloquear avaliação; Testcontainers (`mongo:8` + `apache/kafka:4.2.2`) validando idempotência e TTL; PITest `>= 80%`; Vitest/StrykerJS `>= 75%`; Playwright E2E cobrindo busca por `decisionId` e renderização do trace.
+- [x] **Documentação / ADR / Sync:** Criar `ADR-0007`, atualizar contratos REST, promover `RN-025` e atualizar `CHANGELOG.md`.
 
 ---
 
 ## Camada 3 — Qualidade e Casos de Teste BDD (`garantir-qualidade`)
 
-> *A ser preenchida pela habilidade `garantir-qualidade` (Modo 1: BDD) antes de mover a história para `refinadas/`.*
+```gherkin
+Funcionalidade: Trilha de auditoria persistida (LGPD) e Decision Trace visual
+
+  Cenário: CT-01 - Toda avaliação síncrona retorna decisionId único (NATIVE e APACHE_KIE_DMN)
+    Dado que um runtime está pronto com uma versão publicada carregada
+    Quando um consumidor envia "POST /api/v1/evaluate" com "X-Correlation-Id"
+    Então a resposta "200 OK" deve conter um "decisionId" UUID único e o campo "variant"
+
+  Esquema do Cenário: CT-02 - Mascaramento LGPD aplicado em memória antes da emissão (RN-025)
+    Dado que o campo "<campo>" está marcado como sensível na política do motor
+    Quando o registro de auditoria é preparado com estratégia "<estrategia>"
+    Então o valor em texto puro jamais deve estar presente no evento publicado no Kafka
+    E o valor salvo deve corresponder a "<resultado>"
+
+    Exemplos:
+      | campo        | estrategia  | resultado        |
+      | cpf          | REDACT      | ***              |
+      | cliente.cpf  | SHA256_HASH | prefixo sha256:  |
+
+  Cenário: CT-03 - Fila cheia ou Kafka indisponível não degrada avaliação síncrona (RN-008)
+    Dado que a fila assíncrona de auditoria está cheia ou o broker Kafka está indisponível
+    Quando uma avaliação síncrona é executada
+    Então o runtime deve responder "200 OK" normalmente
+    E deve incrementar a métrica "plataforma_decisao_audit_dropped_total"
+
+  Cenário: CT-04 - Ingestão idempotente e expiração TTL configurável (RN-025)
+    Dado que o evento de auditoria com decisionId "dec-100" é entregue duas vezes pelo Kafka
+    Quando o control-plane consome ambos os eventos
+    Então apenas um documento deve existir em "decision_audit_logs" com "_id = dec-100"
+    E o campo "expiresAt" deve refletir evaluatedAt somado a auditPolicy.retentionDays
+
+  Cenário: CT-05 - Busca filtrada rejeita janela superior a 31 dias
+    Dado que o usuário consulta "GET /api/v1/audit/decisions"
+    Quando informa um intervalo de datas superior a 31 dias
+    Então a API deve rejeitar a consulta com HTTP "400"
+
+  Cenário: CT-06 - Visualização de Decision Trace passo a passo no Portal
+    Dado que existem registros de auditoria para motores NATIVE e APACHE_KIE_DMN
+    Quando o auditor acessa "/audit/:decisionId"
+    Então o Portal deve exibir aviso "Campos sensíveis mascarados (LGPD)"
+    E renderizar as condições avaliadas (TRUE/FALSE) para NATIVE ou nós DRD e mensagens FEEL para APACHE_KIE_DMN
+```
+
+### Matriz de Rastreabilidade (`RN <-> CA <-> CT <-> Camada de Teste`)
+
+| Regra | Critério | Cenário | Camada de Teste |
+| :--- | :--- | :--- | :--- |
+| `RN-025` | `CA-01` | `CT-01` | Unitário (`engine-runtime` / `kie-engine-runtime`) |
+| `RN-025` | `CA-02` | `CT-02` | Unitário (`decision-core` `PiiMasker`) + Runtimes |
+| `RN-008`, `RN-025` | `CA-03` | `CT-03` | Unitário (`AuditEventDispatcher`) |
+| `RN-025` | `CA-04` | `CT-04` | Testcontainers (`Onda2ExperimentationExplainabilityIT`) |
+| `RN-025` | `CA-04` | `CT-05` | Unitário + `@WebMvcTest` |
+| `RN-013`, `RN-025` | `CA-05` | `CT-06` | Vitest + Playwright E2E |
 
 ---
 
 ## Camada 4 — Registro de Entrega e Sincronização (`escrever-documentacao`)
 
-> *A ser preenchida ao concluir implementação, testes e validação local.*
+- **Data de conclusão:** `2026-12-25`
+- **Status:** `concluida` (`RN-025` promovida para `ativa` em `regras-negocio.md`; `ADR-0007` aceita)
+- **Evidências reais verificadas:**
+  - **Pureza hexagonal:** `HEXAGONAL_PURITY_OK (0 violations)`.
+  - **Reactor Maven (`.\mvnw.cmd verify` com Testcontainers `mongo:8` + `apache/kafka:4.2.2`):** **`456/456`** (`0` falhas, `0` erros, `0` skips) — `decision-core`: `84`; `control-plane`: `249` unitários/`@WebMvcTest` (incl. `AuditServicesTest`) + `22` ITs (incl. `Onda2ExperimentationExplainabilityIT`); `engine-runtime`: `50` + `1` IT; `kie-engine-runtime`: `49` + `1` IT.
+  - **PITest (`>= 80%`, sem exclusões):** `decision-core` **`81%`** (`666/825`, linha `95%`), `control-plane` **`80%`** (`1124/1405`, linha `97%`, força `83%`), `engine-runtime` **`86%`** (`111/129`, linha `100%`, `0` noCov), `kie-engine-runtime` **`85%`** (`135/159`, linha `100%`, `0` noCov).
+  - **Frontend Angular 22+:** Vitest `70/70` arquivos / `180/180` testes; `ng build` Initial `301.15 kB` (`82.58 kB` gzip); StrykerJS Onda 2 **`83.80%`** (`audit.store.ts` `76.19%`, `0` sem cobertura); Playwright E2E `17/17` (incluindo `e2e/onda2-experimentation-explainability.spec.ts`).
+  - **Smoke live & cleanup:** `control-plane` `/actuator/health` `UP`, `GET /api/v1/audit/decisions` `HTTP 200`, `docker compose down` (sem `-v`) e `ALL_PORTS_FREE`.
+- **Nota:** checkbox visual para `pii` no `contract-fields-editor` ficou opcional para evolução futura (API/modelo `engine.model.ts` e mascaramento via `auditPolicy.maskedFields` nos formulários já estão ativos e verificados).
+- **Docs sincronizados:** `ADR-0007`, `regras-negocio.md`, `contratos-rest-control-plane.md`, `contratos-rest-engine-runtime.md`, `contratos-rest-kie-engine-runtime.md`, `README.md`, `CHANGELOG.md`, `EP-007` e `estado-sessao.md`.

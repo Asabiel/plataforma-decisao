@@ -37,7 +37,20 @@ public class KieDmnEvaluatorAdapter implements KieDmnEvaluatorPort {
 
     @Override
     public KieDmnEvaluationResult evaluate(String dmnXml, Map<String, Object> input, List<String> decisionNames) {
+        return compile(dmnXml).evaluate(input, decisionNames);
+    }
+
+    @Override
+    public CompiledDmnHandle compile(String dmnXml) {
         CompiledKieDmn compiled = modelValidator.compileValidatedModel(dmnXml);
+        return (input, decisionNames) -> evaluateCompiled(compiled, input, decisionNames);
+    }
+
+    private KieDmnEvaluationResult evaluateCompiled(
+        CompiledKieDmn compiled,
+        Map<String, Object> input,
+        List<String> decisionNames
+    ) {
 
         DMNContext context = compiled.runtime().newContext();
         if (input != null) {

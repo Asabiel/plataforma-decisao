@@ -79,6 +79,8 @@ class TopologyControlPlaneIT {
         kafkaContainer.start();
         ensureTopicsExist();
         registry.add("app.topology.consumer.auto-startup", () -> "true");
+        registry.add("app.audit.consumer.auto-startup", () -> "false");
+        registry.add("app.experiment.shadow-consumer.auto-startup", () -> "false");
         registry.add("app.topology.heartbeat-timeout-seconds", () -> "30");
         registry.add("app.topology.consumer.retry.initial-interval-ms", () -> "50");
         registry.add("app.topology.consumer.retry.max-attempts", () -> "1");
@@ -107,7 +109,9 @@ class TopologyControlPlaneIT {
         mongoTemplate.remove(new Query(), "rule_drafts");
         mongoTemplate.remove(new Query(), "rule_snapshots");
         for (MessageListenerContainer container : kafkaRegistry.getListenerContainers()) {
-            ContainerTestUtils.waitForAssignment(container, 1);
+            if (container.isRunning()) {
+                ContainerTestUtils.waitForAssignment(container, 1);
+            }
         }
     }
 

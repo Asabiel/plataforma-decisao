@@ -13,6 +13,10 @@ public record OutputFieldRequest(
     @NotNull(message = "Tipo do campo de saída é obrigatório.")
     FieldType type,
     @Size(max = 255, message = "Descrição do campo não pode exceder 255 caracteres.")
-    String description
+    String description,
+    Boolean pii
 ) {
+    public OutputFieldRequest(String name, FieldType type, String description) {
+        this(name, type, description, false);
+    }
 }

@@ -1,7 +1,22 @@
 package com.plataformadecisao.controlplane.engine.adapter.in.web;
 
 import com.plataformadecisao.controlplane.analysis.domain.exception.StaticAnalysisBlockedException;
+import com.plataformadecisao.controlplane.audit.domain.exception.AuditExceptions.AuditRecordNotFoundException;
+import com.plataformadecisao.controlplane.audit.domain.exception.AuditExceptions.InvalidAuditPolicyException;
+import com.plataformadecisao.controlplane.audit.domain.exception.AuditExceptions.InvalidAuditQueryException;
+import com.plataformadecisao.controlplane.backtest.domain.exception.BacktestExceptions.BacktestFileTooLargeException;
+import com.plataformadecisao.controlplane.backtest.domain.exception.BacktestExceptions.BacktestInvalidStateException;
+import com.plataformadecisao.controlplane.backtest.domain.exception.BacktestExceptions.BacktestNotFoundException;
+import com.plataformadecisao.controlplane.backtest.domain.exception.BacktestExceptions.BacktestRowLimitExceededException;
+import com.plataformadecisao.controlplane.backtest.domain.exception.BacktestExceptions.InvalidBacktestConfigException;
 import com.plataformadecisao.controlplane.engine.adapter.in.web.dto.FieldViolationResponse;
+import com.plataformadecisao.controlplane.experiment.domain.exception.ExperimentExceptions.ActiveExperimentConflictException;
+import com.plataformadecisao.controlplane.experiment.domain.exception.ExperimentExceptions.ExperimentAlreadyActiveException;
+import com.plataformadecisao.controlplane.experiment.domain.exception.ExperimentExceptions.ExperimentConcurrencyException;
+import com.plataformadecisao.controlplane.experiment.domain.exception.ExperimentExceptions.ExperimentIdempotencyConflictException;
+import com.plataformadecisao.controlplane.experiment.domain.exception.ExperimentExceptions.ExperimentInvalidStateException;
+import com.plataformadecisao.controlplane.experiment.domain.exception.ExperimentExceptions.ExperimentNotFoundException;
+import com.plataformadecisao.controlplane.experiment.domain.exception.ExperimentExceptions.InvalidExperimentConfigException;
 import com.plataformadecisao.controlplane.governance.domain.exception.GovernanceExceptions.ChangeRequestInvalidStateException;
 import com.plataformadecisao.controlplane.governance.domain.exception.GovernanceExceptions.ChangeRequestNotFoundException;
 import com.plataformadecisao.controlplane.governance.domain.exception.GovernanceExceptions.ChangeRequestStaleException;
@@ -64,6 +79,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 /**
  * Traduz exceções de domínio e de borda em respostas {@link ProblemDetail} (RFC 9457).
@@ -430,6 +446,92 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ChangeRequestInvalidStateException.class)
     ResponseEntity<ProblemDetail> onChangeRequestInvalidState(ChangeRequestInvalidStateException ex, HttpServletRequest request) {
         return build(HttpStatus.CONFLICT, "invalid-state", "Estado inválido",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(AuditRecordNotFoundException.class)
+    ResponseEntity<ProblemDetail> onAuditNotFound(AuditRecordNotFoundException ex, HttpServletRequest request) {
+        return build(HttpStatus.NOT_FOUND, "audit-record-not-found", "Registro de auditoria não encontrado",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(InvalidAuditQueryException.class)
+    ResponseEntity<ProblemDetail> onInvalidAuditQuery(InvalidAuditQueryException ex, HttpServletRequest request) {
+        return build(HttpStatus.BAD_REQUEST, VALIDATION_SLUG, VALIDATION_TITLE,
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(InvalidAuditPolicyException.class)
+    ResponseEntity<ProblemDetail> onInvalidAuditPolicy(InvalidAuditPolicyException ex, HttpServletRequest request) {
+        return build(HttpStatus.UNPROCESSABLE_CONTENT, BUSINESS_SLUG, BUSINESS_TITLE,
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(ExperimentNotFoundException.class)
+    ResponseEntity<ProblemDetail> onExperimentNotFound(ExperimentNotFoundException ex, HttpServletRequest request) {
+        return build(HttpStatus.NOT_FOUND, "experiment-not-found", "Experimento não encontrado",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler({ExperimentAlreadyActiveException.class, ActiveExperimentConflictException.class})
+    ResponseEntity<ProblemDetail> onExperimentConflict(RuntimeException ex, HttpServletRequest request) {
+        String code = ex instanceof ExperimentAlreadyActiveException e ? e.getCode() : ((ActiveExperimentConflictException) ex).getCode();
+        return build(HttpStatus.CONFLICT, "experiment-conflict", "Conflito de experimento ativo",
+            ex.getMessage(), code, List.of(), request);
+    }
+
+    @ExceptionHandler(ExperimentConcurrencyException.class)
+    ResponseEntity<ProblemDetail> onExperimentConcurrency(ExperimentConcurrencyException ex, HttpServletRequest request) {
+        return build(HttpStatus.CONFLICT, "optimistic-lock-conflict", "Conflito de concorrência otimista",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(ExperimentInvalidStateException.class)
+    ResponseEntity<ProblemDetail> onExperimentInvalidState(ExperimentInvalidStateException ex, HttpServletRequest request) {
+        return build(HttpStatus.CONFLICT, "invalid-state", "Estado inválido do experimento",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(ExperimentIdempotencyConflictException.class)
+    ResponseEntity<ProblemDetail> onExperimentIdempotency(ExperimentIdempotencyConflictException ex, HttpServletRequest request) {
+        return build(HttpStatus.CONFLICT, "idempotency-conflict", "Conflito de idempotência",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(InvalidExperimentConfigException.class)
+    ResponseEntity<ProblemDetail> onInvalidExperimentConfig(InvalidExperimentConfigException ex, HttpServletRequest request) {
+        return build(HttpStatus.UNPROCESSABLE_CONTENT, BUSINESS_SLUG, "Configuração de experimento inválida",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(BacktestNotFoundException.class)
+    ResponseEntity<ProblemDetail> onBacktestNotFound(BacktestNotFoundException ex, HttpServletRequest request) {
+        return build(HttpStatus.NOT_FOUND, "backtest-not-found", "Job de backtesting não encontrado",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(BacktestFileTooLargeException.class)
+    ResponseEntity<ProblemDetail> onBacktestFileTooLarge(BacktestFileTooLargeException ex, HttpServletRequest request) {
+        return build(HttpStatus.CONTENT_TOO_LARGE, "backtest-file-too-large", "Arquivo acima do limite permitido",
+            ex.getMessage(), ex.getCode(), List.of(), request);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ResponseEntity<ProblemDetail> onMaxUploadSize(MaxUploadSizeExceededException ex, HttpServletRequest request) {
+        return build(HttpStatus.CONTENT_TOO_LARGE, "backtest-file-too-large", "Arquivo acima do limite permitido",
+            "Tamanho máximo de upload excedido (RN-024).", "BACKTEST_FILE_TOO_LARGE", List.of(), request);
+    }
+
+    @ExceptionHandler({BacktestRowLimitExceededException.class, InvalidBacktestConfigException.class})
+    ResponseEntity<ProblemDetail> onBacktestConfigError(RuntimeException ex, HttpServletRequest request) {
+        String code = ex instanceof BacktestRowLimitExceededException e ? e.getCode() : ((InvalidBacktestConfigException) ex).getCode();
+        return build(HttpStatus.UNPROCESSABLE_CONTENT, BUSINESS_SLUG, "Configuração de backtesting inválida",
+            ex.getMessage(), code, List.of(), request);
+    }
+
+    @ExceptionHandler(BacktestInvalidStateException.class)
+    ResponseEntity<ProblemDetail> onBacktestInvalidState(BacktestInvalidStateException ex, HttpServletRequest request) {
+        return build(HttpStatus.CONFLICT, "invalid-state", "Estado inválido do backtesting",
             ex.getMessage(), ex.getCode(), List.of(), request);
     }
 

@@ -1,8 +1,17 @@
 package com.plataformadecisao.runtime.evaluation.application.service;
 
+import com.plataformadecisao.core.audit.AuditPolicy;
+import com.plataformadecisao.core.audit.DecisionAuditRecord;
+import com.plataformadecisao.core.audit.PiiMasker;
 import com.plataformadecisao.core.evaluation.EvaluationResult;
 import com.plataformadecisao.core.evaluation.RuleEvaluator;
+import com.plataformadecisao.core.experiment.DecisionVariant;
+import com.plataformadecisao.core.experiment.DeterministicTrafficSplitter;
+import com.plataformadecisao.core.experiment.ExperimentMode;
+import com.plataformadecisao.core.experiment.ExperimentPolicy;
+import com.plataformadecisao.core.experiment.ExperimentStatus;
 import com.plataformadecisao.runtime.evaluation.domain.exception.EngineSnapshotNotLoadedException;
+import com.plataformadecisao.runtime.evaluation.domain.model.ActiveExperimentSlot;
 import com.plataformadecisao.runtime.evaluation.domain.model.ActiveRuleSnapshot;
 import com.plataformadecisao.runtime.evaluation.domain.model.RuntimeEvaluationOutcome;
 import com.plataformadecisao.runtime.evaluation.domain.model.RuntimeIdentity;
@@ -10,17 +19,25 @@ import com.plataformadecisao.runtime.evaluation.domain.model.RuntimeState;
 import com.plataformadecisao.runtime.evaluation.domain.port.in.EvaluateDecisionUseCase;
 import com.plataformadecisao.runtime.evaluation.domain.port.in.GetRuntimeStateUseCase;
 import com.plataformadecisao.runtime.evaluation.domain.port.out.ActiveSnapshotStorePort;
+import com.plataformadecisao.runtime.evaluation.domain.port.out.AuditEventDispatcherPort;
 import com.plataformadecisao.runtime.evaluation.domain.port.out.ExecutionRateTrackerPort;
+import com.plataformadecisao.runtime.evaluation.domain.port.out.ExperimentSlotStorePort;
 import com.plataformadecisao.runtime.evaluation.domain.port.out.RuntimeMetricsPort;
+import com.plataformadecisao.runtime.evaluation.domain.port.out.ShadowEvaluationDispatcherPort;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
  * Serviço de aplicação lock-free para avaliação síncrona em memória sem acesso a rede ou MongoDB (RN-008).
- * Por conformidade LGPD, jamais registra payload {@code input} ou {@code output} em log.
+ * Suporta Shadow Mode / Champion-Challenger (RN-023) e trilha de auditoria LGPD não-bloqueante (RN-025).
  */
 public class RuntimeEvaluationService implements EvaluateDecisionUseCase, GetRuntimeStateUseCase {
 
@@ -33,6 +50,11 @@ public class RuntimeEvaluationService implements EvaluateDecisionUseCase, GetRun
     private final ExecutionRateTrackerPort executionRateTracker;
     private final String nodeName;
     private final String podNamespace;
+    private ExperimentSlotStorePort experimentSlotStore = ExperimentSlotStorePort.NOOP;
+    private ShadowEvaluationDispatcherPort shadowDispatcher = ShadowEvaluationDispatcherPort.NOOP;
+    private AuditEventDispatcherPort auditDispatcher = AuditEventDispatcherPort.NOOP;
+    private String maskingSalt = "";
+    private boolean includeTrace = true;
 
     public RuntimeEvaluationService(
         RuntimeIdentity identity,
@@ -61,10 +83,49 @@ public class RuntimeEvaluationService implements EvaluateDecisionUseCase, GetRun
         this.podNamespace = (podNamespace == null || podNamespace.isBlank()) ? null : podNamespace.trim();
     }
 
+    public void configureOnda2(
+        ExperimentSlotStorePort experimentSlotStore,
+        ShadowEvaluationDispatcherPort shadowDispatcher,
+        AuditEventDispatcherPort auditDispatcher,
+        String maskingSalt,
+        boolean includeTrace
+    ) {
+        this.experimentSlotStore = experimentSlotStore == null ? ExperimentSlotStorePort.NOOP : experimentSlotStore;
+        this.shadowDispatcher = shadowDispatcher == null ? ShadowEvaluationDispatcherPort.NOOP : shadowDispatcher;
+        this.auditDispatcher = auditDispatcher == null ? AuditEventDispatcherPort.NOOP : auditDispatcher;
+        this.maskingSalt = maskingSalt == null ? "" : maskingSalt;
+        this.includeTrace = includeTrace;
+    }
+
     @Override
     public RuntimeEvaluationOutcome evaluate(Map<String, Object> rawInput) {
-        ActiveRuleSnapshot snapshot = snapshotStore.current()
-            .orElseThrow(() -> new EngineSnapshotNotLoadedException(identity.configuredEngineKey().value()));
+        return evaluate(rawInput, null, null);
+    }
+
+    @Override
+    public RuntimeEvaluationOutcome evaluate(Map<String, Object> rawInput, String routingKey, String correlationId) {
+        String decisionId = UUID.randomUUID().toString();
+        Optional<ActiveExperimentSlot> activeSlotOpt = experimentSlotStore.activeSlot()
+            .filter(s -> s.policy().status() == ExperimentStatus.ACTIVE);
+
+        ActiveRuleSnapshot snapshot;
+        DecisionVariant variant = DecisionVariant.CHAMPION;
+        ActiveExperimentSlot shadowSlot = null;
+
+        if (activeSlotOpt.isPresent()) {
+            ActiveExperimentSlot slot = activeSlotOpt.get();
+            ExperimentPolicy policy = slot.policy();
+            if (policy.mode() == ExperimentMode.SHADOW) {
+                snapshot = slot.championSnapshot();
+                shadowSlot = slot;
+            } else {
+                variant = DeterministicTrafficSplitter.selectVariant(policy, routingKey, rawInput, correlationId);
+                snapshot = variant == DecisionVariant.CHALLENGER ? slot.challengerSnapshot() : slot.championSnapshot();
+            }
+        } else {
+            snapshot = snapshotStore.current()
+                .orElseThrow(() -> new EngineSnapshotNotLoadedException(identity.configuredEngineKey().value()));
+        }
 
         EvaluationResult result = ruleEvaluator.evaluate(
             snapshot.ruleDefinition(),
@@ -80,11 +141,30 @@ public class RuntimeEvaluationService implements EvaluateDecisionUseCase, GetRun
             result.fallbackApplied(),
             result.durationMicros()
         );
+
+        if (shadowSlot != null) {
+            shadowDispatcher.dispatch(
+                shadowSlot.policy(),
+                shadowSlot.championSnapshot(),
+                shadowSlot.challengerSnapshot(),
+                rawInput,
+                decisionId,
+                result.output(),
+                result.matched(),
+                result.appliedRuleId(),
+                evaluationTimeMs
+            );
+        }
+
+        emitAuditNonBlocking(decisionId, correlationId, snapshot, variant.name(), rawInput, result, evaluationTimeMs);
+
         log.info(
-            "Decisão avaliada: engineKey={}, instanceId={}, ruleVersion={}, matched={}, fallbackApplied={}, appliedRuleId={}, evaluationTimeMs={}",
+            "Decisão avaliada: decisionId={}, engineKey={}, instanceId={}, ruleVersion={}, variant={}, matched={}, fallbackApplied={}, appliedRuleId={}, evaluationTimeMs={}",
+            decisionId,
             identity.configuredEngineKey().value(),
             identity.instanceId(),
             snapshot.versionNumber(),
+            variant,
             result.matched(),
             result.fallbackApplied(),
             result.appliedRuleId(),
@@ -99,8 +179,46 @@ public class RuntimeEvaluationService implements EvaluateDecisionUseCase, GetRun
             result.appliedRuleId(),
             result.output(),
             evaluationTimeMs,
-            identity.instanceId()
+            identity.instanceId(),
+            decisionId,
+            variant.name()
         );
+    }
+
+    private void emitAuditNonBlocking(
+        String decisionId,
+        String correlationId,
+        ActiveRuleSnapshot snapshot,
+        String variant,
+        Map<String, Object> rawInput,
+        EvaluationResult result,
+        double evaluationTimeMs
+    ) {
+        AuditPolicy ap = snapshot.auditPolicy();
+        if (!ap.enabled() || ap.sampleRate() <= 0.0) {
+            return;
+        }
+        if (ap.sampleRate() < 1.0 && ThreadLocalRandom.current().nextDouble() >= ap.sampleRate()) {
+            return;
+        }
+        Map<String, Object> maskedIn = PiiMasker.maskMap(rawInput, ap.maskedFieldSet(), ap.maskingMode(), maskingSalt);
+        Map<String, Object> maskedOut = PiiMasker.maskMap(result.output(), ap.maskedFieldSet(), ap.maskingMode(), maskingSalt);
+        List<Map<String, Object>> trace = includeTrace
+            ? result.evaluatedRules().stream().map(rt -> {
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("ruleId", rt.ruleId());
+                m.put("order", rt.order());
+                m.put("priority", rt.priority());
+                m.put("status", rt.status().name());
+                m.put("conditions", rt.conditionResults());
+                return m;
+            }).toList()
+            : List.of();
+        auditDispatcher.enqueue(new DecisionAuditRecord(
+            decisionId, correlationId, "NATIVE", snapshot.engineKey().value(), snapshot.versionNumber(),
+            variant, identity.instanceId(), result.matched(), result.appliedRuleId(), false,
+            evaluationTimeMs, maskedIn, maskedOut, trace, Instant.now()
+        ));
     }
 
     @Override

@@ -10,6 +10,10 @@ import java.util.Map;
 public record EvaluateKieDmnRequest(
     @NotNull(message = "O objeto 'input' é obrigatório.")
     Map<String, Object> input,
-    List<String> decisionNames
+    List<String> decisionNames,
+    String routingKey
 ) {
+    public EvaluateKieDmnRequest(Map<String, Object> input, List<String> decisionNames) {
+        this(input, decisionNames, null);
+    }
 }

@@ -1,5 +1,6 @@
 package com.plataformadecisao.kieruntime.evaluation.domain.model;
 
+import com.plataformadecisao.core.audit.AuditPolicy;
 import com.plataformadecisao.core.engine.EngineKey;
 import java.time.Instant;
 import java.util.Objects;
@@ -13,8 +14,20 @@ public record KieDmnSnapshotCandidate(
     int versionNumber,
     String dmnXml,
     String checksumSha256,
-    Instant publishedAt
+    Instant publishedAt,
+    AuditPolicy auditPolicy
 ) {
+
+    public KieDmnSnapshotCandidate(
+        String eventId,
+        EngineKey engineKey,
+        int versionNumber,
+        String dmnXml,
+        String checksumSha256,
+        Instant publishedAt
+    ) {
+        this(eventId, engineKey, versionNumber, dmnXml, checksumSha256, publishedAt, AuditPolicy.DEFAULT);
+    }
 
     public KieDmnSnapshotCandidate {
         if (eventId != null && eventId.isBlank()) {
@@ -31,5 +44,6 @@ public record KieDmnSnapshotCandidate(
             throw new IllegalArgumentException("checksumSha256 é obrigatório.");
         }
         checksumSha256 = checksumSha256.trim();
+        auditPolicy = auditPolicy == null ? AuditPolicy.DEFAULT : auditPolicy;
     }
 }

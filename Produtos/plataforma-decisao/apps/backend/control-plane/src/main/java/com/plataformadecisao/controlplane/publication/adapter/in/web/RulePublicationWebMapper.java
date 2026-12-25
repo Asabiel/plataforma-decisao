@@ -61,7 +61,9 @@ public class RulePublicationWebMapper {
             snapshot.rollbackOfVersion(),
             snapshot.rollbackReason(),
             snapshot.staticAnalysisSummary(),
-            snapshot.approvedBy()
+            snapshot.approvedBy(),
+            snapshot.auditPolicy(),
+            snapshot.promotedFromExperimentId()
         );
     }
 

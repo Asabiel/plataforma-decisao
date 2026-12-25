@@ -1,5 +1,6 @@
 package com.plataformadecisao.controlplane.publication.adapter.out.persistence;
 
+import com.plataformadecisao.controlplane.engine.adapter.out.persistence.EngineDocument.AuditPolicySubdocument;
 import com.plataformadecisao.controlplane.engine.adapter.out.persistence.EngineDocument.InputFieldSubdocument;
 import com.plataformadecisao.controlplane.engine.adapter.out.persistence.EngineDocument.OutputFieldSubdocument;
 import com.plataformadecisao.controlplane.ruleset.adapter.out.persistence.RuleDraftDocument.DecisionRuleSubdocument;
@@ -51,6 +52,8 @@ public class RuleSnapshotDocument {
     private String rollbackReason;
     private StaticAnalysisSummary staticAnalysisSummary;
     private String approvedBy;
+    private AuditPolicySubdocument auditPolicy;
+    private String promotedFromExperimentId;
 
     public RuleSnapshotDocument() {
     }
@@ -219,6 +222,22 @@ public class RuleSnapshotDocument {
 
     public void setApprovedBy(String approvedBy) {
         this.approvedBy = approvedBy;
+    }
+
+    public AuditPolicySubdocument getAuditPolicy() {
+        return auditPolicy;
+    }
+
+    public void setAuditPolicy(AuditPolicySubdocument auditPolicy) {
+        this.auditPolicy = auditPolicy;
+    }
+
+    public String getPromotedFromExperimentId() {
+        return promotedFromExperimentId;
+    }
+
+    public void setPromotedFromExperimentId(String promotedFromExperimentId) {
+        this.promotedFromExperimentId = promotedFromExperimentId;
     }
 
     public static class ContractSnapshotSubdocument {

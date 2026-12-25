@@ -69,6 +69,9 @@ app:
       kie-rules-published: ${APP_KAFKA_TOPICS_KIE_RULES_PUBLISHED:plataforma-decisao.kie.rules.published.v1}
       kie-rules-published-dlt: ${APP_KAFKA_TOPICS_KIE_RULES_PUBLISHED_DLT:plataforma-decisao.kie.rules.published.v1-dlt}
       runtime-heartbeat: ${APP_KAFKA_TOPICS_RUNTIME_HEARTBEAT:plataforma-decisao.runtime.heartbeat.v1}
+      experiments-policy: ${APP_KAFKA_TOPICS_EXPERIMENTS_POLICY:plataforma-decisao.experiments.policy.v1}
+      experiments-shadow: ${APP_KAFKA_TOPICS_EXPERIMENTS_SHADOW:plataforma-decisao.experiments.shadow.v1}
+      decisions-audit: ${APP_KAFKA_TOPICS_DECISIONS_AUDIT:plataforma-decisao.decisions.audit.v1}
     consumer:
       auto-startup: ${APP_KAFKA_CONSUMER_AUTO_STARTUP:true}
       group-prefix: ${APP_KAFKA_CONSUMER_GROUP_PREFIX:plataforma-decisao.kie-engine-runtime}
@@ -81,3 +84,11 @@ app:
     initial-delay-ms: ${HEARTBEAT_INITIAL_DELAY_MS:1000}
     interval-ms: ${HEARTBEAT_INTERVAL_MS:10000}
     send-timeout-ms: ${HEARTBEAT_SEND_TIMEOUT_MS:2000}
+  audit:
+    enabled: ${APP_AUDIT_ENABLED:true}
+    masking-salt: ${APP_AUDIT_MASKING_SALT:local-dev-salt}
+    include-trace: ${APP_AUDIT_INCLUDE_TRACE:true}
+    queue-capacity: ${APP_AUDIT_QUEUE_CAPACITY:4096}
+  experiment:
+    shadow-queue-capacity: ${APP_EXPERIMENT_SHADOW_QUEUE_CAPACITY:2048}
+    shadow-sample-rate: ${APP_EXPERIMENT_SHADOW_SAMPLE_RATE:0.1}

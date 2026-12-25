@@ -1,5 +1,6 @@
 package com.plataformadecisao.runtime.evaluation.domain.model;
 
+import com.plataformadecisao.core.audit.AuditPolicy;
 import com.plataformadecisao.core.engine.EngineContract;
 import com.plataformadecisao.core.engine.EngineKey;
 import com.plataformadecisao.core.rule.RuleDefinition;
@@ -16,8 +17,21 @@ public record IncomingRuleSnapshot(
     EngineContract contract,
     RuleDefinition ruleDefinition,
     String checksumSha256,
-    Instant publishedAt
+    Instant publishedAt,
+    AuditPolicy auditPolicy
 ) {
+
+    public IncomingRuleSnapshot(
+        String eventId,
+        EngineKey engineKey,
+        int versionNumber,
+        EngineContract contract,
+        RuleDefinition ruleDefinition,
+        String checksumSha256,
+        Instant publishedAt
+    ) {
+        this(eventId, engineKey, versionNumber, contract, ruleDefinition, checksumSha256, publishedAt, AuditPolicy.DEFAULT);
+    }
 
     public IncomingRuleSnapshot {
         eventId = (eventId == null || eventId.isBlank()) ? null : eventId.trim();
@@ -32,6 +46,7 @@ public record IncomingRuleSnapshot(
         }
         checksumSha256 = checksumSha256.trim();
         Objects.requireNonNull(publishedAt, "O instante publishedAt recebido é obrigatório.");
+        auditPolicy = auditPolicy == null ? AuditPolicy.DEFAULT : auditPolicy;
     }
 
     public ActiveRuleSnapshot toActiveSnapshot(Instant loadedAt) {
@@ -42,7 +57,8 @@ public record IncomingRuleSnapshot(
             ruleDefinition,
             checksumSha256,
             publishedAt,
-            loadedAt
+            loadedAt,
+            auditPolicy
         );
     }
 }

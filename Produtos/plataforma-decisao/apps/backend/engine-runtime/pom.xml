@@ -110,6 +110,9 @@
                         <mutator>DEFAULTS</mutator>
                     </mutators>
                     <threads>4</threads>
+                    <jvmArgs>
+                        <param>-javaagent:${net.bytebuddy:byte-buddy-agent:jar}</param>
+                    </jvmArgs>
                     <outputFormats>
                         <outputFormat>HTML</outputFormat>
                         <outputFormat>XML</outputFormat>

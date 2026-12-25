@@ -3,12 +3,13 @@ package com.plataformadecisao.controlplane.kiedmn.domain.model;
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.InvalidKieEngineMetadataException;
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieDmnPayloadTooLargeException;
 import com.plataformadecisao.core.analysis.StaticAnalysisSummary;
+import com.plataformadecisao.core.audit.AuditPolicy;
 import com.plataformadecisao.core.engine.EngineKey;
 import java.time.Instant;
 import java.util.Objects;
 
 /**
- * Snapshot imutável de um modelo DMN publicado em {@code kie_snapshots} (RN-006, RN-014, RN-019, RN-020, RN-022).
+ * Snapshot imutável de um modelo DMN publicado em {@code kie_snapshots} (RN-006, RN-014, RN-019, RN-020, RN-022, RN-023, RN-025).
  */
 public record KieDmnSnapshot(
     String id,
@@ -25,7 +26,9 @@ public record KieDmnSnapshot(
     Integer rollbackOfVersion,
     String rollbackReason,
     StaticAnalysisSummary staticAnalysisSummary,
-    String approvedBy
+    String approvedBy,
+    AuditPolicy auditPolicy,
+    String promotedFromExperimentId
 ) {
 
     public static final int MAX_RELEASE_NOTES_LENGTH = 500;
@@ -45,7 +48,29 @@ public record KieDmnSnapshot(
         Instant publishedAt
     ) {
         this(id, engineKey, versionNumber, dmnXml, modelSummary, xmlSizeBytes, checksumSha256,
-            releaseNotes, publicationDispatch, publishedBy, publishedAt, null, null, null, null);
+            releaseNotes, publicationDispatch, publishedBy, publishedAt, null, null, null, null, null, null);
+    }
+
+    public KieDmnSnapshot(
+        String id,
+        EngineKey engineKey,
+        int versionNumber,
+        String dmnXml,
+        KieDmnModelSummary modelSummary,
+        int xmlSizeBytes,
+        String checksumSha256,
+        String releaseNotes,
+        KiePublicationDispatch publicationDispatch,
+        String publishedBy,
+        Instant publishedAt,
+        Integer rollbackOfVersion,
+        String rollbackReason,
+        StaticAnalysisSummary staticAnalysisSummary,
+        String approvedBy
+    ) {
+        this(id, engineKey, versionNumber, dmnXml, modelSummary, xmlSizeBytes, checksumSha256,
+            releaseNotes, publicationDispatch, publishedBy, publishedAt,
+            rollbackOfVersion, rollbackReason, staticAnalysisSummary, approvedBy, null, null);
     }
 
     public KieDmnSnapshot {
@@ -79,13 +104,16 @@ public record KieDmnSnapshot(
         }
         rollbackReason = normalizeOptional(rollbackReason, MAX_RELEASE_NOTES_LENGTH);
         approvedBy = normalizeOptional(approvedBy, MAX_PUBLISHED_BY_LENGTH);
+        auditPolicy = auditPolicy == null ? AuditPolicy.DEFAULT : auditPolicy;
+        promotedFromExperimentId = normalizeOptional(promotedFromExperimentId, MAX_PUBLISHED_BY_LENGTH);
     }
 
     public KieDmnSnapshot withPublicationDispatch(KiePublicationDispatch updatedDispatch) {
         return new KieDmnSnapshot(
             id, engineKey, versionNumber, dmnXml, modelSummary, xmlSizeBytes, checksumSha256,
             releaseNotes, updatedDispatch, publishedBy, publishedAt,
-            rollbackOfVersion, rollbackReason, staticAnalysisSummary, approvedBy
+            rollbackOfVersion, rollbackReason, staticAnalysisSummary, approvedBy,
+            auditPolicy, promotedFromExperimentId
         );
     }
 

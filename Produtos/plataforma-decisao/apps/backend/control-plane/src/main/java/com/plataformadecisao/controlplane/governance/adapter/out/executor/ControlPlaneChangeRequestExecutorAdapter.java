@@ -2,6 +2,9 @@ package com.plataformadecisao.controlplane.governance.adapter.out.executor;
 
 import com.plataformadecisao.controlplane.engine.domain.model.DecisionEngine;
 import com.plataformadecisao.controlplane.engine.domain.port.out.EngineRepositoryPort;
+import com.plataformadecisao.controlplane.experiment.application.service.ExperimentManagementService;
+import com.plataformadecisao.controlplane.experiment.application.service.ExperimentManagementService.CreateExperimentCommand;
+import com.plataformadecisao.controlplane.experiment.domain.model.Experiment;
 import com.plataformadecisao.controlplane.governance.domain.model.ActorPrincipal;
 import com.plataformadecisao.controlplane.governance.domain.model.ChangeRequest;
 import com.plataformadecisao.controlplane.governance.domain.port.out.ChangeRequestExecutorPort;
@@ -18,13 +21,17 @@ import com.plataformadecisao.controlplane.publication.domain.port.in.PublishRule
 import com.plataformadecisao.controlplane.ruleset.domain.model.RuleDraft;
 import com.plataformadecisao.controlplane.ruleset.domain.port.out.RuleDraftRepositoryPort;
 import com.plataformadecisao.core.engine.EngineKey;
+import com.plataformadecisao.core.experiment.ExperimentMode;
+import com.plataformadecisao.core.experiment.ExperimentStatus;
 import com.plataformadecisao.core.publication.DmnSnapshotChecksum;
 import com.plataformadecisao.core.publication.RuleSnapshotChecksum;
+import java.util.Map;
 import java.util.Objects;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 /**
- * Executa publicações e rollbacks aprovados no fluxo 4-olhos e valida frescor (staleness) (US-021, RN-022).
+ * Executa publicações, rollbacks e experimentos aprovados no fluxo 4-olhos e valida frescor (staleness) (US-021, US-022, RN-022, RN-023).
  */
 @Component
 public class ControlPlaneChangeRequestExecutorAdapter implements ChangeRequestExecutorPort {
@@ -37,6 +44,7 @@ public class ControlPlaneChangeRequestExecutorAdapter implements ChangeRequestEx
     private final PublishKieDmnVersionUseCase publishKieUseCase;
     private final RollbackRuleVersionService rollbackRuleService;
     private final RollbackKieDmnVersionService rollbackKieService;
+    private final ObjectProvider<ExperimentManagementService> experimentServiceProvider;
 
     public ControlPlaneChangeRequestExecutorAdapter(
         EngineRepositoryPort engineRepository,
@@ -46,7 +54,8 @@ public class ControlPlaneChangeRequestExecutorAdapter implements ChangeRequestEx
         PublishRuleVersionUseCase publishRuleUseCase,
         PublishKieDmnVersionUseCase publishKieUseCase,
         RollbackRuleVersionService rollbackRuleService,
-        RollbackKieDmnVersionService rollbackKieService
+        RollbackKieDmnVersionService rollbackKieService,
+        ObjectProvider<ExperimentManagementService> experimentServiceProvider
     ) {
         this.engineRepository = engineRepository;
         this.draftRepository = draftRepository;
@@ -56,6 +65,7 @@ public class ControlPlaneChangeRequestExecutorAdapter implements ChangeRequestEx
         this.publishKieUseCase = publishKieUseCase;
         this.rollbackRuleService = rollbackRuleService;
         this.rollbackKieService = rollbackKieService;
+        this.experimentServiceProvider = experimentServiceProvider;
     }
 
     @Override
@@ -91,6 +101,19 @@ public class ControlPlaneChangeRequestExecutorAdapter implements ChangeRequestEx
                 .map(KieEngine::latestPublishedVersion)
                 .map(v -> Objects.equals(v.longValue(), request.targetDraftVersion()))
                 .orElse(false);
+            case ACTIVATE_EXPERIMENT -> {
+                ExperimentManagementService expSvc = experimentServiceProvider.getIfAvailable();
+                yield expSvc != null && !expSvc.hasActiveExperiment(request.engineType(), request.engineKey());
+            }
+            case PROMOTE_EXPERIMENT -> {
+                ExperimentManagementService expSvc = experimentServiceProvider.getIfAvailable();
+                String expId = request.payloadSnapshot() == null ? null : String.valueOf(request.payloadSnapshot().get("experimentId"));
+                if (expSvc == null || expId == null || expId.isBlank()) {
+                    yield false;
+                }
+                Experiment exp = expSvc.requireByEngine(request.engineType(), request.engineKey(), expId);
+                yield exp.status() == ExperimentStatus.ACTIVE;
+            }
             default -> true;
         };
     }
@@ -138,6 +161,39 @@ public class ControlPlaneChangeRequestExecutorAdapter implements ChangeRequestEx
                 approver.actorId(),
                 correlationId
             ).snapshot().versionNumber();
+            case ACTIVATE_EXPERIMENT -> {
+                ExperimentManagementService expSvc = experimentServiceProvider.getObject();
+                Map<String, Object> p = request.payloadSnapshot();
+                Experiment created = expSvc.create(
+                    new CreateExperimentCommand(
+                        request.engineType(),
+                        request.engineKey(),
+                        ExperimentMode.valueOf(String.valueOf(p.get("mode"))),
+                        ((Number) p.get("championVersion")).intValue(),
+                        ((Number) p.get("challengerVersion")).intValue(),
+                        p.get("challengerPercentage") instanceof Number n ? n.intValue() : 0,
+                        p.get("routingKeyField") instanceof String s ? s : null
+                    ),
+                    request.requesterId(),
+                    approver.actorId(),
+                    correlationId
+                );
+                yield created.challengerVersion();
+            }
+            case PROMOTE_EXPERIMENT -> {
+                ExperimentManagementService expSvc = experimentServiceProvider.getObject();
+                Map<String, Object> p = request.payloadSnapshot();
+                Experiment promoted = expSvc.promote(
+                    request.engineType(),
+                    request.engineKey(),
+                    String.valueOf(p.get("experimentId")),
+                    p.get("reason") instanceof String s ? s : request.reason(),
+                    request.requesterId(),
+                    approver.actorId(),
+                    correlationId
+                );
+                yield promoted.promotedVersionNumber();
+            }
             default -> throw new IllegalStateException("Tipo de mudança ainda não suportado para execução automática: " + request.type());
         };
     }

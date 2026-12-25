@@ -3,7 +3,7 @@ tipo: referencia-contrato-rest
 camada: docs-produto
 projeto: plataforma-decisao
 status: ativo
-atualizado_em: 2026-12-24
+atualizado_em: 2026-12-25
 tags: [rest, openapi, asyncapi, kafka, control-plane, engines, publication, problem-detail]
 ---
 
@@ -207,3 +207,65 @@ Todas as políticas possuem valor padrão `false` (retrocompatível).
 | `422 Unprocessable Entity` | `STATIC_ANALYSIS_BLOCKED` | Publicação bloqueada por achados `ERROR` com `blockOnErrors=true` (`RN-020`). |
 | `422 Unprocessable Entity` | `REGRESSION_GATE_FAILED` | Publicação bloqueada por ausência, falha ou defasagem da suíte com `regressionGatePolicy.enabled=true` (`RN-021`). |
 | `422 Unprocessable Entity` | `NO_ENABLED_SCENARIOS` | Execução da suíte sem cenários habilitados. |
+
+---
+
+## 5. Experimentação Segura e Explicabilidade (Onda 2 — `EP-007`)
+
+### 5.1 Política de Auditoria e flag `pii` (campos opcionais no topo de `PUT/GET /api/v1/{engines|kie-engines}/{engineKey}`)
+
+```json
+{
+  "auditPolicy": {
+    "enabled": true,
+    "sampleRate": 1.0,
+    "retentionDays": 90,
+    "maskingMode": "REDACT",
+    "maskedFields": ["cpf"]
+  }
+}
+```
+
+Campos de entrada/saída do contrato nativo (`inputFields`, `outputFields`) aceitam opcionalmente `"pii": true|false` (padrão `false`).
+
+### 5.2 Endpoints Onda 2 (`US-022` a `US-024`)
+
+| Método | Caminho | Retorno | Descrição |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/{engines\|kie-engines}/{engineKey}/experiments/active` | `200 OK` / `204 No Content` | Retorna experimento `ACTIVE` com contadores `totalComparisons` e `divergentCount` (ou `204`). |
+| `GET` | `/api/v1/{engines\|kie-engines}/{engineKey}/experiments` | `200 OK` | Histórico paginado de experimentos do motor. |
+| `POST` | `/api/v1/{engines\|kie-engines}/{engineKey}/experiments` | `201 Created` / `202 Accepted` | Cria experimento `SHADOW` (`0%`) ou `SPLIT` (`1..99%`). Suporta `Idempotency-Key` e retorna `202` se `fourEyesRequired=true`. |
+| `PATCH` | `/api/v1/{engines\|kie-engines}/{engineKey}/experiments/{id}` | `200 OK` | Ajusta `challengerPercentage` (`1..99%`) com controle otimista (`version`). |
+| `POST` | `/api/v1/{engines\|kie-engines}/{engineKey}/experiments/{id}/promote` | `200 OK` / `202 Accepted` | Promove `Challenger` gerando snapshot imutável `vN+1` e encerrando experimento (`PROMOTED`). Suporta `Idempotency-Key` e 4-olhos. |
+| `POST` | `/api/v1/{engines\|kie-engines}/{engineKey}/experiments/{id}/stop` | `200 OK` | Encerra experimento retornando 100% para `Champion` (`STOPPED`). |
+| `GET` | `/api/v1/{engines\|kie-engines}/{engineKey}/experiments/{id}/divergences` | `200 OK` | Lista paginada de comparações/divergências (`onlyDivergent` opcional). |
+| `POST` | `/api/v1/{engines\|kie-engines}/{engineKey}/backtests` | `202 Accepted` | Submete job *What-If* via `multipart/form-data` (`metadata` + `file` CSV/JSON `<= 20 MB` / `50.000` linhas ou `AUDIT_SAMPLE`). |
+| `GET` | `/api/v1/{engines\|kie-engines}/{engineKey}/backtests` | `200 OK` | Lista paginada de jobs (filtro opcional `status`). |
+| `GET` | `/api/v1/{engines\|kie-engines}/{engineKey}/backtests/{jobId}` | `200 OK` | Detalhe do job com `impactSummary` e `transitionMatrix`. |
+| `POST` | `/api/v1/{engines\|kie-engines}/{engineKey}/backtests/{jobId}/cancel` | `200 OK` | Solicita cancelamento cooperativo de job `QUEUED`/`RUNNING`. |
+| `GET` | `/api/v1/{engines\|kie-engines}/{engineKey}/backtests/{jobId}/divergences` | `200 OK` | Divergências paginadas com filtros opcionais `fromValue`/`toValue`. |
+| `GET` | `/api/v1/{engines\|kie-engines}/{engineKey}/backtests/{jobId}/report?format={json\|csv}` | `200 OK` | Exportação agregada (sanitização contra *CSV Injection*). |
+| `GET` | `/api/v1/audit/decisions` | `200 OK` | Busca paginada na trilha de auditoria (`engineType`, `engineKey`, `ruleVersion`, `variant`, `correlationId`, `matched`, `hasErrors`, `from`, `to`; janela máx. `31` dias). |
+| `GET` | `/api/v1/audit/decisions/{decisionId}` | `200 OK` | Detalhe mascarado (LGPD) e `trace[]` passo a passo (`NATIVE` ou `APACHE_KIE_DMN`). |
+
+Na resposta de topologia (`GET /api/v1/topology` e `/instances`), cada grupo de motor inclui opcionalmente `activeExperiment` (`id`, `mode`, `championVersion`, `challengerVersion`, `challengerPercentage`).
+
+### 5.3 Tópicos Kafka da Onda 2
+
+- `plataforma-decisao.experiments.policy.v1` (DLT: `*-dlt`) — política de experimento com *claim lease* distribuído (`experiment_policies`).
+- `plataforma-decisao.experiments.shadow.v1` — comparações/divergências sombra (`shadow_comparisons`, TTL `30` dias).
+- `plataforma-decisao.decisions.audit.v1` (DLT: `*-dlt`) — eventos de auditoria mascarados na origem (`decision_audit_logs`, TTL dinâmico em `expiresAt`).
+
+### 5.4 Códigos de Erro (`ProblemDetail`) da Onda 2
+
+| Status HTTP | `code` | Gatilho |
+| :--- | :--- | :--- |
+| `400 Bad Request` | `INVALID_AUDIT_QUERY` | Janela de datas `> 31` dias ou parâmetros inválidos em `/audit/decisions`. |
+| `404 Not Found` | `AUDIT_RECORD_NOT_FOUND` / `EXPERIMENT_NOT_FOUND` / `BACKTEST_NOT_FOUND` | Registro inexistente ou pertencente a outro motor. |
+| `409 Conflict` | `EXPERIMENT_ALREADY_ACTIVE` | Tentativa de criar segundo experimento ativo no mesmo motor (`RN-023`). |
+| `409 Conflict` | `ACTIVE_EXPERIMENT_CONFLICT` | Publicação ou rollback direto bloqueado enquanto há experimento ativo. |
+| `409 Conflict` | `EXPERIMENT_CONCURRENCY_CONFLICT` | Conflito otimista de `version` ao ajustar percentual do experimento. |
+| `409 Conflict` | `INVALID_STATE` / `JOB_NOT_COMPLETED` | Transição inválida em experimento/backtest ou export antes da conclusão. |
+| `409 Conflict` | `IDEMPOTENCY_CONFLICT` | Reuso conflitante de `Idempotency-Key` em operação de experimento. |
+| `413 Content Too Large` | `BACKTEST_FILE_TOO_LARGE` | Upload excede `20 MB` (`MaxUploadSizeExceededException` ou streaming `RN-024`). |
+| `422 Unprocessable Entity` | `INVALID_AUDIT_POLICY` / `INVALID_EXPERIMENT_CONFIG` / `INVALID_BACKTEST_CONFIG` / `BACKTEST_ROW_LIMIT_EXCEEDED` | Política, experimento ou lote fora dos limites permitidos (`> 50.000` linhas, `SPLIT` fora de `1..99%`, etc.). |

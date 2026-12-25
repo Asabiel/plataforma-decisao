@@ -1,5 +1,6 @@
 package com.plataformadecisao.controlplane.kiedmn.adapter.out.persistence;
 
+import com.plataformadecisao.controlplane.engine.adapter.out.persistence.EngineDocument.AuditPolicySubdocument;
 import java.time.Instant;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
@@ -33,6 +34,7 @@ public class KieEngineDocument {
     private Boolean blockOnStaticAnalysisErrors;
     private Boolean regressionGateEnabled;
     private Boolean fourEyesRequired;
+    private AuditPolicySubdocument auditPolicy;
 
     @Version
     private Long version;
@@ -164,5 +166,13 @@ public class KieEngineDocument {
 
     public void setFourEyesRequired(Boolean fourEyesRequired) {
         this.fourEyesRequired = fourEyesRequired;
+    }
+
+    public AuditPolicySubdocument getAuditPolicy() {
+        return auditPolicy;
+    }
+
+    public void setAuditPolicy(AuditPolicySubdocument auditPolicy) {
+        this.auditPolicy = auditPolicy;
     }
 }

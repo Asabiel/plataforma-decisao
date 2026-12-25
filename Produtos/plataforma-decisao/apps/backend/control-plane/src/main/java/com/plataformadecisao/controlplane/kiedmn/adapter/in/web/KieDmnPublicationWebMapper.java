@@ -66,7 +66,9 @@ public class KieDmnPublicationWebMapper {
             snapshot.rollbackOfVersion(),
             snapshot.rollbackReason(),
             snapshot.staticAnalysisSummary(),
-            snapshot.approvedBy()
+            snapshot.approvedBy(),
+            snapshot.auditPolicy(),
+            snapshot.promotedFromExperimentId()
         );
     }
 

@@ -2,11 +2,11 @@
 id: US-022
 epico: EP-007
 titulo: "Executar experimentos em Shadow Mode e Champion/Challenger com split de tráfego"
-status: backlog
+status: concluida
 prioridade: alta
 regras_negocio: [RN-006, RN-007, RN-008, RN-013, RN-015, RN-022, RN-023]
 adrs: [ADR-0001, ADR-0002, ADR-0003, ADR-0006]
-atualizado_em: 2026-12-24
+atualizado_em: 2026-12-25
 tags: [historia, shadow-mode, champion-challenger, experimentacao, split-trafego, ep-007]
 ---
 
@@ -107,21 +107,92 @@ Inspirado em **FICO Platform**, **Taktile** e **Experian PowerCurve**, esta hist
 - **Observabilidade:** `plataforma_decisao_experiment_requests_total` (`engineKey`, `variant`, `mode`), `plataforma_decisao_shadow_divergences_total` e `plataforma_decisao_shadow_dropped_total`.
 
 ### 2.7 Decomposição em Tarefas Técnicas
-- [ ] **Backend Domain/Application:** Adicionar `experiment` em `decision-core` (`DeterministicTrafficSplitter`) e no `control-plane` (ciclo de vida, índice parcial único `ACTIVE`, promoção imutável `vN+1` compatível com `RN-006`).
-- [ ] **Backend Runtimes (`engine-runtime` + `kie-engine-runtime`):** Dual-snapshot em memória, consumidor `experiments.policy.v1` com bootstrap de versão alvo, `ShadowEvaluationDispatcher` bounded e produtor `experiments.shadow.v1`.
-- [ ] **Backend Adapters (Web/Mongo/Kafka):** Expor rotas `/experiments*`, Outbox Relay com *claim* distribuído (`US-017`) e consumidor de divergências gravando `shadow_comparisons` (TTL `30d`).
-- [ ] **Frontend Angular:** Criar feature `features/experiments/` e badges de experimento ativo nos cards da topologia.
-- [ ] **Testes Unitários / Mutação / Integração / E2E:** Testes do splitter determinístico e descartes do pool shadow; Testcontainers (`mongo:8` + `apache/kafka:4.2.2`) validando `SHADOW` (sempre devolve `Champion`) e `SPLIT`; PITest `>= 80%`; Vitest/StrykerJS `>= 75%`; Playwright E2E cobrindo criação, divergência e promoção.
-- [ ] **Documentação / ADR / Sync:** Criar `ADR-0006`, atualizar contratos REST e `CHANGELOG.md`, promover `RN-023`.
+- [x] **Backend Domain/Application:** Adicionar `experiment` em `decision-core` (`DeterministicTrafficSplitter`) e no `control-plane` (ciclo de vida, índice parcial único `ACTIVE`, promoção imutável `vN+1` compatível com `RN-006`).
+- [x] **Backend Runtimes (`engine-runtime` + `kie-engine-runtime`):** Dual-snapshot em memória, consumidor `experiments.policy.v1` com bootstrap de versão alvo, `ShadowEvaluationDispatcher` bounded e produtor `experiments.shadow.v1`.
+- [x] **Backend Adapters (Web/Mongo/Kafka):** Expor rotas `/experiments*`, Outbox Relay com *claim* distribuído (`US-017`) e consumidor de divergências gravando `shadow_comparisons` (TTL `30d`).
+- [x] **Frontend Angular:** Criar feature `features/experiments/` e badges de experimento ativo nos cards da topologia.
+- [x] **Testes Unitários / Mutação / Integração / E2E:** Testes do splitter determinístico e descartes do pool shadow; Testcontainers (`mongo:8` + `apache/kafka:4.2.2`) validando `SHADOW` (sempre devolve `Champion`) e `SPLIT`; PITest `>= 80%`; Vitest/StrykerJS `>= 75%`; Playwright E2E cobrindo criação, divergência e promoção.
+- [x] **Documentação / ADR / Sync:** Criar `ADR-0006`, atualizar contratos REST e `CHANGELOG.md`, promover `RN-023`.
 
 ---
 
 ## Camada 3 — Qualidade e Casos de Teste BDD (`garantir-qualidade`)
 
-> *A ser preenchida pela habilidade `garantir-qualidade` (Modo 1: BDD) antes de mover a história para `refinadas/`.*
+```gherkin
+Funcionalidade: Experimentos em Shadow Mode e Champion/Challenger com split de tráfego
+
+  Cenário: CT-01 - Impedir segundo experimento ativo no mesmo motor (RN-023)
+    Dado que o motor "credito-pf" já possui um experimento ativo em modo "SHADOW"
+    Quando o analista tenta criar outro experimento para o mesmo motor
+    Então a criação deve ser rejeitada com conflito "409 EXPERIMENT_ALREADY_ACTIVE"
+    E o experimento original deve permanecer ativo sem alterações
+
+  Cenário: CT-02 - Modo Shadow retorna sempre Champion e não degrada se Challenger falhar ou saturar (RN-008, RN-023)
+    Dado que o motor "credito-pf" possui experimento "SHADOW" com Champion v1 e Challenger v2
+    Quando uma avaliação síncrona é executada enquanto o pool assíncrono está saturado ou a Challenger lança falha
+    Então a resposta ao cliente deve conter o resultado exato da versão "v1" e variant "CHAMPION"
+    E nenhuma exceção da Challenger deve ser propagada ao chamador
+    E o contador de descartes "shadow_dropped_total" deve refletir o descarte quando o pool saturar
+
+  Esquema do Cenário: CT-03 - Split determinístico por chave de roteamento (RN-023)
+    Dado que o motor possui experimento "SPLIT" com Champion v1, Challenger v2 e challengerPercentage igual a <percentual>
+    Quando múltiplas avaliações são enviadas com a mesma routingKey "<routingKey>"
+    Então todas as avaliações com a mesma routingKey devem selecionar consistentemente a mesma variante
+    E a resposta deve informar a ruleVersion efetivamente executada e o campo variant
+
+    Exemplos:
+      | percentual | routingKey   |
+      | 1          | cliente-001  |
+      | 50         | cliente-abc  |
+      | 99         | cliente-999  |
+
+  Cenário: CT-04 - Ajuste dinâmico de percentual com controle otimista
+    Dado que existe um experimento "SPLIT" ativo na versão de controle 0
+    Quando o analista ajusta challengerPercentage de 10 para 25 informando version 0
+    Então o percentual é atualizado para 25 e um novo policyVersion é publicado via outbox
+    E uma tentativa concorrente com version 0 deve ser rejeitada com "409 OPTIMISTIC_LOCK_CONFLICT"
+
+  Cenário: CT-05 - Promoção gera versão imutável vN+1 e exige 4-olhos quando configurado (RN-006, RN-019, RN-022)
+    Dado que existe experimento ativo com Champion v1 e Challenger v2
+    Quando o analista promove a Challenger em um motor sem exigência 4-olhos
+    Então uma nova versão publicada imutável vN+1 é criada com o mesmo checksum da Challenger e promotedFromExperimentId preenchido
+    E o experimento é encerrado com status "PROMOTED" e política atualizada enviada aos runtimes
+    Mas se o motor exigir fourEyesRequired a solicitação deve retornar "202 Accepted" aguardando aprovador distinto
+
+  Cenário: CT-06 - Bloquear publicação comum enquanto experimento estiver ativo (CA-05)
+    Dado que o motor possui experimento ativo
+    Quando um autor tenta publicar diretamente um novo rascunho no motor
+    Então a publicação deve ser bloqueada com "409 ACTIVE_EXPERIMENT_CONFLICT"
+
+  Cenário: CT-07 - Suporte simétrico para motores NATIVE e APACHE_KIE_DMN (RN-013, RN-015)
+    Dado que existe um motor DMN "credito-dmn" com duas versões publicadas
+    Quando um experimento "SHADOW" é ativado para o motor DMN
+    Então ambas as versões DMN são pré-compiladas fora do caminho síncrono de avaliação
+    E as divergências são registradas sem PII em texto puro
+```
+
+### Matriz de Rastreabilidade (`RN <-> CA <-> CT <-> Camada de Teste`)
+
+| Regra | Critério | Cenário | Camada de Teste |
+| :--- | :--- | :--- | :--- |
+| `RN-023` | `CA-01` | `CT-01` | Unitário + Testcontainers (`Onda2ExperimentationExplainabilityIT`) |
+| `RN-008`, `RN-023` | `CA-02` | `CT-02` | Unitário (`engine-runtime` / `kie-engine-runtime`) |
+| `RN-023` | `CA-03` | `CT-03` | Unitário (`decision-core` `DeterministicTrafficSplitter`) + Runtime |
+| `RN-023` | `CA-04` | `CT-04` | Unitário + Testcontainers + Playwright E2E |
+| `RN-006`, `RN-019`, `RN-022` | `CA-04`, `CA-05` | `CT-05` | Unitário + Testcontainers + Playwright E2E |
+| `RN-023` | `CA-05` | `CT-06` | Unitário + Testcontainers |
+| `RN-013`, `RN-015` | `CA-01..CA-04` | `CT-07` | Unitário (`kie-engine-runtime`) + Playwright E2E |
 
 ---
 
 ## Camada 4 — Registro de Entrega e Sincronização (`escrever-documentacao`)
 
-> *A ser preenchida ao concluir implementação, testes e validação local.*
+- **Data de conclusão:** `2026-12-25`
+- **Status:** `concluida` (`RN-023` promovida para `ativa` em `regras-negocio.md`; `ADR-0006` aceita)
+- **Evidências reais verificadas:**
+  - **Pureza hexagonal:** `HEXAGONAL_PURITY_OK (0 violations)` em `decision-core` e `control-plane/.../{domain,application}`.
+  - **Reactor Maven (`.\mvnw.cmd verify` com Testcontainers `mongo:8` + `apache/kafka:4.2.2`):** **`456/456`** (`0` falhas, `0` erros, `0` skips) — `decision-core`: `84`; `control-plane`: `249` unitários/`@WebMvcTest` + `22` ITs (incl. `Onda2ExperimentationExplainabilityIT` e `TopologyControlPlaneIT`); `engine-runtime`: `50` + `1` IT; `kie-engine-runtime`: `49` + `1` IT.
+  - **PITest (`>= 80%`, sem exclusões):** `decision-core` **`81%`** (`666/825`, linha `95%`), `control-plane` **`80%`** (`1124/1405`, linha `97%`, força `83%`), `engine-runtime` **`86%`** (`111/129`, linha `100%`, `0` noCov), `kie-engine-runtime` **`85%`** (`135/159`, linha `100%`, `0` noCov).
+  - **Frontend Angular 22+:** Vitest `70/70` arquivos / `180/180` testes; `ng build` Initial `301.15 kB` (`82.58 kB` gzip); StrykerJS Onda 2 **`83.80%`** (`experiments.store.ts` `84.21%`, `experiment.model.ts` `90.91%`, `0` sem cobertura); Playwright E2E `17/17` (incluindo `e2e/onda2-experimentation-explainability.spec.ts`).
+  - **Smoke live & cleanup:** `control-plane` `/actuator/health` `UP` (`kieDmn 10.2.0`, `mongo`), `/api/v1/engines`, `/api/v1/audit/decisions`, `/api/v1/topology` -> `HTTP 200`; `docker compose down` (sem `-v`) e `ALL_PORTS_FREE`.
+- **Docs sincronizados:** `ADR-0006`, `regras-negocio.md`, `contratos-rest-control-plane.md`, `contratos-rest-engine-runtime.md`, `contratos-rest-kie-engine-runtime.md`, `README.md`, `CHANGELOG.md`, `EP-007` e `estado-sessao.md`.

@@ -5,6 +5,8 @@ import com.plataformadecisao.controlplane.engine.domain.exception.EngineNotFound
 import com.plataformadecisao.controlplane.engine.domain.exception.InvalidEngineMetadataException;
 import com.plataformadecisao.controlplane.engine.domain.model.DecisionEngine;
 import com.plataformadecisao.controlplane.engine.domain.port.out.EngineRepositoryPort;
+import com.plataformadecisao.controlplane.experiment.domain.exception.ExperimentExceptions.ActiveExperimentConflictException;
+import com.plataformadecisao.controlplane.experiment.domain.port.out.ActiveExperimentCheckPort;
 import com.plataformadecisao.controlplane.publication.domain.exception.IdempotencyConflictException;
 import com.plataformadecisao.controlplane.publication.domain.exception.RollbackSameVersionException;
 import com.plataformadecisao.controlplane.publication.domain.model.IdempotencyRecord;
@@ -40,6 +42,7 @@ public class RollbackRuleVersionService {
     private final RulePublicationOutboxRelay outboxRelay;
     private final Clock clock;
     private final Supplier<String> idGenerator;
+    private ActiveExperimentCheckPort activeExperimentCheck = ActiveExperimentCheckPort.NOOP;
 
     public RollbackRuleVersionService(
         EngineRepositoryPort engineRepository,
@@ -57,6 +60,10 @@ public class RollbackRuleVersionService {
         this.outboxRelay = Objects.requireNonNull(outboxRelay);
         this.clock = Objects.requireNonNull(clock);
         this.idGenerator = Objects.requireNonNull(idGenerator);
+    }
+
+    public void setActiveExperimentCheck(ActiveExperimentCheckPort activeExperimentCheck) {
+        this.activeExperimentCheck = activeExperimentCheck == null ? ActiveExperimentCheckPort.NOOP : activeExperimentCheck;
     }
 
     public PublishRuleResult rollback(
@@ -95,6 +102,9 @@ public class RollbackRuleVersionService {
 
         DecisionEngine engine = engineRepository.findByEngineKey(key)
             .orElseThrow(() -> new EngineNotFoundException(key.value()));
+        if (activeExperimentCheck.hasActiveExperiment("NATIVE", key.value())) {
+            throw new ActiveExperimentConflictException("NATIVE", key.value());
+        }
         Integer latest = engine.latestPublishedVersion();
         if (latest == null) {
             throw new PublishedSnapshotNotFoundException(key.value(), null);
@@ -130,7 +140,9 @@ public class RollbackRuleVersionService {
             targetVersion,
             cleanReason,
             targetSnapshot.staticAnalysisSummary(),
-            approvedBy
+            approvedBy,
+            targetSnapshot.auditPolicy(),
+            null
         );
 
         RuleSnapshot saved = snapshotRepository.save(newSnapshot);

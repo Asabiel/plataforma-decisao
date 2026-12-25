@@ -3,6 +3,7 @@ package com.plataformadecisao.controlplane.engine.adapter.in.web.dto;
 import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.GovernancePolicy;
 import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.RegressionGatePolicy;
 import com.plataformadecisao.controlplane.engine.domain.model.EnginePolicies.StaticAnalysisPolicy;
+import com.plataformadecisao.core.audit.AuditPolicy;
 import java.time.Instant;
 import java.util.List;
 
@@ -22,7 +23,8 @@ public record EngineResponse(
     Instant updatedAt,
     StaticAnalysisPolicy staticAnalysisPolicy,
     RegressionGatePolicy regressionGatePolicy,
-    GovernancePolicy governancePolicy
+    GovernancePolicy governancePolicy,
+    AuditPolicy auditPolicy
 ) {
     public EngineResponse(
         String id,
@@ -37,6 +39,25 @@ public record EngineResponse(
         Instant updatedAt
     ) {
         this(id, engineKey, name, description, inputFields, outputFields, latestPublishedVersion, version, createdAt, updatedAt,
-            StaticAnalysisPolicy.DEFAULT, RegressionGatePolicy.DEFAULT, GovernancePolicy.DEFAULT);
+            StaticAnalysisPolicy.DEFAULT, RegressionGatePolicy.DEFAULT, GovernancePolicy.DEFAULT, AuditPolicy.DEFAULT);
+    }
+
+    public EngineResponse(
+        String id,
+        String engineKey,
+        String name,
+        String description,
+        List<InputFieldResponse> inputFields,
+        List<OutputFieldResponse> outputFields,
+        Integer latestPublishedVersion,
+        Long version,
+        Instant createdAt,
+        Instant updatedAt,
+        StaticAnalysisPolicy staticAnalysisPolicy,
+        RegressionGatePolicy regressionGatePolicy,
+        GovernancePolicy governancePolicy
+    ) {
+        this(id, engineKey, name, description, inputFields, outputFields, latestPublishedVersion, version, createdAt, updatedAt,
+            staticAnalysisPolicy, regressionGatePolicy, governancePolicy, AuditPolicy.DEFAULT);
     }
 }

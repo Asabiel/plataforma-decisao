@@ -129,6 +129,36 @@
             Exigir aprovação 4-olhos (Maker-Checker) para publicar ou rollback (RN-022)
           </label>
         </section>
+
+        <section class="card metadata-section" aria-label="Política de Auditoria LGPD">
+          <h2>Política de Auditoria (LGPD — RN-025)</h2>
+          <label class="checkbox-label">
+            <input type="checkbox" formControlName="auditEnabled" />
+            Emitir eventos de auditoria assíncrona para decisões produtivas
+          </label>
+          <div class="form-grid">
+            <div class="form-field">
+              <label class="form-label" for="engine-audit-retention">Retenção (dias)</label>
+              <input id="engine-audit-retention" type="number" min="1" max="3650" class="form-input" formControlName="auditRetentionDays" />
+            </div>
+            <div class="form-field">
+              <label class="form-label" for="engine-audit-mode">Estratégia de mascaramento</label>
+              <select id="engine-audit-mode" class="form-input" formControlName="auditMaskingMode">
+                <option value="REDACT">REDACT (***)</option>
+                <option value="SHA256_HASH">SHA256_HASH</option>
+                <option value="NONE">NONE</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label class="form-label" for="engine-audit-sample">Taxa de amostragem (0–1)</label>
+              <input id="engine-audit-sample" type="number" step="0.1" min="0" max="1" class="form-input" formControlName="auditSampleRate" />
+            </div>
+            <div class="form-field">
+              <label class="form-label" for="engine-audit-fields">Campos mascarados (vírgula)</label>
+              <input id="engine-audit-fields" type="text" class="form-input mono" formControlName="auditMaskedFields" placeholder="cpf, email, cliente.telefone" />
+            </div>
+          </div>
+        </section>
       }
 
       <div class="form-actions">

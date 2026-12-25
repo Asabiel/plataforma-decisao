@@ -3,7 +3,7 @@ tipo: referencia-contrato-rest
 camada: docs-produto
 projeto: plataforma-decisao
 status: ativo
-atualizado_em: 2026-12-24
+atualizado_em: 2026-12-25
 tags: [rest, openapi, kafka, kie-engine-runtime, apache-kie, dmn, hot-reload, dlt, problem-detail, prometheus]
 ---
 
@@ -108,10 +108,11 @@ Avalia o mapa `input` contra o modelo DMN pré-compilado ativo em memória. Limi
     "renda": 7500.00,
     "dataReferencia": "2026-12-21"
   },
-  "decisionNames": []
+  "decisionNames": [],
+  "routingKey": "cliente-123"
 }
 ```
-> Se `decisionNames` for omitido ou vazio, todas as decisões do DRD são avaliadas (`evaluateAll`). Se informado, apenas as decisões listadas são avaliadas (`evaluateByName`).
+> Se `decisionNames` for omitido ou vazio, todas as decisões do DRD são avaliadas (`evaluateAll`). `routingKey` é opcional para split determinístico `Champion/Challenger` (`RN-023`).
 
 **Response `200 OK` (`EvaluateKieDmnResponse`):**
 ```json
@@ -134,9 +135,16 @@ Avalia o mapa `input` contra o modelo DMN pré-compilado ativo em memória. Limi
     { "decisionId": "_dec_final", "decisionName": "DecisaoFinal", "status": "SUCCEEDED", "result": "APROVADO", "messages": [] },
     { "decisionId": "_dec_data", "decisionName": "DataCalculada", "status": "SUCCEEDED", "result": "2026-12-21", "messages": [] }
   ],
-  "messages": []
+  "messages": [],
+  "decisionId": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
+  "variant": "CHAMPION"
 }
 ```
+> Campos aditivos Onda 2 (`EP-007`): `decisionId` (UUID único para trilha de auditoria `/api/v1/audit/decisions/{decisionId}`) e `variant` (`CHAMPION` | `CHALLENGER`).
+
+### 3.1.1 Tópicos Kafka Aditivos (Onda 2 — `EP-007`)
+- **Consumo:** `${APP_KAFKA_TOPICS_EXPERIMENTS_POLICY:plataforma-decisao.experiments.policy.v1}` (pré-compila e ativa `ActiveKieExperimentSlot` fora do caminho síncrono `RN-015`).
+- **Produção assíncrona:** `${APP_KAFKA_TOPICS_EXPERIMENTS_SHADOW:plataforma-decisao.experiments.shadow.v1}` (pool limitado `APP_EXPERIMENT_SHADOW_QUEUE_CAPACITY=2048`) e `${APP_KAFKA_TOPICS_DECISIONS_AUDIT:plataforma-decisao.decisions.audit.v1}` (fila `APP_AUDIT_QUEUE_CAPACITY=4096` com mascaramento LGPD pré-emissão via `APP_AUDIT_MASKING_SALT`).
 
 ### 3.2 `GET /api/v1/runtime/info`
 

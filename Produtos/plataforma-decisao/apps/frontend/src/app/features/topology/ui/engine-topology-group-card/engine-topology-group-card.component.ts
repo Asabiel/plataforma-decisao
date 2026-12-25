@@ -24,6 +24,9 @@ import { InstanceStatusBadgeComponent } from '../instance-status-badge/instance-
             @if (!group().registered) {
               <span class="orphan-pill" aria-label="Motor não cadastrado no Portal">Não cadastrado</span>
             }
+            @if (experimentBadge(); as expLabel) {
+              <span class="exp-pill" data-testid="topology-experiment-badge">{{ expLabel }}</span>
+            }
           </div>
           <p class="mono group-card__key">{{ group().engineKey }}</p>
         </div>
@@ -171,6 +174,16 @@ import { InstanceStatusBadgeComponent } from '../instance-status-badge/instance-
       font-weight: 600;
     }
 
+    .exp-pill {
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      background: #ede9fe;
+      color: #5b21b6;
+      border: 1px solid #c4b5fd;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
     .group-card__empty {
       margin: 0;
       color: var(--color-text-muted);
@@ -193,4 +206,12 @@ export class EngineTopologyGroupCardComponent {
   protected readonly detailRoute = computed(() =>
     this.isKie() ? ['/kie-engines', this.group().engineKey] : ['/engines', this.group().engineKey]
   );
+
+  protected readonly experimentBadge = computed(() => {
+    const exp = this.group().activeExperiment;
+    if (!exp) return null;
+    return exp.mode === 'SHADOW'
+      ? 'EXP: SHADOW'
+      : `EXP: ${100 - exp.challengerPercentage}/${exp.challengerPercentage}`;
+  });
 }

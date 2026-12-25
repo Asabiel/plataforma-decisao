@@ -59,4 +59,20 @@ export const KIE_ENGINES_ROUTES: Routes = [
     loadComponent: () =>
       import('./pages/kie-dmn-sandbox/kie-dmn-sandbox.page').then((m) => m.KieDmnSandboxPageComponent),
   },
+  {
+    path: ':engineKey/experiments',
+    loadComponent: () =>
+      import('../experiments/pages/experiments/experiments.page').then(
+        (m) => m.ExperimentsPageComponent
+      ),
+    data: { engineType: 'APACHE_KIE_DMN' },
+  },
+  {
+    path: ':engineKey/backtesting',
+    loadComponent: () =>
+      import('../backtesting/pages/backtesting/backtesting.page').then(
+        (m) => m.BacktestingPageComponent
+      ),
+    data: { engineType: 'APACHE_KIE_DMN' },
+  },
 ];

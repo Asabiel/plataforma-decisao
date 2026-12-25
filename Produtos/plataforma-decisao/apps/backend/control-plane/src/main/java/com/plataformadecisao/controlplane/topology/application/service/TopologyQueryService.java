@@ -15,6 +15,7 @@ import com.plataformadecisao.controlplane.topology.domain.port.in.ListEngineInst
 import com.plataformadecisao.controlplane.topology.domain.port.out.EngineCatalogPort;
 import com.plataformadecisao.controlplane.topology.domain.port.out.EngineCatalogPort.EngineSummaryInfo;
 import com.plataformadecisao.controlplane.topology.domain.port.out.RuntimeInstanceRepositoryPort;
+import com.plataformadecisao.controlplane.topology.domain.port.out.TopologyExperimentLookupPort;
 import com.plataformadecisao.controlplane.topology.domain.service.TopologyStatusCalculator;
 import com.plataformadecisao.core.engine.EngineKey;
 import java.time.Clock;
@@ -37,6 +38,7 @@ public class TopologyQueryService implements GetTopologyUseCase, ListEngineInsta
     private final RuntimeInstanceRepositoryPort instanceRepositoryPort;
     private final TopologyStatusCalculator statusCalculator;
     private final Clock clock;
+    private TopologyExperimentLookupPort experimentLookup = TopologyExperimentLookupPort.NOOP;
 
     public TopologyQueryService(
         EngineCatalogPort engineCatalogPort,
@@ -48,6 +50,10 @@ public class TopologyQueryService implements GetTopologyUseCase, ListEngineInsta
         this.instanceRepositoryPort = Objects.requireNonNull(instanceRepositoryPort);
         this.statusCalculator = Objects.requireNonNull(statusCalculator);
         this.clock = Objects.requireNonNull(clock);
+    }
+
+    public void setExperimentLookup(TopologyExperimentLookupPort experimentLookup) {
+        this.experimentLookup = experimentLookup == null ? TopologyExperimentLookupPort.NOOP : experimentLookup;
     }
 
     @Override
@@ -171,7 +177,8 @@ public class TopologyQueryService implements GetTopologyUseCase, ListEngineInsta
             offlineCount,
             outOfSyncCount,
             totalExecutionsLastMinute,
-            views
+            views,
+            experimentLookup.findActiveExperiment(key.engineType().name(), key.engineKey()).orElse(null)
         );
     }
 

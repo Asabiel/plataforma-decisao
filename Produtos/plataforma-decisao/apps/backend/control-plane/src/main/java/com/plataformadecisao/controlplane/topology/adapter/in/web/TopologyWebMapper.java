@@ -45,7 +45,8 @@ public class TopologyWebMapper {
             summary.offlineCount(),
             summary.outOfSyncCount(),
             summary.totalExecutionsLastMinute(),
-            instances
+            instances,
+            summary.activeExperiment()
         );
     }
 

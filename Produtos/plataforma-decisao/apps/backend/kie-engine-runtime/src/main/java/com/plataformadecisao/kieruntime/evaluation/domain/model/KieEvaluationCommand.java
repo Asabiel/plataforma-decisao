@@ -9,8 +9,14 @@ import java.util.Objects;
  */
 public record KieEvaluationCommand(
     Map<String, Object> input,
-    List<String> decisionNames
+    List<String> decisionNames,
+    String routingKey,
+    String correlationId
 ) {
+
+    public KieEvaluationCommand(Map<String, Object> input, List<String> decisionNames) {
+        this(input, decisionNames, null, null);
+    }
 
     public KieEvaluationCommand {
         Objects.requireNonNull(input, "input é obrigatório.");

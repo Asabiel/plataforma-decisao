@@ -21,7 +21,9 @@ public class EvaluationWebMapper {
             outcome.appliedRuleId(),
             outcome.output(),
             outcome.evaluationTimeMs(),
-            outcome.instanceId()
+            outcome.instanceId(),
+            outcome.decisionId(),
+            outcome.variant()
         );
     }
 

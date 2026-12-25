@@ -7,6 +7,10 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 25MB
   lifecycle:
     timeout-per-shutdown-phase: ${SHUTDOWN_TIMEOUT:30s}
   data:
@@ -59,6 +63,11 @@ app:
       kie-rules-published: ${APP_KAFKA_TOPICS_KIE_RULES_PUBLISHED:plataforma-decisao.kie.rules.published.v1}
       runtime-heartbeat: ${APP_KAFKA_TOPICS_RUNTIME_HEARTBEAT:plataforma-decisao.runtime.heartbeat.v1}
       runtime-heartbeat-dlt: ${APP_KAFKA_TOPICS_RUNTIME_HEARTBEAT_DLT:plataforma-decisao.runtime.heartbeat.v1-dlt}
+      experiments-policy: ${APP_KAFKA_TOPICS_EXPERIMENTS_POLICY:plataforma-decisao.experiments.policy.v1}
+      experiments-policy-dlt: ${APP_KAFKA_TOPICS_EXPERIMENTS_POLICY_DLT:plataforma-decisao.experiments.policy.v1-dlt}
+      experiments-shadow: ${APP_KAFKA_TOPICS_EXPERIMENTS_SHADOW:plataforma-decisao.experiments.shadow.v1}
+      decisions-audit: ${APP_KAFKA_TOPICS_DECISIONS_AUDIT:plataforma-decisao.decisions.audit.v1}
+      decisions-audit-dlt: ${APP_KAFKA_TOPICS_DECISIONS_AUDIT_DLT:plataforma-decisao.decisions.audit.v1-dlt}
   topology:
     heartbeat-timeout-seconds: ${TOPOLOGY_HEARTBEAT_TIMEOUT_SECONDS:30}
     instance-ttl-seconds: ${TOPOLOGY_INSTANCE_TTL_SECONDS:86400}
@@ -84,3 +93,25 @@ app:
     run-ttl-seconds: ${APP_REGRESSION_RUN_TTL_SECONDS:7776000}
     max-import-bytes: ${APP_REGRESSION_MAX_IMPORT_BYTES:2097152}
     max-scenarios: ${APP_REGRESSION_MAX_SCENARIOS:500}
+  audit:
+    masking-salt: ${APP_AUDIT_MASKING_SALT:local-dev-salt}
+    consumer:
+      group-id: ${APP_AUDIT_CONSUMER_GROUP_ID:plataforma-decisao.control-plane.audit}
+      auto-startup: ${APP_AUDIT_CONSUMER_AUTO_STARTUP:true}
+  experiment:
+    shadow-ttl-seconds: ${APP_EXPERIMENT_SHADOW_TTL_SECONDS:2592000}
+    shadow-consumer:
+      group-id: ${APP_EXPERIMENT_SHADOW_CONSUMER_GROUP_ID:plataforma-decisao.control-plane.shadow}
+      auto-startup: ${APP_EXPERIMENT_SHADOW_CONSUMER_AUTO_STARTUP:true}
+    relay:
+      fixed-delay-ms: ${APP_EXPERIMENT_RELAY_FIXED_DELAY_MS:15000}
+      retry-backoff-ms: ${APP_EXPERIMENT_RELAY_RETRY_BACKOFF_MS:15000}
+      claim-lease-ms: ${APP_EXPERIMENT_RELAY_CLAIM_LEASE_MS:30000}
+      max-attempts: ${APP_EXPERIMENT_RELAY_MAX_ATTEMPTS:5}
+      batch-size: ${APP_EXPERIMENT_RELAY_BATCH_SIZE:20}
+  backtest:
+    max-concurrent-jobs: ${APP_BACKTEST_MAX_CONCURRENT_JOBS:2}
+    max-file-bytes: ${APP_BACKTEST_MAX_FILE_BYTES:20971520}
+    max-rows: ${APP_BACKTEST_MAX_ROWS:50000}
+    ttl-days: ${APP_BACKTEST_TTL_DAYS:30}
+    staging-dir: ${APP_BACKTEST_STAGING_DIR:${java.io.tmpdir}/plataforma-decisao-backtests}

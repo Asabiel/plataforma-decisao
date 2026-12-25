@@ -4,6 +4,8 @@ import com.plataformadecisao.controlplane.engine.domain.exception.EngineNotFound
 import com.plataformadecisao.controlplane.engine.domain.exception.InvalidEngineMetadataException;
 import com.plataformadecisao.controlplane.engine.domain.model.DecisionEngine;
 import com.plataformadecisao.controlplane.engine.domain.port.out.EngineRepositoryPort;
+import com.plataformadecisao.controlplane.experiment.domain.exception.ExperimentExceptions.ActiveExperimentConflictException;
+import com.plataformadecisao.controlplane.experiment.domain.port.out.ActiveExperimentCheckPort;
 import com.plataformadecisao.controlplane.publication.domain.exception.EmptyRuleSetPublicationException;
 import com.plataformadecisao.controlplane.publication.domain.exception.IdempotencyConflictException;
 import com.plataformadecisao.controlplane.publication.domain.model.IdempotencyRecord;
@@ -24,8 +26,11 @@ import com.plataformadecisao.controlplane.ruleset.domain.exception.RuleDraftNotF
 import com.plataformadecisao.controlplane.ruleset.domain.model.RuleDraft;
 import com.plataformadecisao.controlplane.ruleset.domain.port.out.RuleDraftRepositoryPort;
 import com.plataformadecisao.controlplane.sandbox.domain.exception.PublishedSnapshotNotFoundException;
+import com.plataformadecisao.core.audit.AuditPolicy;
 import com.plataformadecisao.core.engine.EngineKey;
+import com.plataformadecisao.core.engine.InputFieldDefinition;
 import com.plataformadecisao.core.engine.InvalidEngineContractException;
+import com.plataformadecisao.core.engine.OutputFieldDefinition;
 import com.plataformadecisao.core.publication.RuleSnapshotChecksum;
 import com.plataformadecisao.core.rule.DecisionRule;
 import com.plataformadecisao.core.rule.DecisionTableDefinition;
@@ -35,7 +40,9 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -60,6 +67,7 @@ public class RulePublicationService implements
     private final RulePublicationOutboxRelay outboxRelay;
     private final Clock clock;
     private final Supplier<String> idGenerator;
+    private ActiveExperimentCheckPort activeExperimentCheck = ActiveExperimentCheckPort.NOOP;
 
     public RulePublicationService(
         EngineRepositoryPort engineRepository,
@@ -79,6 +87,10 @@ public class RulePublicationService implements
         this.outboxRelay = Objects.requireNonNull(outboxRelay);
         this.clock = Objects.requireNonNull(clock);
         this.idGenerator = Objects.requireNonNull(idGenerator);
+    }
+
+    public void setActiveExperimentCheck(ActiveExperimentCheckPort activeExperimentCheck) {
+        this.activeExperimentCheck = activeExperimentCheck == null ? ActiveExperimentCheckPort.NOOP : activeExperimentCheck;
     }
 
     @Override
@@ -105,6 +117,10 @@ public class RulePublicationService implements
 
         DecisionEngine engine = engineRepository.findByEngineKey(key)
             .orElseThrow(() -> new EngineNotFoundException(key.value()));
+
+        if (activeExperimentCheck.hasActiveExperiment("NATIVE", key.value())) {
+            throw new ActiveExperimentConflictException("NATIVE", key.value());
+        }
 
         if (!engine.hasValidContractForPublication()) {
             throw InvalidEngineContractException.contractSizeViolation(
@@ -138,6 +154,19 @@ public class RulePublicationService implements
         String eventId = idGenerator.get();
         String checksumSha256 = RuleSnapshotChecksum.computeSha256(engine.contract(), validatedTable);
 
+        List<String> piiFields = new ArrayList<>();
+        for (InputFieldDefinition field : engine.contract().inputFields()) {
+            if (field.pii()) {
+                piiFields.add(field.name());
+            }
+        }
+        for (OutputFieldDefinition field : engine.contract().outputFields()) {
+            if (field.pii()) {
+                piiFields.add(field.name());
+            }
+        }
+        AuditPolicy effectiveAuditPolicy = engine.policies().auditPolicy().mergeMaskedFields(piiFields);
+
         RuleSnapshot snapshotToPersist = new RuleSnapshot(
             snapshotId,
             key,
@@ -152,7 +181,9 @@ public class RulePublicationService implements
             null,
             null,
             null,
-            command.approvedBy()
+            command.approvedBy(),
+            effectiveAuditPolicy,
+            null
         );
 
         RuleSnapshot savedSnapshot = snapshotRepository.save(snapshotToPersist);

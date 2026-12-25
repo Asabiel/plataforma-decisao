@@ -8,6 +8,10 @@ import java.util.Map;
  */
 public record EvaluateRequest(
     @NotNull(message = "O objeto 'input' é obrigatório.")
-    Map<String, Object> input
+    Map<String, Object> input,
+    String routingKey
 ) {
+    public EvaluateRequest(Map<String, Object> input) {
+        this(input, null);
+    }
 }

@@ -3,7 +3,7 @@ tipo: referencia-contrato-rest
 camada: docs-produto
 projeto: plataforma-decisao
 status: ativo
-atualizado_em: 2026-12-24
+atualizado_em: 2026-12-25
 tags: [rest, openapi, kafka, engine-runtime, hot-reload, dlt, problem-detail, docker-compose]
 ---
 
@@ -98,9 +98,11 @@ Avalia o objeto `input` contra o snapshot publicado ativo em memória. Limite m�
   "input": {
     "score": 760,
     "rendaMensal": 5200.50
-  }
+  },
+  "routingKey": "cliente-123"
 }
 ```
+> `routingKey` é opcional e utilizado para split determinístico `Champion/Challenger` (`RN-023`, SHA-256 `% 100`).
 
 **Response `200 OK` (`EvaluateResponse`):**
 ```json
@@ -115,9 +117,16 @@ Avalia o objeto `input` contra o snapshot publicado ativo em memória. Limite m�
     "limiteAprovado": 15000.00
   },
   "evaluationTimeMs": 0.312,
-  "instanceId": "credito-1"
+  "instanceId": "credito-1",
+  "decisionId": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
+  "variant": "CHAMPION"
 }
 ```
+> Campos aditivos Onda 2 (`EP-007`): `decisionId` (UUID único da avaliação para consulta na auditoria `/api/v1/audit/decisions/{decisionId}`) e `variant` (`CHAMPION` | `CHALLENGER`).
+
+### 3.1.1 Tópicos Kafka Aditivos (Onda 2 — `EP-007`)
+- **Consumo:** `${APP_KAFKA_TOPICS_EXPERIMENTS_POLICY:plataforma-decisao.experiments.policy.v1}` (ativa/atualiza/limpa o slot dual-snapshot `ActiveExperimentSlot` sem bloquear avaliações).
+- **Produção assíncrona:** `${APP_KAFKA_TOPICS_EXPERIMENTS_SHADOW:plataforma-decisao.experiments.shadow.v1}` (pool limitado `APP_EXPERIMENT_SHADOW_QUEUE_CAPACITY=2048`) e `${APP_KAFKA_TOPICS_DECISIONS_AUDIT:plataforma-decisao.decisions.audit.v1}` (fila `APP_AUDIT_QUEUE_CAPACITY=4096` com mascaramento LGPD pré-emissão via `APP_AUDIT_MASKING_SALT`).
 
 > **Sem correspondência (`RN-009`):** quando nenhuma regra condicional nem fallback for satisfeita, retorna `200 OK` com `matched = false`, `appliedRuleId = null` e `output` igual ao `defaultOutput` da tabela de decisão.
 

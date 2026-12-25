@@ -7,8 +7,11 @@ import com.plataformadecisao.runtime.evaluation.application.service.SnapshotLife
 import com.plataformadecisao.runtime.evaluation.domain.model.ActiveRuleSnapshot;
 import com.plataformadecisao.runtime.evaluation.domain.model.RuntimeIdentity;
 import com.plataformadecisao.runtime.evaluation.domain.port.out.ActiveSnapshotStorePort;
+import com.plataformadecisao.runtime.evaluation.domain.port.out.AuditEventDispatcherPort;
 import com.plataformadecisao.runtime.evaluation.domain.port.out.ExecutionRateTrackerPort;
+import com.plataformadecisao.runtime.evaluation.domain.port.out.ExperimentSlotStorePort;
 import com.plataformadecisao.runtime.evaluation.domain.port.out.RuntimeMetricsPort;
+import com.plataformadecisao.runtime.evaluation.domain.port.out.ShadowEvaluationDispatcherPort;
 import com.plataformadecisao.runtime.evaluation.domain.port.out.SnapshotActivatedHookPort;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
@@ -105,10 +108,15 @@ public class RuntimeBeanConfig {
         RuleEvaluator ruleEvaluator,
         RuntimeMetricsPort metricsPort,
         ExecutionRateTrackerPort executionRateTracker,
+        ObjectProvider<ExperimentSlotStorePort> experimentSlotStoreProvider,
+        ObjectProvider<ShadowEvaluationDispatcherPort> shadowDispatcherProvider,
+        ObjectProvider<AuditEventDispatcherPort> auditDispatcherProvider,
+        @Value("${app.audit.masking-salt:local-dev-salt}") String maskingSalt,
+        @Value("${app.audit.include-trace:true}") boolean includeTrace,
         @Value("${app.runtime.node-name:}") String nodeName,
         @Value("${app.runtime.pod-namespace:}") String podNamespace
     ) {
-        return new RuntimeEvaluationService(
+        RuntimeEvaluationService service = new RuntimeEvaluationService(
             identity,
             snapshotStore,
             ruleEvaluator,
@@ -117,6 +125,14 @@ public class RuntimeBeanConfig {
             nodeName,
             podNamespace
         );
+        service.configureOnda2(
+            experimentSlotStoreProvider.getIfAvailable(),
+            shadowDispatcherProvider.getIfAvailable(),
+            auditDispatcherProvider.getIfAvailable(),
+            maskingSalt,
+            includeTrace
+        );
+        return service;
     }
 
     @Bean

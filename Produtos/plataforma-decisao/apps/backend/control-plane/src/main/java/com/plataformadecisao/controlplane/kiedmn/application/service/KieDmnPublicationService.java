@@ -1,5 +1,7 @@
 package com.plataformadecisao.controlplane.kiedmn.application.service;
 
+import com.plataformadecisao.controlplane.experiment.domain.exception.ExperimentExceptions.ActiveExperimentConflictException;
+import com.plataformadecisao.controlplane.experiment.domain.port.out.ActiveExperimentCheckPort;
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.InvalidKieEngineMetadataException;
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieDmnDraftConcurrencyException;
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieDmnDraftNotFoundException;
@@ -9,6 +11,7 @@ import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieIdempotency
 import com.plataformadecisao.controlplane.kiedmn.domain.model.KieDmnDraft;
 import com.plataformadecisao.controlplane.kiedmn.domain.model.KieDmnModelSummary;
 import com.plataformadecisao.controlplane.kiedmn.domain.model.KieDmnSnapshot;
+import com.plataformadecisao.controlplane.kiedmn.domain.model.KieEngine;
 import com.plataformadecisao.controlplane.kiedmn.domain.model.KieIdempotencyRecord;
 import com.plataformadecisao.controlplane.kiedmn.domain.model.KiePublicationDispatch;
 import com.plataformadecisao.controlplane.kiedmn.domain.model.PublishKieDmnCommand;
@@ -24,6 +27,7 @@ import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieDmnSnapshotR
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieEngineRepositoryPort;
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieEngineVersionSequencePort;
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieIdempotencyStorePort;
+import com.plataformadecisao.core.audit.AuditPolicy;
 import com.plataformadecisao.core.engine.EngineKey;
 import com.plataformadecisao.core.publication.DmnSnapshotChecksum;
 import java.nio.charset.StandardCharsets;
@@ -57,6 +61,7 @@ public class KieDmnPublicationService implements
     private final KieDmnPublicationOutboxRelay outboxRelay;
     private final Clock clock;
     private final Supplier<String> idGenerator;
+    private ActiveExperimentCheckPort activeExperimentCheck = ActiveExperimentCheckPort.NOOP;
 
     public KieDmnPublicationService(
         KieEngineRepositoryPort engineRepository,
@@ -78,6 +83,10 @@ public class KieDmnPublicationService implements
         this.outboxRelay = Objects.requireNonNull(outboxRelay);
         this.clock = Objects.requireNonNull(clock);
         this.idGenerator = Objects.requireNonNull(idGenerator);
+    }
+
+    public void setActiveExperimentCheck(ActiveExperimentCheckPort activeExperimentCheck) {
+        this.activeExperimentCheck = activeExperimentCheck == null ? ActiveExperimentCheckPort.NOOP : activeExperimentCheck;
     }
 
     @Override
@@ -104,6 +113,10 @@ public class KieDmnPublicationService implements
 
         ensureEngineExists(key);
 
+        if (activeExperimentCheck.hasActiveExperiment("APACHE_KIE_DMN", key.value())) {
+            throw new ActiveExperimentConflictException("APACHE_KIE_DMN", key.value());
+        }
+
         KieDmnDraft draft = draftRepository.findByEngineKey(key)
             .orElseThrow(() -> new KieDmnDraftNotFoundException(key.value()));
 
@@ -121,6 +134,9 @@ public class KieDmnPublicationService implements
         String snapshotId = idGenerator.get();
         String eventId = idGenerator.get();
 
+        AuditPolicy auditPolicy = engineRepository.findByEngineKey(key)
+            .map(e -> e.policies().auditPolicy())
+            .orElse(AuditPolicy.DEFAULT);
         KieDmnSnapshot toPersist = new KieDmnSnapshot(
             snapshotId,
             key,
@@ -136,7 +152,9 @@ public class KieDmnPublicationService implements
             null,
             null,
             null,
-            command.approvedBy()
+            command.approvedBy(),
+            auditPolicy,
+            null
         );
 
         KieDmnSnapshot savedSnapshot = snapshotRepository.save(toPersist);

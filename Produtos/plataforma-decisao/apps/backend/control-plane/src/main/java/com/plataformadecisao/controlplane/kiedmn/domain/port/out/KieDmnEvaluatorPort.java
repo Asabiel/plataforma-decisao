@@ -10,4 +10,16 @@ import java.util.Map;
 public interface KieDmnEvaluatorPort {
 
     KieDmnEvaluationResult evaluate(String dmnXml, Map<String, Object> input, List<String> decisionNames);
+
+    /**
+     * Pré-compila o modelo DMN uma única vez para reuso eficiente em backtesting em lote (US-023, RN-024).
+     */
+    default CompiledDmnHandle compile(String dmnXml) {
+        return (input, decisionNames) -> evaluate(dmnXml, input, decisionNames);
+    }
+
+    @FunctionalInterface
+    interface CompiledDmnHandle {
+        KieDmnEvaluationResult evaluate(Map<String, Object> input, List<String> decisionNames);
+    }
 }

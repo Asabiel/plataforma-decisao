@@ -81,7 +81,8 @@ public class KieDmnCompilerAdapter implements KieDmnCompilerPort {
             model.getName(),
             decisionNames,
             compilationTimeMs,
-            loadedAt
+            loadedAt,
+            candidate.auditPolicy()
         );
         return new CompiledKieHandle(metadata, runtime, model);
     }
