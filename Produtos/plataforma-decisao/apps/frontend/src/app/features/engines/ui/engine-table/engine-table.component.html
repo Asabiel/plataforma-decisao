@@ -1,6 +1,6 @@
 <div class="card">
   <div class="data-table-wrap">
-    <table class="data-table">
+    <table class="data-table responsive-table">
       <thead>
         <tr>
           <th scope="col">engineKey</th>
@@ -13,18 +13,18 @@
       <tbody>
         @for (engine of engines(); track engine.engineKey) {
           <tr>
-            <td class="mono">{{ engine.engineKey }}</td>
-            <td>
+            <td data-label="engineKey" class="mono">{{ engine.engineKey }}</td>
+            <td data-label="Nome">
               <div class="engine-name">{{ engine.name }}</div>
               @if (engine.description) {
                 <div class="engine-desc">{{ engine.description }}</div>
               }
             </td>
-            <td>{{ engine.inputFieldCount }} entrada(s) / {{ engine.outputFieldCount }} saída(s)</td>
-            <td>
+            <td data-label="Contrato (E / S)">{{ engine.inputFieldCount }} entrada(s) / {{ engine.outputFieldCount }} saída(s)</td>
+            <td data-label="Última Publicação">
               <app-engine-status-badge [latestPublishedVersion]="engine.latestPublishedVersion" />
             </td>
-            <td>
+            <td data-label="Ações">
               <div class="row-actions">
                 <button
                   type="button"

@@ -23,14 +23,14 @@
             <stringProp name="Argument.value">${__P(KAFKA_BOOTSTRAP,localhost:9092)}</stringProp>
             <stringProp name="Argument.metadata">=</stringProp>
           </elementProp>
-          <elementProp name="INPUT_TOPIC" elementType="Argument">
-            <stringProp name="Argument.name">INPUT_TOPIC</stringProp>
-            <stringProp name="Argument.value">${__P(INPUT_TOPIC,plataforma-decisao.decisions.input.v1)}</stringProp>
+          <elementProp name="NATIVE_TOPIC_BASE" elementType="Argument">
+            <stringProp name="Argument.name">NATIVE_TOPIC_BASE</stringProp>
+            <stringProp name="Argument.value">${__P(NATIVE_TOPIC_BASE,plataforma-decisao.demo.analise-fraude-transacao)}</stringProp>
             <stringProp name="Argument.metadata">=</stringProp>
           </elementProp>
-          <elementProp name="REPLY_TOPIC" elementType="Argument">
-            <stringProp name="Argument.name">REPLY_TOPIC</stringProp>
-            <stringProp name="Argument.value">${__P(REPLY_TOPIC,plataforma-decisao.decisions.evaluated.v1)}</stringProp>
+          <elementProp name="DMN_TOPIC_BASE" elementType="Argument">
+            <stringProp name="Argument.name">DMN_TOPIC_BASE</stringProp>
+            <stringProp name="Argument.value">${__P(DMN_TOPIC_BASE,plataforma-decisao.demo.elegibilidade-seguro-dmn)}</stringProp>
             <stringProp name="Argument.metadata">=</stringProp>
           </elementProp>
           <elementProp name="THREADS_PER_MOTOR" elementType="Argument">
@@ -40,7 +40,7 @@
           </elementProp>
           <elementProp name="DURATION_SECONDS" elementType="Argument">
             <stringProp name="Argument.name">DURATION_SECONDS</stringProp>
-            <stringProp name="Argument.value">${__P(DURATION_SECONDS,60)}</stringProp>
+            <stringProp name="Argument.value">${__P(DURATION_SECONDS,300)}</stringProp>
             <stringProp name="Argument.metadata">=</stringProp>
           </elementProp>
           <elementProp name="THROUGHPUT_PER_MIN" elementType="Argument">
@@ -57,6 +57,16 @@
       </elementProp>
     </TestPlan>
     <hashTree>
+      <BeanShellListener guiclass="TestBeanGUI" testclass="BeanShellListener" testname="Decisões HTTP após as asserções" enabled="true">
+        <stringProp name="script"><![CDATA[
+Object tracker = props.get("DEMO_TRACKER");
+if (tracker != null) {
+    tracker.http(sampleResult.getSampleLabel(), sampleResult.isSuccessful(), sampleResult.getTime());
+}
+        ]]></stringProp>
+        <boolProp name="resetInterpreter">false</boolProp>
+      </BeanShellListener>
+      <hashTree/>
       <!-- setUp: inicializa KafkaProducer compartilhado para os 2 motores assíncronos -->
       <SetupThreadGroup guiclass="SetupThreadGroupGui" testclass="SetupThreadGroup" testname="setUp - Inicializar KafkaProducer" enabled="true">
         <stringProp name="ThreadGroup.on_sample_error">stoptestnow</stringProp>
@@ -93,6 +103,12 @@ p.put(ProducerConfig.DELIVERY_TIMEOUT_MS_CONFIG, "10000");
 
 KafkaProducer producer = new KafkaProducer(p);
 props.put("DEMO_KAFKA_PRODUCER", producer);
+String directory = props.getProperty("DEMO_DIR");
+if (directory != null) {
+    demo.DemoTracker tracker = new demo.DemoTracker(directory);
+    tracker.start(bootstrap, vars.get("NATIVE_TOPIC_BASE") + ".evaluated.v1", vars.get("DMN_TOPIC_BASE") + ".evaluated.v1");
+    props.put("DEMO_TRACKER", tracker);
+}
 SampleResult.setResponseData("KafkaProducer pronto -> " + bootstrap, "UTF-8");
 SampleResult.setSuccessful(true);
           ]]></stringProp>
@@ -226,10 +242,9 @@ Object producerObj = props.get("DEMO_KAFKA_PRODUCER");
 if (producerObj == null) {
     throw new IllegalStateException("DEMO_KAFKA_PRODUCER nao inicializado no setUpThreadGroup");
 }
-String topic = vars.get("INPUT_TOPIC");
-if (topic == null || topic.trim().length() == 0) { topic = "plataforma-decisao.decisions.input.v1"; }
-String replyTopic = vars.get("REPLY_TOPIC");
-if (replyTopic == null || replyTopic.trim().length() == 0) { replyTopic = "plataforma-decisao.decisions.evaluated.v1"; }
+String base = vars.get("NATIVE_TOPIC_BASE");
+String topic = base + ".input.v1";
+String replyTopic = base + ".evaluated.v1";
 String eventId = UUID.randomUUID().toString();
 String corrId = "demo-na-" + eventId;
 
@@ -242,8 +257,17 @@ String json = "{\"eventId\":\"" + eventId + "\",\"aggregateId\":\"" + eventId + 
     + "\"alertasAtivos\":" + vars.get("alertasAtivosJson") + "}}}";
 
 ProducerRecord rec = new ProducerRecord(topic, "NATIVE:analise-fraude-transacao:" + corrId, json);
-RecordMetadata md = (RecordMetadata) producerObj.send(rec).get(5L, TimeUnit.SECONDS);
+Object tracker = props.get("DEMO_TRACKER");
+if (tracker != null) tracker.begin("analise-fraude-transacao", corrId, eventId);
+RecordMetadata md;
+try {
+    md = (RecordMetadata) producerObj.send(rec).get(5L, TimeUnit.SECONDS);
+} catch (Exception ex) {
+    if (tracker != null) tracker.failed(corrId);
+    throw ex;
+}
 SampleResult.setResponseCode("200");
+if (tracker != null) tracker.published(corrId, md.partition());
 SampleResult.setResponseData("OK partition=" + md.partition() + " offset=" + md.offset(), "UTF-8");
 SampleResult.setSuccessful(true);
           ]]></stringProp>
@@ -377,10 +401,9 @@ Object producerObj = props.get("DEMO_KAFKA_PRODUCER");
 if (producerObj == null) {
     throw new IllegalStateException("DEMO_KAFKA_PRODUCER nao inicializado no setUpThreadGroup");
 }
-String topic = vars.get("INPUT_TOPIC");
-if (topic == null || topic.trim().length() == 0) { topic = "plataforma-decisao.decisions.input.v1"; }
-String replyTopic = vars.get("REPLY_TOPIC");
-if (replyTopic == null || replyTopic.trim().length() == 0) { replyTopic = "plataforma-decisao.decisions.evaluated.v1"; }
+String base = vars.get("DMN_TOPIC_BASE");
+String topic = base + ".input.v1";
+String replyTopic = base + ".evaluated.v1";
 String eventId = UUID.randomUUID().toString();
 String corrId = "demo-da-" + eventId;
 
@@ -390,8 +413,17 @@ String json = "{\"eventId\":\"" + eventId + "\",\"aggregateId\":\"" + eventId + 
     + "\"input\":{\"idade\":" + vars.get("idade") + ",\"sinistrosUltimos24m\":" + vars.get("sinistrosUltimos24m") + ",\"valorBem\":" + vars.get("valorBem") + "}}}";
 
 ProducerRecord rec = new ProducerRecord(topic, "APACHE_KIE_DMN:elegibilidade-seguro-dmn:" + corrId, json);
-RecordMetadata md = (RecordMetadata) producerObj.send(rec).get(5L, TimeUnit.SECONDS);
+Object tracker = props.get("DEMO_TRACKER");
+if (tracker != null) tracker.begin("elegibilidade-seguro-dmn", corrId, eventId);
+RecordMetadata md;
+try {
+    md = (RecordMetadata) producerObj.send(rec).get(5L, TimeUnit.SECONDS);
+} catch (Exception ex) {
+    if (tracker != null) tracker.failed(corrId);
+    throw ex;
+}
 SampleResult.setResponseCode("200");
+if (tracker != null) tracker.published(corrId, md.partition());
 SampleResult.setResponseData("OK partition=" + md.partition() + " offset=" + md.offset(), "UTF-8");
 SampleResult.setSuccessful(true);
           ]]></stringProp>
@@ -422,6 +454,8 @@ if (producerObj != null) {
     producerObj.flush();
     producerObj.close();
 }
+Object tracker = props.remove("DEMO_TRACKER");
+if (tracker != null) tracker.close();
 SampleResult.setResponseData("KafkaProducer fechado", "UTF-8");
 SampleResult.setSuccessful(true);
           ]]></stringProp>

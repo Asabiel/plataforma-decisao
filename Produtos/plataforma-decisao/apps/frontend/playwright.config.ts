@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const port = Number(process.env['PD_PLAYWRIGHT_PORT'] || 4200);
+const baseURL = 'http://localhost:' + port;
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
@@ -8,7 +11,7 @@ export default defineConfig({
   workers: 1,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: 'http://localhost:4200',
+    baseURL,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
@@ -19,8 +22,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm.cmd start',
-    url: 'http://localhost:4200',
+    command: 'npm.cmd start -- --port ' + port,
+    url: baseURL,
     reuseExistingServer: true,
     timeout: 120_000,
   },

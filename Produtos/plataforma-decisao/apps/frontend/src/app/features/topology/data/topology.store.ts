@@ -62,7 +62,10 @@ export class TopologyStore {
     () => !this._loading() && !this._error() && this.totalDetectedInstances() === 0
   );
 
+  private requestId = 0;
+
   async loadTopology(overrideEngineType?: TopologyEngineType | ''): Promise<void> {
+    const id = ++this.requestId;
     this._loading.set(true);
     this._error.set(null);
     const engineType = overrideEngineType !== undefined ? overrideEngineType : this._filterEngineType();
@@ -75,12 +78,13 @@ export class TopologyStore {
           syncStatus: this._filterSyncStatus(),
         })
       );
+      if (id !== this.requestId) return;
       this._topology.set(response);
       this._lastUpdatedAt.set(response.evaluatedAt);
     } catch (err) {
-      this._error.set(normalizeHttpError(err));
+      if (id === this.requestId) this._error.set(normalizeHttpError(err));
     } finally {
-      this._loading.set(false);
+      if (id === this.requestId) this._loading.set(false);
     }
   }
 

@@ -15,15 +15,15 @@ import { AutoRefreshIntervalMs } from '../../models/topology.model';
   template: `
     <div class="refresh-controls" role="group" aria-label="Controles de atualização da topologia">
       <label class="refresh-controls__field">
-        <span>Auto-refresh</span>
+        <span>Atualização</span>
         <select
           aria-label="Intervalo de atualização automática"
           [value]="intervalMs()"
           (change)="onIntervalSelect($event)"
         >
-          <option [value]="5000">A cada 5s</option>
-          <option [value]="10000">A cada 10s</option>
-          <option [value]="0">Pausado</option>
+          <option value="5000">A cada 5s</option>
+          <option value="10000">A cada 10s</option>
+          <option value="0">Pausado</option>
         </select>
       </label>
 

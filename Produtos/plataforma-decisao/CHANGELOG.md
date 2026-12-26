@@ -5,6 +5,17 @@ Todas as mudanças funcionais e técnicas deste projeto serão documentadas aqui
 ## [Unreleased]
 
 ### Added
+- US-031 — Cada motor Kafka da demo tem cinco partições de entrada, cinco de resposta e cinco consumidores de decisão. O relatório apresenta volumes por partição e o modo `-Regressao` verifica a distribuição com encerramento automático.
+- EP-011 — Visão geral por motor, Continuidade com distribuição por nó e Evidências com leitura local de relatórios Kind. A rodada oferece recorte HTTP/Kafka e ordenação pelo p95 até a decisão.
+- EP-010 — A demo correlaciona decisões Kafka e exibe totais da rodada, falhas, duplicatas e p95/p99 no relatório e na Topologia. O ensaio local de continuidade mede propagação de versões e disponibilidade durante troca de pods e pausa do Control Plane.
+
+### Changed
+- O Portal abre em `/overview`. A barra lateral reúne 13 destinos em quatro grupos e vira um menu no celular. A Topologia aceita filtros por URL e os catálogos mantêm rotas e editores separados.
+- Topologia com filtro de incidentes, filtros avançados, linhas expansíveis por tipo e chave, menu compacto e números em português brasileiro.
+- A demo dos quatro motores usa cinco minutos de carga por padrão e abre a tela Topologia do Portal no navegador antes de iniciar o JMeter.
+- Após a carga, a demo aguarda a escolha entre `parar` e `manter` sem limite de tempo. A opção `-ManterNoAr` antecipa a escolha de manter os serviços ativos.
+
+### Added
 - **Registro e governança anti-drift dos repositórios satélites de produção (Portal-First):** catalogados oficialmente [Asabiel/motor-exemplo](https://github.com/Asabiel/motor-exemplo) (`NATIVE` / `engine-runtime`) e [Asabiel/motor-exemplo-dm](https://github.com/Asabiel/motor-exemplo-dm) (`APACHE_KIE_DMN` / `kie-engine-runtime`) em [docs/repositorios-exemplo-producao.md](./docs/repositorios-exemplo-producao.md), com regra obrigatória de revisão em `AGENTS.md`, `README.md`, `contexto/estado-sessao.md` e nas skills `escrever-documentacao` e `revalidar-plataforma-decisao` sempre que houver mudanças em runtimes, `decision-gateway`, tópicos Kafka, variáveis de ambiente, probes/HA (`RN-018`) ou `infra/k8s/`.
 - Estrutura inicial do projeto `plataforma-decisao` em `Produtos/plataforma-decisao/`.
 - Definição de Visão do Produto, Personas (`PER-01` a `PER-03`), Glossário de Domínio, Regras de Negócio (`RN-001` a `RN-012`), Épicos (`EP-001`, `EP-002`), ADRs (`ADR-0001`, `ADR-0002`) e Histórias de Usuário (`US-001` a `US-006`).

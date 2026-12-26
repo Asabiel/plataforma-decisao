@@ -1,14 +1,17 @@
 ﻿[CmdletBinding()]
 param(
     [int]$TpsPorMotor = 50,
-    [int]$DuracaoSegundos = 60,
+    [ValidateRange(1, 2147483647)]
+    [int]$DuracaoSegundos = 300,
     [int]$ThreadsPorMotor = 10,
     [string]$JMeterHome = '',
     [switch]$PularJMeter,
+    [switch]$Regressao,
     [switch]$ManterNoAr
 )
 
 $ErrorActionPreference = 'Stop'
+if ($Regressao -and ($PularJMeter -or $ManterNoAr)) { throw 'Regressão exige carga e encerramento automático.' }
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
 $DemoDir = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -16,12 +19,20 @@ $ProjDir = Split-Path -Parent $DemoDir
 $RepoRoot = Split-Path -Parent (Split-Path -Parent $ProjDir)
 $BackendDir = Join-Path $ProjDir 'apps\backend'
 $FrontendDir = Join-Path $ProjDir 'apps\frontend'
+$PortalBaseUrl = 'http://127.0.0.1:4200'
+$PortalUrl = "$PortalBaseUrl/topology"
 $ComposeFile = Join-Path $RepoRoot 'infra\local\docker-compose.yml'
 $ExemplosDir = Join-Path $ProjDir 'exemplos'
 $JmxPath = Join-Path $DemoDir 'jmeter\demo-4-motores-50tps.jmx'
 $CsvDir = (Join-Path $DemoDir 'jmeter\csv').Replace('\', '/')
 $Timestamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $EvidenceDir = Join-Path $ProjDir "evidencias-demo\$Timestamp"
+if (-not (Test-Path -LiteralPath (Join-Path $FrontendDir 'node_modules\.bin\ng.cmd'))) {
+    throw "Dependencias do Portal ausentes. Execute 'npm ci' em $FrontendDir."
+}
+if (Get-NetTCPConnection -LocalPort 4200 -State Listen -ErrorAction SilentlyContinue) {
+    throw 'A porta 4200 ja esta em uso. Libere a porta antes de iniciar o Portal da demo.'
+}
 New-Item -ItemType Directory -Path $EvidenceDir -Force | Out-Null
 
 $env:JAVA_HOME = 'C:\Program Files\Java\jdk-25'
@@ -31,6 +42,29 @@ $NativeSyncKey = 'elegibilidade-credito-pf'
 $NativeAsyncKey = 'analise-fraude-transacao'
 $DmnSyncKey = 'credito-scorecard-dmn'
 $DmnAsyncKey = 'elegibilidade-seguro-dmn'
+$nativeBase = "plataforma-decisao.demo.$NativeAsyncKey"
+$dmnBase = "plataforma-decisao.demo.$DmnAsyncKey"
+
+function Read-DecisaoAmbiente {
+    Write-Host 'A carga do JMeter terminou. Deseja parar o ambiente ou mantê-lo rodando?'
+    $arquivo = $null
+    if ([Console]::IsInputRedirected) {
+        # Em execuções pelo Codex, a resposta do chat pode ser gravada nesta pasta da rodada.
+        $arquivo = Join-Path $EvidenceDir 'decisao-ambiente.txt'
+        New-Item -ItemType File -Path $arquivo -ErrorAction Stop | Out-Null
+        Write-Host "Aguardando 'parar' ou 'manter' em $arquivo"
+    }
+
+    do {
+        if ($arquivo) {
+            Start-Sleep -Seconds 2
+            $resposta = Get-Content -LiteralPath $arquivo -Raw -ErrorAction SilentlyContinue
+        } else {
+            $resposta = Read-Host 'Digite parar ou manter'
+        }
+    } until ($resposta -and $resposta.Trim() -in @('parar', 'manter'))
+    return $resposta.Trim()
+}
 
 function Ensure-DockerReady {
     $prev = $ErrorActionPreference
@@ -246,7 +280,20 @@ $gwJar = Find-ExecutableJar (Join-Path $BackendDir 'decision-gateway') 'decision
 
 $procs = @()
 $exitCode = 0
+$cargaIniciada = $false
 try {
+    $kafkaJar = Resolve-KafkaClientsJar
+    $classes = Join-Path $EvidenceDir 'classes'
+    $slf = Get-ChildItem "$env:USERPROFILE\.m2\repository\org\slf4j\slf4j-api" -Recurse -Filter 'slf4j-api-2.*.jar' |
+        Where-Object { $_.Name -match '^slf4j-api-2\.\d+\.\d+\.jar$' } |
+        Sort-Object { [version]$_.Directory.Name } -Descending | Select-Object -First 1
+    if (-not $slf) { throw 'SLF4J 2 ausente. Execute mvnw verify no backend.' }
+    $adminCp = "$kafkaJar;$($slf.FullName);$classes"
+    & javac -encoding UTF-8 -cp $adminCp -d $classes (Join-Path $DemoDir 'jmeter\DemoTopics.java')
+    if ($LASTEXITCODE -ne 0) { throw 'Falha na compilação do provisionador Kafka.' }
+    & java -cp $adminCp demo.DemoTopics prepare $NativeAsyncKey $DmnAsyncKey
+    if ($LASTEXITCODE -ne 0) { throw 'Falha ao preparar os tópicos exclusivos da demo.' }
+
     # Control Plane (:8080)
     $procs += Start-Process -FilePath "$env:JAVA_HOME\bin\java.exe" -ArgumentList @('-jar', $cpJar, '--spring.profiles.active=local') -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $EvidenceDir 'control-plane.out.log') -RedirectStandardError (Join-Path $EvidenceDir 'control-plane.err.log')
 
@@ -263,6 +310,10 @@ try {
         '-jar', $rtJar, '--spring.profiles.active=local', '--server.port=8082',
         "--app.runtime.engine-key=$NativeAsyncKey", '--app.runtime.instance-id=demo-native-async-1',
         '--app.runtime.control-plane.base-url=http://localhost:8080',
+        "--app.kafka.topics.decisions-input=$nativeBase.input.v1",
+        "--app.kafka.topics.decisions-evaluated=$nativeBase.evaluated.v1",
+        "--app.async-evaluation.allowed-reply-topics=$nativeBase.evaluated.v1",
+        "--app.async-evaluation.group-id=$nativeBase", '--app.async-evaluation.concurrency=5',
         '--app.async-evaluation.enabled=true'
     ) -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $EvidenceDir 'native-async.out.log') -RedirectStandardError (Join-Path $EvidenceDir 'native-async.err.log')
 
@@ -279,6 +330,10 @@ try {
         '-jar', $kieJar, '--spring.profiles.active=local', '--server.port=8092',
         "--app.runtime.engine-key=$DmnAsyncKey", '--app.runtime.instance-id=demo-dmn-async-1',
         '--app.runtime.control-plane.base-url=http://localhost:8080',
+        "--app.kafka.topics.decisions-input=$dmnBase.input.v1",
+        "--app.kafka.topics.decisions-evaluated=$dmnBase.evaluated.v1",
+        "--app.async-evaluation.allowed-reply-topics=$dmnBase.evaluated.v1",
+        "--app.async-evaluation.group-id=$dmnBase", '--app.async-evaluation.concurrency=5',
         '--app.async-evaluation.enabled=true'
     ) -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $EvidenceDir 'dmn-async.out.log') -RedirectStandardError (Join-Path $EvidenceDir 'dmn-async.err.log')
 
@@ -292,9 +347,29 @@ try {
         "--app.gateway.static-routes.[APACHE_KIE_DMN:$DmnAsyncKey]=http://localhost:8092"
     ) -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $EvidenceDir 'decision-gateway.out.log') -RedirectStandardError (Join-Path $EvidenceDir 'decision-gateway.err.log')
 
-    if ($ManterNoAr -and (Test-Path (Join-Path $FrontendDir 'node_modules'))) {
-        $procs += Start-Process -FilePath 'cmd.exe' -ArgumentList @('/c', 'npx.cmd ng serve --port 4200 --host 127.0.0.1') -WorkingDirectory $FrontendDir -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $EvidenceDir 'portal.out.log') -RedirectStandardError (Join-Path $EvidenceDir 'portal.err.log')
+    $angular = 'npm.cmd start -- --port 4200 --host 127.0.0.1'
+    if (-not $PularJMeter) {
+        $jmeterBat = Resolve-JMeterBat $JMeterHome
+        $jmeterLib = Join-Path (Split-Path (Split-Path $jmeterBat)) 'lib\*'
+        $testCp = "$kafkaJar;$jmeterLib;$classes"
+        & javac -encoding UTF-8 -cp $testCp -d $classes (Join-Path $DemoDir 'jmeter\DemoTracker.java') (Join-Path $DemoDir 'jmeter\DemoTrackerTest.java')
+        if ($LASTEXITCODE -ne 0) { throw 'Falha na compilação do coletor da rodada.' }
+        & java -ea -cp $testCp demo.DemoTrackerTest
+        if ($LASTEXITCODE -ne 0) { throw 'Falha nos testes do coletor.' }
+
+        $proxy = Join-Path $EvidenceDir 'proxy.json'
+        $server = Start-Process -FilePath 'node.exe' -ArgumentList @('rodada.mjs', ('"' + $EvidenceDir + '"')) -WorkingDirectory $DemoDir -PassThru -WindowStyle Hidden -RedirectStandardError (Join-Path $EvidenceDir 'rodada.err.log')
+        $procs += $server
+        for ($i = 0; $i -lt 100 -and -not $server.HasExited; $i++) {
+            if (Test-Path $proxy) { break }
+            Start-Sleep -Milliseconds 100
+        }
+        if (-not (Test-Path $proxy)) { throw 'O servidor de métricas da rodada não iniciou.' }
+        $angular = 'node_modules\.bin\ng.cmd serve --port 4200 --host 127.0.0.1 --proxy-config "' + $proxy + '"'
+        $PortalUrl += "?rodada=$Timestamp"
     }
+    $portal = Start-Process -FilePath 'cmd.exe' -ArgumentList @('/c', $angular) -WorkingDirectory $FrontendDir -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $EvidenceDir 'portal.out.log') -RedirectStandardError (Join-Path $EvidenceDir 'portal.err.log')
+    $procs += $portal
 
     Write-Output '=== Aguardando readiness dos servicos ==='
     Wait-HttpOk 'Control Plane' 'http://localhost:8080/actuator/health' 55
@@ -316,25 +391,42 @@ try {
     Wait-SnapshotLoaded 'DMN Sync' 'http://localhost:8091/api/v1/runtime/info'
     Wait-SnapshotLoaded 'DMN Async' 'http://localhost:8092/api/v1/runtime/info'
 
+    Wait-HttpOk 'Portal Angular' $PortalUrl 60
+    Wait-HttpOk 'API da Topologia via Portal' "$PortalBaseUrl/api/v1/topology"
     if (-not $PularJMeter) {
-        $jmeterBat = Resolve-JMeterBat $JMeterHome
-        $kafkaJar = Resolve-KafkaClientsJar
+        $status = Invoke-RestMethod "$PortalBaseUrl/demo/$Timestamp" -TimeoutSec 5
+        if ($status.runId -ne $Timestamp) { throw 'O Portal não recebeu os dados da rodada atual.' }
+    }
+    if ($portal.HasExited) {
+        throw "O processo do Portal terminou. Consulte portal.out.log e portal.err.log em $EvidenceDir."
+    }
+    & java -cp $adminCp demo.DemoTopics ready $NativeAsyncKey $DmnAsyncKey
+    if ($LASTEXITCODE -ne 0) { throw 'Os grupos de avaliação não assumiram as cinco partições.' }
+    if (-not $Regressao) {
+        Write-Output "=== Abrindo Topologia do Portal para acompanhar a demo: $PortalUrl ==="
+        Start-Process -FilePath $PortalUrl
+    }
+
+    if (-not $PularJMeter) {
         $jtlPath = Join-Path $EvidenceDir 'resultado.jtl'
         $dashDir = Join-Path $EvidenceDir 'dashboard-html'
         $jmeterLog = Join-Path $EvidenceDir 'jmeter.log'
         $throughputMin = $TpsPorMotor * 60
 
         Write-Output "=== Disparando JMeter: $TpsPorMotor TPS x 4 motores ($($TpsPorMotor * 4) TPS total) por ${DuracaoSegundos}s ==="
+        # A partir da carga, mesmo uma falha no relatório exige confirmação para desligar.
+        $cargaIniciada = $true
         $prevErr = $ErrorActionPreference
         $ErrorActionPreference = 'Continue'
         & $jmeterBat -n -t $JmxPath -l $jtlPath -j $jmeterLog -e -o $dashDir `
-            "-Juser.classpath=$kafkaJar" `
+            "-Juser.classpath=$kafkaJar;$classes" "-JDEMO_DIR=$EvidenceDir" `
             "-JTHROUGHPUT_PER_MIN=$throughputMin" `
             "-JDURATION_SECONDS=$DuracaoSegundos" `
             "-JTHREADS_PER_MOTOR=$ThreadsPorMotor" `
             "-JCSV_DIR=$CsvDir" `
             "-JGW_HOST=localhost" `
             "-JGW_PORT=8088" `
+            "-JNATIVE_TOPIC_BASE=$nativeBase" "-JDMN_TOPIC_BASE=$dmnBase" `
             "-JKAFKA_BOOTSTRAP=localhost:9092"
         $exitCode = $LASTEXITCODE
         $ErrorActionPreference = $prevErr
@@ -377,9 +469,53 @@ try {
             $mdLines += ('| {0}{1}{0} | {2} | {3} | {4}% | {5} | {6} | {7} | {8} |' -f $bt, $lbl, $subset.Count, $errCount, $errPct, $tps, $avg, $p95, $max)
         }
 
+        $mdLines += ''
+        $mdLines += '## Decisões da rodada inteira'
+        $mdLines += ''
+        $mdLines += 'Nos fluxos Kafka, a tabela anterior mede a publicação. Abaixo, a latência vai do envio ao primeiro resultado correlacionado. A coleta inclui 10 s adicionais após a carga. Falhas de envio/HTTP, ausências e decisões inválidas aparecem separadamente.'
+        $mdLines += ''
+        $aggregatePath = Join-Path $EvidenceDir 'rodada.json'
+        $run = if (Test-Path $aggregatePath) { Get-Content $aggregatePath -Raw -Encoding UTF8 | ConvertFrom-Json }
+        if (-not $run.closed -or $run.runId -ne $Timestamp -or $run.motors.Count -ne 4) {
+            $mdLines += '**Coleta incompleta. Consulte jmeter.log.**'
+            $exitCode = 1
+        } else {
+            $mdLines += '| Motor | Envios | Recebidas | Falhas | Inválidas | Ausentes | Duplicadas | p95 ms | p99 ms |'
+            $mdLines += '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |'
+            foreach ($motor in $run.motors) {
+                $mdLines += ('| {0} | {1} | {2} | {3} | {4} | {5} | {6} | {7} | {8} |' -f $motor.engineKey, $motor.sent, $motor.received, $motor.errors, $motor.invalid, $motor.missing, $motor.duplicates, $motor.p95Ms, $motor.p99Ms)
+                $samples = @($rows | Where-Object { $_.label -in $motorLabels -and $_.label.EndsWith('_' + $motor.engineKey) })
+                if ($samples.Count -eq 0 -or $samples.Count -ne $motor.sent -or $motor.errors + $motor.invalid + $motor.missing + $motor.duplicates -gt 0) {
+                    Write-Warning "Falha na conciliação de $($motor.engineKey). Confira o JTL e rodada.json."
+                    $exitCode = 1
+                }
+            }
+            $mdLines += @('', '## Kafka por partição', '', '| Motor | Partição | Envios | Respostas |', '| --- | ---: | ---: | ---: |')
+            foreach ($motor in $run.motors | Where-Object { $_.async }) {
+                $sent = 0
+                $received = 0
+                foreach ($partition in 0..4) {
+                    $id = [string]$partition
+                    $inputCount = [int]$motor.inputPartitions.$id
+                    $replyCount = [int]$motor.replyPartitions.$id
+                    $sent += $inputCount
+                    $received += $replyCount
+                    $mdLines += "| $($motor.engineKey) | $id | $inputCount | $replyCount |"
+                    if ($Regressao -and ($inputCount -eq 0 -or $replyCount -eq 0)) {
+                        Write-Warning "Partição sem tráfego em $($motor.engineKey) / $id."
+                        $exitCode = 1
+                    }
+                }
+                if ($sent -ne $motor.sent -or $received -ne $motor.received) {
+                    Write-Warning "Totais por partição divergentes em $($motor.engineKey)."
+                    $exitCode = 1
+                }
+            }
+        }
+
         # Telemetria de execuções no último minuto direto dos 4 runtimes
         $mdLines += ''
-        $mdLines += ('## Execuções Confirmadas nos Runtimes ({0}executionsLastMinute{0})' -f $bt)
+        $mdLines += ('## Janela móvel dos últimos 60 segundos nos runtimes ({0}executionsLastMinute{0})' -f $bt)
         $mdLines += ''
         foreach ($rt in @(
             @{ Nome = "NATIVE Sync (${bt}elegibilidade-credito-pf${bt} :8081)"; Url = 'http://localhost:8081/api/v1/runtime/info' },
@@ -398,20 +534,27 @@ try {
         Write-Output "=== Resumo gerado: $resumoPath ==="
         Get-Content $resumoPath -Encoding UTF8
     }
+}
+finally {
+    $pararAmbiente = $false
+    if ($Regressao) {
+        $pararAmbiente = $true
+    } elseif (-not $ManterNoAr -and $cargaIniciada) {
+        $pararAmbiente = (Read-DecisaoAmbiente) -eq 'parar'
+    } elseif (-not $ManterNoAr) {
+        $pararAmbiente = $true
+    }
 
-    if ($ManterNoAr) {
+    if (-not $pararAmbiente) {
         Write-Output ''
-        Write-Output '=== Ambiente mantido NO AR (-ManterNoAr) ==='
+        Write-Output '=== Ambiente mantido no ar ==='
         Write-Output '  Control Plane:  http://localhost:8080/actuator/health'
         Write-Output '  Gateway:        http://localhost:8088/api/v1/gateway/routes'
         Write-Output '  Kafbat UI:      http://localhost:8085'
         Write-Output '  Mongo Express:  http://localhost:8086'
-        Write-Output '  Portal Angular: http://localhost:4200 (se node_modules presente)'
+        Write-Output "  Portal Angular: $PortalUrl"
         Write-Output "  Logs/Evidencias: $EvidenceDir"
-    }
-}
-finally {
-    if (-not $ManterNoAr) {
+    } else {
         $ErrorActionPreference = 'Continue'
         foreach ($p in $procs) {
             if ($p -and -not $p.HasExited) {
@@ -428,6 +571,7 @@ finally {
             Write-Output 'ALL_PORTS_FREE'
         } else {
             Write-Output ('BUSY_PORTS=' + ($busy -join ','))
+            if ($Regressao) { $exitCode = 1 }
         }
     }
 }

@@ -9,7 +9,8 @@ import { InstanceStatusBadgeComponent } from '../instance-status-badge/instance-
   standalone: true,
   imports: [DatePipe, DecimalPipe, RouterLink, InstanceStatusBadgeComponent],
   template: `
-    <article class="card group-card">
+    <article [class.card]="!instancesOnly()" [class.group-card]="!instancesOnly()">
+      @if (!instancesOnly()) {
       <header class="group-card__header">
         <div>
           <div class="group-card__title">
@@ -49,6 +50,7 @@ import { InstanceStatusBadgeComponent } from '../instance-status-badge/instance-
           }
         </div>
       </header>
+      }
 
       @if (group().instances.length === 0) {
         <p class="group-card__empty">Nenhuma instância em execução detectada para este motor.</p>
@@ -199,6 +201,7 @@ import { InstanceStatusBadgeComponent } from '../instance-status-badge/instance-
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EngineTopologyGroupCardComponent {
+  readonly instancesOnly = input(false);
   readonly group = input.required<EngineTopologyResponse>();
 
   protected readonly isKie = computed(() => this.group().engineType === 'APACHE_KIE_DMN');

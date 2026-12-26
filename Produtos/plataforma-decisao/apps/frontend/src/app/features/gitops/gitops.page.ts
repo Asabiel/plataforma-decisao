@@ -11,7 +11,7 @@ import { GitOpsStore } from './gitops.store';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>Sincronização GitOps ({{ tenant.activeTenantId() }})</h1>
-    <p>Webhooks assinados via HMAC-SHA256 aplicam apenas <code>DRAFT</code> ou <code>ChangeRequest</code> (RN-031).</p>
+    <p>Configure o repositório e acompanhe a criação de rascunhos e solicitações de mudança.</p>
 
     @if (store.error(); as err) {
       <app-problem-detail-alert [problem]="err" />
@@ -19,13 +19,13 @@ import { GitOpsStore } from './gitops.store';
 
     <form class="card" (ngSubmit)="onSave()" style="margin-bottom: 1rem; padding: 1rem;">
       <h2>Configuração do Repositório</h2>
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:0.75rem;">
+      <div class="field-grid">
         <label>URL do Repositório <input name="repositoryUrl" [(ngModel)]="repositoryUrl" required placeholder="https://github.com/org/rules.git" /></label>
         <label>Branch <input name="branch" [(ngModel)]="branch" required /></label>
         <label>Prefixo de Caminho <input name="pathPrefix" [(ngModel)]="pathPrefix" placeholder="tenants/default/" /></label>
-        <label>Env Var do Segredo HMAC <input name="secretEnv" [(ngModel)]="webhookSecretEnvVarName" required /></label>
+        <label>Variável de ambiente do segredo HMAC <input name="secretEnv" [(ngModel)]="webhookSecretEnvVarName" required /></label>
       </div>
-      <div style="display:flex; gap:1rem; margin-top:0.75rem; align-items:center;">
+      <div style="display:flex; flex-wrap:wrap; gap:1rem; margin-top:0.75rem; align-items:center;">
         <label><input type="checkbox" name="autoCr" [(ngModel)]="autoCreateChangeRequest" /> Abrir Change Request</label>
         <label><input type="checkbox" name="enabled" [(ngModel)]="enabled" /> Habilitado</label>
         <button type="submit" class="btn btn--primary" [disabled]="store.loading()">Salvar</button>
@@ -33,7 +33,8 @@ import { GitOpsStore } from './gitops.store';
     </form>
 
     <h2>Histórico de Sincronizações</h2>
-    <table class="data-table" data-testid="gitops-runs-table">
+    @if (store.syncRuns().length) {
+    <div class="data-table-wrap panel-table"><table class="data-table responsive-table" data-testid="gitops-runs-table">
       <thead>
         <tr>
           <th>Commit</th>
@@ -46,15 +47,20 @@ import { GitOpsStore } from './gitops.store';
       <tbody>
         @for (r of store.syncRuns(); track r.id || r.commitSha) {
           <tr>
-            <td><code>{{ r.commitSha.slice(0, 8) }}</code></td>
-            <td>{{ r.branch }}</td>
-            <td>{{ r.status }}</td>
-            <td>{{ r.appliedFiles.length }}</td>
-            <td>{{ r.createdChangeRequestIds.length }}</td>
+            <td data-label="Commit"><code>{{ r.commitSha.slice(0, 8) }}</code></td>
+            <td data-label="Branch">{{ r.branch }}</td>
+            <td data-label="Status">{{ r.status }}</td>
+            <td data-label="Arquivos">{{ r.appliedFiles.length }}</td>
+            <td data-label="CRs">{{ r.createdChangeRequestIds.length }}</td>
           </tr>
         }
       </tbody>
-    </table>
+    </table></div>
+    } @else if(store.loading()){
+      <p role="status" class="state-box">Carregando…</p>
+    } @else if(!store.error()){
+      <p class="state-box">Nenhuma sincronização registrada neste tenant.</p>
+    }
   `,
 })
 export class GitOpsPage implements OnInit {

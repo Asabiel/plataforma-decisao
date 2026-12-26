@@ -1,0 +1,111 @@
+@if (runId()) {
+  <section class="run" aria-label="Rodada da demo">
+    <header>
+      <strong>Rodada de carga · {{ runId() }}</strong>
+      @if (run(); as current) {
+        <span
+          >{{ current.closed ? 'Encerrada' : current.motors.length ? 'Em andamento' : 'Preparando' }}
+          {{ current.updatedAt | date: 'HH:mm:ss' }}</span
+        >
+      } @else if (demo.error()) {
+        <span role="alert">Métricas indisponíveis. Atualize para tentar novamente.</span>
+      }
+    </header>
+    @if (run()?.motors?.length) {
+      <div class="channels" role="group" aria-label="Canal da rodada">
+        @for (option of ['Todos', 'HTTP', 'Kafka']; track option) {
+          <button class="btn btn--sm" [attr.aria-pressed]="channel() === option" (click)="choose(option)">
+            {{ option }}
+          </button>
+        }
+      </div>
+    }
+    @if (metrics().size) {
+      <div class="totals">
+        <span
+          >Envios <b>{{ totals().sent | number }}</b></span
+        >
+        <span
+          >Recebidas <b>{{ totals().received | number }}</b></span
+        >
+        <span
+          >Pendentes <b>{{ totals().pending | number }}</b></span
+        >
+        <span
+          >Falhas <b>{{ totals().failures | number }}</b></span
+        >
+        <span
+          >Duplicadas <b>{{ totals().duplicates | number }}</b></span
+        >
+      </div>
+      <h2>Tempo até a decisão · p95</h2>
+      <div class="latency">
+        @for (m of motors(); track key(m)) {
+          <a
+            routerLink="/topology"
+            [queryParams]="{
+              rodada: runId(),
+              canal: channel() === 'Todos' ? null : channel(),
+              motor: m.engineKey,
+              tipo: m.engineType,
+            }"
+          >
+            <span>{{ m.engineKey }} · {{ m.async ? 'Kafka' : 'HTTP' }}</span>
+            <i aria-hidden="true"
+              ><em [style.width.%]="(100 * (m.p95Ms ?? 0)) / (motors()[0].p95Ms || 1)"></em
+            ></i>
+            <strong>p95 {{ m.p95Ms === null ? '—' : (m.p95Ms | number: '1.0-1') + ' ms' }}</strong>
+          </a>
+        }
+      </div>
+      <details>
+        <summary>Resultados por motor e latência ponta a ponta</summary>
+        <div class="data-table-wrap" tabindex="0" role="region" aria-label="Resultados por motor">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Motor</th>
+                <th>Envios</th>
+                <th>Recebidas</th>
+                <th>Pendentes</th>
+                <th>Falhas¹</th>
+                <th>Inválidas</th>
+                <th>Ausentes</th>
+                <th>Duplicadas</th>
+                <th>p95 (ms)</th>
+                <th>p99 (ms)</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (m of motors(); track key(m)) {
+                <tr>
+                  <th scope="row">
+                    {{ m.engineKey
+                    }}<small
+                      >{{ m.async ? 'Kafka' : 'HTTP' }} ·
+                      {{ m.engineType === 'NATIVE' ? 'Nativo' : 'DMN' }}</small
+                    >
+                  </th>
+                  <td>{{ m.sent | number }}</td>
+                  <td>{{ m.received | number }}</td>
+                  <td>{{ m.pending }}</td>
+                  <td>{{ m.errors }}</td>
+                  <td>{{ m.invalid }}</td>
+                  <td>{{ m.missing }}</td>
+                  <td>{{ m.duplicates }}</td>
+                  <td>{{ (m.p95Ms | number: '1.0-2') ?? '—' }}</td>
+                  <td>{{ (m.p99Ms | number: '1.0-2') ?? '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <small
+          >¹ Falhas de envio Kafka ou de avaliação HTTP. As recebidas incluem decisões inválidas.</small
+        >
+      </details>
+    } @else if (run()?.motors?.length) {
+      <p>Sem medições neste canal.</p>
+    }
+  </section>
+}

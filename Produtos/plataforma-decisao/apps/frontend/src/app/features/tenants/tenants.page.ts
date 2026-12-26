@@ -10,7 +10,7 @@ import { TenantsStore } from './tenants.store';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>Tenants Lógicos</h1>
-    <p>Isolamento lógico multi-tenant retrocompatível com <code>default</code>.</p>
+    <p>Cadastre e gerencie os espaços de trabalho disponíveis no Portal.</p>
 
     @if (store.error(); as err) {
       <app-problem-detail-alert [problem]="err" />
@@ -18,15 +18,16 @@ import { TenantsStore } from './tenants.store';
 
     <form class="card" (ngSubmit)="onCreate()" style="margin-bottom: 1rem; padding: 1rem;">
       <h2>Novo Tenant</h2>
-      <div style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:flex-end;">
-        <input name="tenantId" [(ngModel)]="tenantId" required placeholder="credito-pj" />
-        <input name="displayName" [(ngModel)]="displayName" required placeholder="Crédito PJ" />
-        <input name="description" [(ngModel)]="description" placeholder="Descrição opcional" />
+      <div class="field-grid">
+        <label>Identificador <input name="tenantId" [(ngModel)]="tenantId" required placeholder="credito-pj" /></label>
+        <label>Nome de exibição <input name="displayName" [(ngModel)]="displayName" required placeholder="Crédito PJ" /></label>
+        <label>Descrição <input name="description" [(ngModel)]="description" placeholder="Descrição opcional" /></label>
         <button type="submit" class="btn btn--primary" [disabled]="store.loading()">Criar Tenant</button>
       </div>
     </form>
 
-    <table class="data-table" data-testid="tenants-table">
+    @if (store.tenants().length) {
+    <div class="data-table-wrap panel-table"><table class="data-table responsive-table" data-testid="tenants-table">
       <thead>
         <tr>
           <th>Tenant ID</th>
@@ -39,11 +40,11 @@ import { TenantsStore } from './tenants.store';
       <tbody>
         @for (t of store.tenants(); track t.tenantId) {
           <tr>
-            <td><code>{{ t.tenantId }}</code></td>
-            <td>{{ t.displayName }}</td>
-            <td>{{ t.description }}</td>
-            <td>{{ t.active ? 'Ativo' : 'Inativo' }}</td>
-            <td>
+            <td data-label="Tenant ID"><code>{{ t.tenantId }}</code></td>
+            <td data-label="Nome">{{ t.displayName }}</td>
+            <td data-label="Descrição">{{ t.description }}</td>
+            <td data-label="Status">{{ t.active ? 'Ativo' : 'Inativo' }}</td>
+            <td data-label="Ação">
               @if (t.tenantId !== 'default') {
                 <button type="button" class="btn btn--secondary" (click)="store.toggleStatus(t.tenantId, !t.active)">
                   {{ t.active ? 'Desativar' : 'Reativar' }}
@@ -53,7 +54,12 @@ import { TenantsStore } from './tenants.store';
           </tr>
         }
       </tbody>
-    </table>
+    </table></div>
+    } @else if(store.loading()){
+      <p role="status" class="state-box">Carregando…</p>
+    } @else if(!store.error()){
+      <p class="state-box">Nenhum tenant disponível.</p>
+    }
   `,
 })
 export class TenantsPage implements OnInit {

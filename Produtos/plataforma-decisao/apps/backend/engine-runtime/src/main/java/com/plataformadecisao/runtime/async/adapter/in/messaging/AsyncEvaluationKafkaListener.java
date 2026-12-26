@@ -25,6 +25,7 @@ public class AsyncEvaluationKafkaListener {
     }
 
     @KafkaListener(
+            concurrency = "${app.async-evaluation.concurrency:${spring.kafka.listener.concurrency:1}}",
             topics = "${app.kafka.topics.decisions-input:plataforma-decisao.decisions.input.v1}",
             groupId = "${app.async-evaluation.group-id:plataforma-decisao.async-eval.NATIVE.${app.runtime.engine-key:local}}",
             autoStartup = "${app.async-evaluation.enabled:false}"

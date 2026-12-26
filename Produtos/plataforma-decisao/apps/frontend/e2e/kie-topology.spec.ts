@@ -103,6 +103,7 @@ test('CT-07 / CT-08: exibe topologia exclusiva DMN, instâncias no detalhe DMN e
   await expect(page.getByText('Motor Nativo Homônimo')).toBeVisible();
   await expect(page.getByText('Motor DMN Homônimo')).toBeVisible();
 
+  await page.getByRole('button', { name: 'Mais filtros' }).click();
   await page.getByLabel('Filtrar por tipo de motor').selectOption('APACHE_KIE_DMN');
   await expect(page.getByText('Motor DMN Homônimo')).toBeVisible();
   await expect(page.getByText('Motor Nativo Homônimo')).toHaveCount(0);

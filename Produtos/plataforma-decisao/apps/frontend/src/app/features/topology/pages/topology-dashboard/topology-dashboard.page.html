@@ -2,7 +2,9 @@
   <header class="page-header">
     <div>
       <h1 id="topology-title">Topologia de Instâncias</h1>
-      <p>Monitoramento em tempo real de heartbeats e sincronização de versões publicadas.</p>
+      @if (store.lastUpdatedAt(); as updatedAt) {
+        <p>Última atualização às {{ updatedAt | date: 'HH:mm:ss' }} · Horário local</p>
+      }
     </div>
 
     <app-auto-refresh-controls
@@ -13,22 +15,23 @@
     />
   </header>
 
-  <div class="live-status" aria-live="polite">
-    @if (store.lastUpdatedAt(); as updatedAt) {
-      <span>Última atualização: {{ updatedAt | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC' }} UTC</span>
-    }
-    @if (store.hasOutdatedOrOfflineAlerts()) {
-      <span class="live-status__alert" role="status">
-        Atenção: há instâncias offline ou com versão defasada na topologia.
-      </span>
-    }
-  </div>
+  @if (store.topology()) {
+    <app-topology-summary-cards
+      [topology]="store.topology()"
+      [incidentCount]="incidentCount()"
+      [selected]="problemsOnly()"
+      (toggleIssues)="problemsOnly.set(!problemsOnly()); saveFilters()"
+    />
+  }
 
-  <app-topology-summary-cards [topology]="store.topology()" />
+  <app-run />
+  @if (store.hasOutdatedOrOfflineAlerts()) {
+    <p class="alert" role="status">Atenção: há instâncias offline ou com versão defasada na topologia.</p>
+  }
 
-  <form class="card filters-bar" (submit)="applyFilters($event)" aria-label="Filtros da topologia">
+  <form class="filters-bar" (submit)="applyFilters($event)" aria-label="Filtros da topologia">
     <label class="filters-bar__field">
-      <span>Motor (engineKey)</span>
+      <span>Chave do motor</span>
       <input
         type="search"
         placeholder="ex.: elegibilidade-credito"
@@ -36,53 +39,82 @@
         (input)="onEngineKeyInput($event)"
       />
     </label>
+    <button type="submit" class="btn btn--primary" [disabled]="store.loading()">Filtrar</button>
+    <button
+      type="button"
+      class="btn btn--secondary"
+      [attr.aria-expanded]="moreOpen()"
+      aria-controls="more"
+      (click)="moreOpen.set(!moreOpen())"
+    >
+      Mais filtros
+    </button>
+    <button type="button" class="btn btn--secondary" (click)="resetFilters()">Limpar</button>
+    <div id="more" class="advanced" [hidden]="!moreOpen()">
+      <div class="fields">
+        <label class="filters-bar__field">
+          <span>Tipo de Motor</span>
+          <select
+            aria-label="Filtrar por tipo de motor"
+            [value]="store.filterEngineType()"
+            (change)="onEngineTypeChange($event)"
+          >
+            <option value="">Todos</option>
+            <option value="NATIVE">Nativo</option>
+            <option value="APACHE_KIE_DMN">KIE DMN</option>
+          </select>
+        </label>
 
-    <label class="filters-bar__field">
-      <span>Tipo de Motor</span>
-      <select
-        aria-label="Filtrar por tipo de motor"
-        [value]="store.filterEngineType()"
-        (change)="onEngineTypeChange($event)"
-      >
-        <option value="">Todos</option>
-        <option value="NATIVE">Nativo</option>
-        <option value="APACHE_KIE_DMN">KIE DMN</option>
-      </select>
-    </label>
+        <label class="filters-bar__field">
+          <span>Conectividade</span>
+          <select
+            aria-label="Filtrar por conectividade"
+            [value]="store.filterStatus()"
+            (change)="onStatusChange($event)"
+          >
+            <option value="">Todas</option>
+            <option value="ONLINE">ONLINE</option>
+            <option value="OFFLINE">OFFLINE</option>
+          </select>
+        </label>
 
-    <label class="filters-bar__field">
-      <span>Conectividade</span>
-      <select
-        aria-label="Filtrar por conectividade"
-        [value]="store.filterStatus()"
-        (change)="onStatusChange($event)"
-      >
-        <option value="">Todas</option>
-        <option value="ONLINE">ONLINE</option>
-        <option value="OFFLINE">OFFLINE</option>
-      </select>
-    </label>
-
-    <label class="filters-bar__field">
-      <span>Sincronia de versão</span>
-      <select
-        aria-label="Filtrar por sincronia de versão"
-        [value]="store.filterSyncStatus()"
-        (change)="onSyncStatusChange($event)"
-      >
-        <option value="">Todas</option>
-        <option value="SYNCHRONIZED">SYNCHRONIZED</option>
-        <option value="OUT_OF_SYNC">OUT_OF_SYNC</option>
-        <option value="NO_PUBLISHED_VERSION">NO_PUBLISHED_VERSION</option>
-      </select>
-    </label>
-
-    <div class="filters-bar__actions">
-      <button type="submit" class="btn btn--primary" [disabled]="store.loading()">Filtrar</button>
-      <button type="button" class="btn btn--secondary" (click)="resetFilters()">Limpar</button>
+        <label class="filters-bar__field">
+          <span>Sincronia de versão</span>
+          <select
+            aria-label="Filtrar por sincronia de versão"
+            [value]="store.filterSyncStatus()"
+            (change)="onSyncStatusChange($event)"
+          >
+            <option value="">Todas</option>
+            <option value="SYNCHRONIZED">SYNCHRONIZED</option>
+            <option value="OUT_OF_SYNC">OUT_OF_SYNC</option>
+            <option value="NO_PUBLISHED_VERSION">NO_PUBLISHED_VERSION</option>
+          </select>
+        </label>
+      </div>
     </div>
   </form>
+  <div class="active" aria-live="polite">
+    @if (store.filterEngineKey()) {
+      <span>Motor · {{ store.filterEngineKey() }}</span>
+    }
+    @if (store.filterEngineType()) {
+      <span>Tipo · {{ store.filterEngineType() }}</span>
+    }
+    @if (store.filterStatus()) {
+      <span>Conectividade · {{ store.filterStatus() }}</span>
+    }
+    @if (store.filterSyncStatus()) {
+      <span>Versão · {{ store.filterSyncStatus() }}</span>
+    }
+    @if (problemsOnly()) {
+      <span>Somente problemas</span>
+    }
+  </div>
 
+  @if (store.error() && store.topology()) {
+    <p class="alert">Dados desatualizados. Exibindo a última leitura disponível.</p>
+  }
   <app-problem-detail-alert [problem]="store.error()" />
 
   @if (store.loading() && !store.topology()) {
@@ -100,8 +132,90 @@
       </div>
     }
 
-    @for (group of store.engines(); track group.engineType + ':' + group.engineKey) {
-      <app-engine-topology-group-card [group]="group" />
+    @if (groups().length) {
+      <div class="card table-wrap">
+        <table class="motors" aria-label="Motores e instâncias">
+          <thead>
+            <tr>
+              <th>Motor</th>
+              <th>Tipo</th>
+              <th>Online / total</th>
+              <th>Publicada</th>
+              <th>Sincronia</th>
+              <th>Execuções · 1 min</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (group of groups(); track key(group); let i = $index) {
+              <tr [class.expanded]="isExpanded(group)">
+                <th scope="row">
+                  <button
+                    type="button"
+                    class="expand"
+                    (click)="toggle(group)"
+                    [attr.aria-expanded]="isExpanded(group)"
+                    [attr.aria-controls]="'instances-' + i"
+                  >
+                    <span aria-hidden="true">{{ isExpanded(group) ? '−' : '+' }}</span>
+                    {{ group.engineName }}
+                  </button>
+                  <small>{{ group.engineKey }}</small>
+                  @if (!group.registered) {
+                    <small>Não cadastrado</small>
+                  }
+                  @if (group.activeExperiment; as exp) {
+                    <small data-testid="topology-experiment-badge">{{
+                      exp.mode === 'SHADOW'
+                        ? 'EXP: SHADOW'
+                        : 'EXP: ' + (100 - exp.challengerPercentage) + '/' + exp.challengerPercentage
+                    }}</small>
+                  }
+                </th>
+                <td>{{ group.engineType === 'NATIVE' ? 'Nativo' : 'KIE DMN' }}</td>
+                <td [class.warn]="group.offlineCount">
+                  {{ group.onlineCount }} / {{ group.instances.length }}
+                </td>
+                <td>
+                  {{ group.latestPublishedVersion === null ? '—' : 'v' + group.latestPublishedVersion }}
+                </td>
+                <td [class.warn]="group.outOfSyncCount">
+                  {{
+                    group.outOfSyncCount
+                      ? group.outOfSyncCount + ' com atraso'
+                      : !group.instances.length
+                        ? 'Sem instâncias'
+                        : group.latestPublishedVersion === null
+                          ? 'Sem publicação'
+                          : 'Em dia'
+                  }}
+                </td>
+                <td class="volume">{{ group.totalExecutionsLastMinute | number }}</td>
+                <td>
+                  @if (group.registered) {
+                    <a
+                      [routerLink]="[
+                        group.engineType === 'NATIVE' ? '/engines' : '/kie-engines',
+                        group.engineKey,
+                      ]"
+                      >Detalhes</a
+                    >
+                  }
+                </td>
+              </tr>
+              <tr [id]="'instances-' + i" [hidden]="!isExpanded(group)">
+                <td colspan="7">
+                  @if (isExpanded(group)) {
+                    <app-engine-topology-group-card [instancesOnly]="true" [group]="group" />
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (problemsOnly()) {
+      <p role="status">Nenhuma instância com problema nesse recorte.</p>
     }
   }
 </section>

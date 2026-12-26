@@ -581,6 +581,9 @@ test('Revalidação completa da plataforma (EP-001..EP-009 / US-001..US-030)', a
       });
 
       const routes = [
+        '/overview',
+        '/continuity',
+        '/evidence',
         '/engines',
         `/engines/${NATIVE_KEY}`,
         `/engines/${NATIVE_KEY}/rules`,
@@ -600,6 +603,10 @@ test('Revalidação completa da plataforma (EP-001..EP-009 / US-001..US-030)', a
       for (const route of routes) {
         await page.goto(`${PORTAL_URL}${route}`, { waitUntil: 'networkidle' });
         await expect(page.locator('body')).not.toBeEmpty();
+        if (['/overview', '/continuity', '/evidence'].includes(route)) {
+          await expect(page.locator('main h1')).toBeVisible();
+          if (route !== '/evidence') await expect(page.locator('.stats article')).toHaveCount(4);
+        }
       }
       expect(serverErrors, `Erros 5xx detectados: ${serverErrors.join('; ')}`).toEqual([]);
       return `${routes.length} rotas navegadas ao vivo com 0 erros 5xx`;

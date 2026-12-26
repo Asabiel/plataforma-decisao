@@ -9,7 +9,22 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        redirectTo: 'engines',
+        redirectTo: 'overview',
+      },
+      {
+        path: 'overview',
+        title: 'Visão geral — Plataforma de Decisão',
+        loadComponent: () => import('./features/operations/overview').then((m) => m.OverviewPage),
+      },
+      {
+        path: 'continuity',
+        title: 'Continuidade — Plataforma de Decisão',
+        loadComponent: () => import('./features/operations/overview').then((m) => m.OverviewPage),
+      },
+      {
+        path: 'evidence',
+        title: 'Evidências — Plataforma de Decisão',
+        loadComponent: () => import('./features/operations/evidence').then((m) => m.EvidencePage),
       },
       {
         path: 'engines',
@@ -17,7 +32,8 @@ export const routes: Routes = [
       },
       {
         path: 'kie-engines',
-        loadChildren: () => import('./features/kie-engines/kie-engines.routes').then((m) => m.KIE_ENGINES_ROUTES),
+        loadChildren: () =>
+          import('./features/kie-engines/kie-engines.routes').then((m) => m.KIE_ENGINES_ROUTES),
         title: 'Motores DMN (KIE) — Plataforma de Decisão',
       },
       {
@@ -35,7 +51,8 @@ export const routes: Routes = [
       },
       {
         path: 'connectors',
-        loadChildren: () => import('./features/connectors/connectors.routes').then((m) => m.CONNECTORS_ROUTES),
+        loadChildren: () =>
+          import('./features/connectors/connectors.routes').then((m) => m.CONNECTORS_ROUTES),
         title: 'Conectores de Enriquecimento — Plataforma de Decisão',
       },
       {
@@ -45,7 +62,8 @@ export const routes: Routes = [
       },
       {
         path: 'promotions',
-        loadChildren: () => import('./features/promotions/promotions.routes').then((m) => m.PROMOTIONS_ROUTES),
+        loadChildren: () =>
+          import('./features/promotions/promotions.routes').then((m) => m.PROMOTIONS_ROUTES),
         title: 'Promoções Multi-Ambiente — Plataforma de Decisão',
       },
       {
@@ -62,6 +80,6 @@ export const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: 'engines',
+    redirectTo: 'overview',
   },
 ];

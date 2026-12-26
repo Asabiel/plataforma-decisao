@@ -11,10 +11,15 @@ export class TenantContextService {
   setTenant(tenantId: string): void {
     const normalized = tenantId?.trim() || 'default';
     this.activeTenantId.set(normalized);
+    this.persistTenant(normalized);
+  }
+
+  persistTenant(value: string): boolean {
     try {
-      globalThis.sessionStorage?.setItem(STORAGE_KEY, normalized);
+      globalThis.sessionStorage.setItem(STORAGE_KEY, value);
+      return globalThis.sessionStorage.getItem(STORAGE_KEY) === value;
     } catch {
-      // ignora restrição de storage
+      return false;
     }
   }
 

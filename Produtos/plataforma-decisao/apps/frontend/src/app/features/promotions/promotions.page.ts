@@ -10,7 +10,7 @@ import { PromotionsStore } from './promotions.store';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>Promoções Multi-Ambiente (DEV → HML → PRD)</h1>
-    <p>Exportação e importação de pacotes imutáveis assinados criptograficamente com checagem de integridade SHA-256.</p>
+    <p>Transfira versões de motores entre ambientes usando pacotes assinados.</p>
 
     @if (store.error(); as err) {
       <app-problem-detail-alert [problem]="err" />
@@ -18,7 +18,7 @@ import { PromotionsStore } from './promotions.store';
 
     <form class="card" (ngSubmit)="onExport()" style="margin-bottom: 1rem; padding: 1rem;">
       <h2>Exportar Pacote Assinado</h2>
-      <div style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:flex-end;">
+      <div class="field-grid">
         <label>
           Tipo
           <select name="engineType" [(ngModel)]="engineType">
@@ -45,19 +45,20 @@ import { PromotionsStore } from './promotions.store';
 
     <form class="card" (ngSubmit)="onImport()" style="margin-bottom: 1rem; padding: 1rem;">
       <h2>Importar Pacote Assinado</h2>
-      <textarea name="bundleJson" [(ngModel)]="bundleJson" rows="4" style="width:100%;" placeholder="Cole o JSON do pacote assinado"></textarea>
-      <div style="display:flex; gap:0.75rem; margin-top:0.5rem; align-items:center;">
-        <select name="importMode" [(ngModel)]="importMode">
+      <textarea aria-label="Pacote JSON" name="bundleJson" [(ngModel)]="bundleJson" rows="4" style="width:100%;" placeholder="Cole o JSON do pacote assinado"></textarea>
+      <div style="display:flex; flex-wrap:wrap; gap:0.75rem; margin-top:0.5rem; align-items:center;">
+        <select aria-label="Modo de importação" name="importMode" [(ngModel)]="importMode">
           <option value="AS_DRAFT">AS_DRAFT</option>
           <option value="PROMOTE">PROMOTE</option>
         </select>
-        <input name="reason" [(ngModel)]="reason" placeholder="Justificativa" />
+        <label>Justificativa <input name="reason" [(ngModel)]="reason" placeholder="Justificativa" /></label>
         <button type="submit" class="btn btn--primary" [disabled]="store.loading()">Importar</button>
       </div>
     </form>
 
     <h2>Histórico de Promoções</h2>
-    <table class="data-table" data-testid="promotions-table">
+    @if (store.history().length) {
+    <div class="data-table-wrap panel-table"><table class="data-table responsive-table" data-testid="promotions-table">
       <thead>
         <tr>
           <th>Bundle</th>
@@ -70,15 +71,20 @@ import { PromotionsStore } from './promotions.store';
       <tbody>
         @for (r of store.history(); track r.bundleId + r.importedAt) {
           <tr>
-            <td><code>{{ r.bundleId.slice(0, 8) }}</code></td>
-            <td>{{ r.engineKey }}</td>
-            <td>{{ r.sourceEnvironment }} → {{ r.targetEnvironment }}</td>
-            <td>{{ r.mode }}</td>
-            <td>{{ r.status }}</td>
+            <td data-label="Bundle"><code>{{ r.bundleId.slice(0, 8) }}</code></td>
+            <td data-label="Motor">{{ r.engineKey }}</td>
+            <td data-label="Origem → Destino">{{ r.sourceEnvironment }} → {{ r.targetEnvironment }}</td>
+            <td data-label="Modo">{{ r.mode }}</td>
+            <td data-label="Status">{{ r.status }}</td>
           </tr>
         }
       </tbody>
-    </table>
+    </table></div>
+    } @else if(store.loading()){
+      <p role="status" class="state-box">Carregando…</p>
+    } @else if(!store.error()){
+      <p class="state-box">Nenhuma promoção registrada neste tenant.</p>
+    }
   `,
 })
 export class PromotionsPage implements OnInit {

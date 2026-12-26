@@ -19,14 +19,15 @@ import { MlModelsStore } from './ml-models.store';
 
     <form class="card" (ngSubmit)="onUpload()" style="margin-bottom: 1.5rem; padding: 1rem;">
       <h2>Nova Versão (máx. 50 MB)</h2>
-      <div style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:center;">
-        <input type="file" (change)="onFileSelected($event)" />
-        <input name="releaseNotes" [(ngModel)]="releaseNotes" placeholder="Notas da versão" />
+      <div class="field-grid">
+        <label>Arquivo do modelo <input type="file" (change)="onFileSelected($event)" /></label>
+        <label>Notas da versão <input name="releaseNotes" [(ngModel)]="releaseNotes" placeholder="Notas da versão" /></label>
         <button type="submit" class="btn btn--primary" [disabled]="!selectedFile || store.loading()">Enviar Versão</button>
       </div>
     </form>
 
-    <table class="data-table">
+    @if (store.versions().length) {
+    <div class="data-table-wrap panel-table"><table class="data-table responsive-table">
       <thead>
         <tr>
           <th>Versão</th>
@@ -40,16 +41,21 @@ import { MlModelsStore } from './ml-models.store';
       <tbody>
         @for (v of store.versions(); track v.versionNumber) {
           <tr>
-            <td>v{{ v.versionNumber }}</td>
-            <td>{{ v.algorithmName }}</td>
-            <td><code>{{ v.checksumSha256.slice(0, 16) }}…</code></td>
-            <td>{{ v.sizeBytes }}</td>
-            <td>{{ v.inputSchema.length }}</td>
-            <td>{{ v.outputSchema.length }}</td>
+            <td data-label="Versão">v{{ v.versionNumber }}</td>
+            <td data-label="Algoritmo">{{ v.algorithmName }}</td>
+            <td data-label="Checksum SHA-256"><code>{{ v.checksumSha256.slice(0, 16) }}…</code></td>
+            <td data-label="Tamanho (bytes)">{{ v.sizeBytes }}</td>
+            <td data-label="Inputs">{{ v.inputSchema.length }}</td>
+            <td data-label="Outputs">{{ v.outputSchema.length }}</td>
           </tr>
         }
       </tbody>
-    </table>
+    </table></div>
+    } @else if(store.loading()){
+      <p role="status" class="state-box">Carregando…</p>
+    } @else if(!store.error()){
+      <p class="state-box">Nenhuma versão disponível para este modelo.</p>
+    }
   `,
 })
 export class MlModelDetailPage implements OnInit {

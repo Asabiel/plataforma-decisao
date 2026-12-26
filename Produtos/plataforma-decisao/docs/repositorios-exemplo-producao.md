@@ -1,5 +1,7 @@
 # Repositórios Satélites de Exemplo de Produção (Portal-First)
 
+Na demo local, `app.async-evaluation.concurrency` controla apenas o listener de decisões de cada runtime. Sem valor explícito, usa `spring.kafka.listener.concurrency` ou 1 se essa propriedade também estiver ausente. O particionamento e os grupos de `plataforma-decisao.demo.*` ficam restritos ao [cenário local](../demo-4-motores/README.md). Os valores de implantação dos dois exemplos de produção permanecem inalterados.
+
 A **Plataforma Interna de Decisão** mantém **dois repositórios satélites oficiais** que demonstram exatamente como configurar, conectar e subir pods de motores reais em produção (**Azure AKS** ou **AWS EKS**) via GitOps Pull-Based (ArgoCD / Flux v2 + Helm Chart central).
 
 > **Modelo Portal-First:** o **Portal + MongoDB (PRD)** são a única fonte de verdade de contrato (`inputFields`/`outputFields`), regras/DMN, cenários de regressão (`US-020`), modelos ML (`US-028`), versões e aprovação 4-olhos. Os repositórios satélites guardam **apenas configuração de runtime, conexões, dimensionamento, segurança e guardrails de CI** (7 arquivos cada).

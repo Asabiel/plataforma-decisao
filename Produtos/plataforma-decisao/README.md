@@ -4,6 +4,8 @@ Plataforma distribuída de motores de regras isolados (Execution Plane em contai
 
 ---
 
+O [guia de navegação do Portal](./docs/portal.md) descreve o painel inicial, a investigação de incidentes, os catálogos e a consulta de evidências locais.
+
 ## Visão Geral e Configuração de Isolamento
 
 - **Slug do Projeto:** `plataforma-decisao`
@@ -73,7 +75,7 @@ flowchart LR
   - [US-028 — Integrar modelos preditivos ML (PMML e ONNX) versionados às decisões](./historias/concluidas/US-028-modelos-preditivos-ml-integrados-pmml-onnx.md)
   - [US-029 — Oferecer assistente de autoria por IA (somente DRAFT) e análise contrafactual no Sandbox](./historias/concluidas/US-029-assistente-autoria-ia-e-explicacoes-contrafactuais.md)
   - [US-030 — Suportar multi-tenancy lógico, pacotes de promoção assinados (DEV→HML→PRD) e GitOps](./historias/concluidas/US-030-promocao-multi-ambiente-multi-tenancy-gitops.md)
-- **Histórias em Backlog:** *(todas as histórias `US-001` a `US-030` / `EP-001` a `EP-009` concluídas)*
+- **Operação e continuidade** — [EP-010 / US-031 a US-034](./contexto/epicos/EP-010-operacao.md). Veja o [ensaio de continuidade em Kind](./docs/continuidade-kind.md) e o [estado da sessão](./contexto/estado-sessao.md).
 - **Manifestos Kubernetes (`US-017`):** [infra/k8s/README.md](./infra/k8s/README.md) (Kustomize `base/` + `overlays/{dev,prod}`)
 - **Repositórios Satélites de Produção (AKS/EKS — Portal-First):** [Asabiel/motor-exemplo](https://github.com/Asabiel/motor-exemplo) (`NATIVE`) e [Asabiel/motor-exemplo-dm](https://github.com/Asabiel/motor-exemplo-dm) (`APACHE_KIE_DMN`) — guia e matriz de sincronização obrigatória em [repositorios-exemplo-producao.md](./docs/repositorios-exemplo-producao.md)
 - **Coleção de Exemplos & Simulação (`US-007` & `US-015`):** [exemplos/](./exemplos/README.md) (nativos + `exemplos/dmn/` `credito-scorecard-dmn` e `elegibilidade-seguro-dmn` + collections Insomnia v4)

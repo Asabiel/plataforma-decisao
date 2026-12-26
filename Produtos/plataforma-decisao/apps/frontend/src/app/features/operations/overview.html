@@ -1,0 +1,117 @@
+<header class="page-header">
+  <div>
+    <h1>{{ continuity ? 'Continuidade' : 'Visão geral' }}</h1>
+    <p>
+      {{ continuity ? 'Distribuição das réplicas por motor' : 'Atividade dos motores' }}
+      @if (store.lastUpdatedAt(); as time) {
+        · Leitura de {{ time | date: 'dd/MM, HH:mm:ss' }}
+      }
+    </p>
+  </div>
+  <app-auto-refresh-controls
+    [intervalMs]="store.autoRefreshIntervalMs()"
+    [loading]="store.loading()"
+    (intervalChange)="store.setAutoRefreshInterval($event)"
+    (refreshNow)="refresh()"
+  />
+</header>
+@if (store.error()) {
+  <p class="notice" role="alert">
+    {{
+      store.topology()
+        ? 'Dados desatualizados. Exibindo a última leitura disponível.'
+        : 'Não foi possível consultar a topologia.'
+    }}
+    Use Atualizar agora para tentar novamente.
+  </p>
+}
+@if (store.topology(); as data) {
+  <section class="stats" aria-label="Indicadores da operação">
+    <article>
+      <span>Motores</span><strong>{{ data.totalEngines | number }}</strong
+      ><small>Na topologia</small>
+    </article>
+    <article>
+      <span>Online</span><strong class="good">{{ data.totalOnlineInstances | number }}</strong
+      ><small>de {{ data.totalOnlineInstances + data.totalOfflineInstances | number }} instâncias</small>
+    </article>
+    <article>
+      <span>Com problema</span><strong [class.warn]="issues()">{{ issues() | number }}</strong
+      ><a routerLink="/topology" [queryParams]="{ problemas: 1 }" queryParamsHandling="merge"
+        >Ver instâncias →</a
+      >
+    </article>
+    <article>
+      <span>Execuções</span><strong class="blue">{{ data.totalExecutionsLastMinute | number }}</strong
+      ><small>Últimos 60 s</small>
+    </article>
+  </section>
+} @else if (store.loading()) {
+  <p class="state-box" role="status">Consultando a topologia…</p>
+}
+@if (!continuity) {
+  <app-run />
+}
+@if (store.topology(); as data) {
+  <section class="panel">
+    <header>
+      <h2>{{ continuity ? 'Réplicas e nós' : 'Atividade por motor' }}</h2>
+      @if (continuity) {
+        <a routerLink="/evidence" queryParamsHandling="preserve">Abrir ensaio →</a>
+      } @else {
+        <a routerLink="/topology" queryParamsHandling="preserve">Ver topologia →</a>
+      }
+    </header>
+    @if (rows().length) {
+      <div class="row caption">
+        <span>Motor / tipo</span><span>Situação</span
+        ><span>{{ continuity ? 'Nós online conhecidos' : 'Execuções em 60 s' }}</span
+        ><span>Online / total</span>
+      </div>
+    }
+    @for (row of rows(); track row.engine.engineType + ':' + row.engine.engineKey) {
+      @let e = row.engine;
+      <a
+        class="row"
+        routerLink="/topology"
+        [queryParams]="{ motor: e.engineKey, tipo: e.engineType }"
+        queryParamsHandling="merge"
+      >
+        <div>
+          <strong>{{ e.engineName || e.engineKey }}</strong><small
+            >{{ e.engineType === 'NATIVE' ? 'Nativo' : 'DMN' }} · {{ e.engineKey }}</small
+          >
+        </div>
+        <span class="pill" [class.problem]="row.issues" [class.empty]="!e.instances.length">{{
+          row.issues ? row.issues + ' com problema' : !e.instances.length ? 'Sem instâncias' : 'Operacional'
+        }}</span>
+        @if (continuity) {
+          <span
+            >{{ row.nodes || '—' }} {{ row.nodes === 1 ? 'nó' : 'nós' }}
+            <small>{{ e.offlineCount }} offline · {{ e.outOfSyncCount }} defasadas</small></span
+          >
+        } @else {
+          <div class="volume">
+            <i><em [style.width.%]="(100 * e.totalExecutionsLastMinute) / peak()"></em></i
+            >{{ e.totalExecutionsLastMinute | number }}
+          </div>
+        }
+        <span>{{ e.onlineCount }} / {{ e.instances.length }} <b aria-hidden="true">›</b></span>
+      </a>
+    } @empty {
+      <div class="empty-state">
+        <h2>Nenhum motor detectado</h2>
+        <p>Quando as instâncias enviarem seus dados, a atividade aparecerá aqui.</p>
+        <a routerLink="/engines">Consultar motores →</a>
+      </div>
+    }
+  </section>
+  <p class="note">
+    {{
+      continuity
+        ? 'Os nós são contados pelos nomes informados pelas instâncias online. A distribuição atual não comprova tolerância a falhas.'
+        : 'Selecione um motor para consultar suas instâncias. A lista prioriza os motores com problemas.'
+    }}
+    Limite de heartbeat de {{ data.heartbeatTimeoutSeconds }} s.
+  </p>
+}

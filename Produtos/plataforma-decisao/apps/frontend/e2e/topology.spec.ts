@@ -76,12 +76,14 @@ test.describe('Topologia em Tempo Real e Instâncias Isoladas — Fluxos E2E (US
 
     await page.goto('/topology');
     await expect(page.getByText('Atenção: há instâncias offline ou com versão defasada')).toBeVisible();
+    await page.getByRole('button', { name: /Elegibilidade de Crédito/ }).click();
     await expect(page.getByText('credito-01')).toBeVisible();
     await expect(page.getByText('credito-02')).toBeVisible();
     await expect(page.getByText('Execuções (últ. 1 min)')).toBeVisible();
     await expect(page.getByText('k8s-node-1')).toBeVisible();
     await expect(page.getByLabel('Versão da instância defasada')).toBeVisible();
 
+    await page.getByRole('button', { name: 'Mais filtros' }).click();
     await page.getByLabel('Filtrar por conectividade').selectOption('ONLINE');
     await expect(page.getByText('credito-01')).toBeVisible();
     await expect(page.getByText('credito-02')).toHaveCount(0);

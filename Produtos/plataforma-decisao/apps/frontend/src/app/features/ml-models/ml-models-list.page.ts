@@ -13,7 +13,7 @@ import { MlModelsStore } from './ml-models.store';
     <section class="page-header">
       <div>
         <h1>Modelos Preditivos ML (PMML / ONNX)</h1>
-        <p>Registro versionado imutável com validação anti-XXE, SHA-256 e execução híbrida em memória.</p>
+        <p>Cadastre modelos e consulte as versões disponíveis para os motores de decisão.</p>
       </div>
     </section>
 
@@ -23,7 +23,7 @@ import { MlModelsStore } from './ml-models.store';
 
     <form class="card" (ngSubmit)="onCreate()" style="margin-bottom: 1.5rem; padding: 1rem;">
       <h2>Novo Modelo ML</h2>
-      <div style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:flex-end;">
+      <div class="field-grid">
         <label>
           Chave (kebab-case)
           <input name="modelKey" [(ngModel)]="modelKey" required placeholder="score-credito-onnx" />
@@ -46,9 +46,9 @@ import { MlModelsStore } from './ml-models.store';
     @if (store.loading()) {
       <p>Carregando modelos...</p>
     } @else if (store.models().length === 0) {
-      <p data-testid="ml-empty-state">Nenhum modelo ML registrado neste tenant.</p>
+      <p class="state-box" data-testid="ml-empty-state">Nenhum modelo ML registrado neste tenant.</p>
     } @else {
-      <table class="data-table" data-testid="ml-models-table">
+      <div class="data-table-wrap panel-table"><table class="data-table responsive-table" data-testid="ml-models-table">
         <thead>
           <tr>
             <th>Chave</th>
@@ -62,12 +62,12 @@ import { MlModelsStore } from './ml-models.store';
         <tbody>
           @for (m of store.models(); track m.modelKey) {
             <tr>
-              <td><a [routerLink]="['/ml-models', m.modelKey]">{{ m.modelKey }}</a></td>
-              <td>{{ m.name }}</td>
-              <td>{{ m.format }}</td>
-              <td>v{{ m.latestVersion }}</td>
-              <td>{{ m.status }}</td>
-              <td>
+              <td data-label="Chave"><a [routerLink]="['/ml-models', m.modelKey]">{{ m.modelKey }}</a></td>
+              <td data-label="Nome">{{ m.name }}</td>
+              <td data-label="Formato">{{ m.format }}</td>
+              <td data-label="Última Versão">v{{ m.latestVersion }}</td>
+              <td data-label="Status">{{ m.status }}</td>
+              <td data-label="Ações">
                 <button type="button" class="btn btn--secondary" (click)="store.deprecate(m.modelKey)">
                   Depreciar
                 </button>
@@ -75,7 +75,7 @@ import { MlModelsStore } from './ml-models.store';
             </tr>
           }
         </tbody>
-      </table>
+      </table></div>
     }
   `,
 })

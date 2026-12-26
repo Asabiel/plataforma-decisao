@@ -7,6 +7,10 @@
 
     <a class="btn btn--primary" routerLink="/engines/new">Novo motor</a>
   </header>
+  <nav class="catalog" aria-label="Tipo de motor">
+    <a routerLink="/engines" aria-current="page">Nativos</a>
+    <a routerLink="/kie-engines">Apache KIE / DMN</a>
+  </nav>
 
   <form class="filters card" (ngSubmit)="onSearchSubmit()" role="search" aria-label="Filtrar motores">
     <div class="form-field filters__search">
