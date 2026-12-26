@@ -31,5 +31,14 @@ describe('AiAssistantApiService', () => {
       target: 'DRAFT', input: {}, targetOutputField: 'd', desiredOutputValue: 'A', mutableFields: [],
     }).subscribe();
     ctrl.expectOne('/api/v1/kie-engines/credito-dmn/sandbox/counterfactual').flush({});
+
+    api.generateScenarios('NATIVE', 'credito', 'prompt', 3).subscribe();
+    ctrl.expectOne('/api/v1/engines/credito/ai/generate-scenarios').flush({ scenarios: [] });
+    api.generateScenarios('APACHE_KIE_DMN', 'credito-dmn', 'prompt').subscribe();
+    ctrl.expectOne('/api/v1/kie-engines/credito-dmn/ai/generate-scenarios').flush({ scenarios: [] });
+    api.listAudit('credito', 0, 10).subscribe();
+    ctrl.expectOne('/api/v1/ai/audit?engineKey=credito&page=0&size=10').flush([]);
+    api.listAudit().subscribe();
+    ctrl.expectOne('/api/v1/ai/audit?page=0&size=20').flush([]);
   });
 });

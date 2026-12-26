@@ -6,6 +6,7 @@ import { TopologyStore } from '../../../topology/data/topology.store';
 import { InstanceStatusBadgeComponent } from '../../../topology/ui/instance-status-badge/instance-status-badge.component';
 import { EnginesStore } from '../../data/engines.store';
 import { EngineStatusBadgeComponent } from '../../ui/engine-status-badge/engine-status-badge.component';
+import { EngineMlBindingsComponent } from '../../../ml-models/engine-ml-bindings.component';
 
 @Component({
   selector: 'app-engine-detail-page',
@@ -17,6 +18,7 @@ import { EngineStatusBadgeComponent } from '../../ui/engine-status-badge/engine-
     ProblemDetailAlertComponent,
     EngineStatusBadgeComponent,
     InstanceStatusBadgeComponent,
+    EngineMlBindingsComponent,
   ],
   templateUrl: './engine-detail.page.html',
   styleUrl: './engine-detail.page.scss',

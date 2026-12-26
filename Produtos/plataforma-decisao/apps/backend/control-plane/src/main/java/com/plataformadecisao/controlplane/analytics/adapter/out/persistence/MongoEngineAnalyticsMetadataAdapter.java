@@ -6,6 +6,7 @@ import com.plataformadecisao.controlplane.engine.adapter.out.persistence.EngineP
 import com.plataformadecisao.controlplane.kiedmn.adapter.out.persistence.KieDmnSnapshotDocument;
 import com.plataformadecisao.controlplane.kiedmn.adapter.out.persistence.KieEngineDocument;
 import com.plataformadecisao.controlplane.publication.adapter.out.persistence.RuleSnapshotDocument;
+import com.plataformadecisao.controlplane.tenant.application.service.TenantContextHolder;
 import com.plataformadecisao.core.audit.AuditPolicy;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -30,36 +31,23 @@ public class MongoEngineAnalyticsMetadataAdapter implements EngineAnalyticsMetad
 
     @Override
     public Optional<EngineAnalyticsMetadata> findMetadata(String engineType, String engineKey) {
+        String tenantId = TenantContextHolder.currentId();
         if ("APACHE_KIE_DMN".equalsIgnoreCase(engineType)) {
             KieEngineDocument doc = mongoTemplate.findOne(
-                    Query.query(Criteria.where("engineKey").is(engineKey)), KieEngineDocument.class);
+                    Query.query(Criteria.where("tenantId").is(tenantId).and("engineKey").is(engineKey)),
+                    KieEngineDocument.class);
             if (doc == null) {
                 return Optional.empty();
             }
-            AuditPolicy audit = EnginePersistenceMapper.toAuditPolicy(doc.getAuditPolicy());
-            Set<String> pii = new LinkedHashSet<>(audit.maskedFields());
-            return Optional.of(new EngineAnalyticsMetadata(
-                    "APACHE_KIE_DMN", doc.getEngineKey(),
-                    EnginePersistenceMapper.toDriftPolicy(doc.getDriftPolicy()),
-                    audit.sampleRate(), pii));
+            return Optional.of(toKieMetadata(doc));
         }
         EngineDocument doc = mongoTemplate.findOne(
-                Query.query(Criteria.where("engineKey").is(engineKey)), EngineDocument.class);
+                Query.query(Criteria.where("tenantId").is(tenantId).and("engineKey").is(engineKey)),
+                EngineDocument.class);
         if (doc == null) {
             return Optional.empty();
         }
-        AuditPolicy audit = EnginePersistenceMapper.toAuditPolicy(doc.getAuditPolicy());
-        Set<String> pii = new LinkedHashSet<>(audit.maskedFields());
-        if (doc.getOutputFields() != null) {
-            doc.getOutputFields().stream()
-                    .filter(f -> Boolean.TRUE.equals(f.getPii()))
-                    .map(EngineDocument.OutputFieldSubdocument::getName)
-                    .forEach(pii::add);
-        }
-        return Optional.of(new EngineAnalyticsMetadata(
-                "NATIVE", doc.getEngineKey(),
-                EnginePersistenceMapper.toDriftPolicy(doc.getDriftPolicy()),
-                audit.sampleRate(), pii));
+        return Optional.of(toNativeMetadata(doc));
     }
 
     @Override
@@ -67,18 +55,19 @@ public class MongoEngineAnalyticsMetadataAdapter implements EngineAnalyticsMetad
         List<EngineAnalyticsMetadata> result = new ArrayList<>();
         Query enabledQuery = Query.query(Criteria.where("driftPolicy.enabled").is(true));
         for (EngineDocument doc : mongoTemplate.find(enabledQuery, EngineDocument.class)) {
-            findMetadata("NATIVE", doc.getEngineKey()).ifPresent(result::add);
+            result.add(toNativeMetadata(doc));
         }
         for (KieEngineDocument doc : mongoTemplate.find(enabledQuery, KieEngineDocument.class)) {
-            findMetadata("APACHE_KIE_DMN", doc.getEngineKey()).ifPresent(result::add);
+            result.add(toKieMetadata(doc));
         }
         return result;
     }
 
     @Override
     public List<PublishedRuleRef> findLatestPublishedRules(String engineType, String engineKey) {
+        String tenantId = TenantContextHolder.currentId();
         if ("APACHE_KIE_DMN".equalsIgnoreCase(engineType)) {
-            Query q = Query.query(Criteria.where("engineKey").is(engineKey))
+            Query q = Query.query(Criteria.where("tenantId").is(tenantId).and("engineKey").is(engineKey))
                     .with(Sort.by(Sort.Direction.DESC, "versionNumber"))
                     .limit(1);
             KieDmnSnapshotDocument snap = mongoTemplate.findOne(q, KieDmnSnapshotDocument.class);
@@ -89,7 +78,7 @@ public class MongoEngineAnalyticsMetadataAdapter implements EngineAnalyticsMetad
                     .map(name -> new PublishedRuleRef(name, name, true))
                     .toList();
         }
-        Query q = Query.query(Criteria.where("engineKey").is(engineKey))
+        Query q = Query.query(Criteria.where("tenantId").is(tenantId).and("engineKey").is(engineKey))
                 .with(Sort.by(Sort.Direction.DESC, "versionNumber"))
                 .limit(1);
         RuleSnapshotDocument snap = mongoTemplate.findOne(q, RuleSnapshotDocument.class);
@@ -99,5 +88,29 @@ public class MongoEngineAnalyticsMetadataAdapter implements EngineAnalyticsMetad
         return snap.getRules().stream()
                 .map(r -> new PublishedRuleRef(r.id(), r.description() != null ? r.description() : r.id(), r.enabled()))
                 .toList();
+    }
+
+    private static EngineAnalyticsMetadata toNativeMetadata(EngineDocument doc) {
+        AuditPolicy audit = EnginePersistenceMapper.toAuditPolicy(doc.getAuditPolicy());
+        Set<String> pii = new LinkedHashSet<>(audit.maskedFields());
+        if (doc.getOutputFields() != null) {
+            doc.getOutputFields().stream()
+                    .filter(f -> Boolean.TRUE.equals(f.getPii()))
+                    .map(EngineDocument.OutputFieldSubdocument::getName)
+                    .forEach(pii::add);
+        }
+        return new EngineAnalyticsMetadata(
+                "NATIVE", doc.getEngineKey(),
+                EnginePersistenceMapper.toDriftPolicy(doc.getDriftPolicy()),
+                audit.sampleRate(), pii);
+    }
+
+    private static EngineAnalyticsMetadata toKieMetadata(KieEngineDocument doc) {
+        AuditPolicy audit = EnginePersistenceMapper.toAuditPolicy(doc.getAuditPolicy());
+        Set<String> pii = new LinkedHashSet<>(audit.maskedFields());
+        return new EngineAnalyticsMetadata(
+                "APACHE_KIE_DMN", doc.getEngineKey(),
+                EnginePersistenceMapper.toDriftPolicy(doc.getDriftPolicy()),
+                audit.sampleRate(), pii);
     }
 }

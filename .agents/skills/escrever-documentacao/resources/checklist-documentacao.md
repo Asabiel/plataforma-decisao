@@ -8,3 +8,4 @@ Antes de finalizar qualquer tarefa de documentação ou sincronização do Cofre
 - [ ] Os diagramas Mermaid usam aspas em rótulos com parênteses/colchetes e renderizam sem erros de sintaxe?
 - [ ] A seção `[Unreleased]` do `CHANGELOG.md` foi atualizada seguindo Keep a Changelog?
 - [ ] A Camada 4 da história (`US-XXX`) foi preenchida e o arquivo movido para a pasta correta (`concluidas/` quando todo o DoD estiver satisfeito)?
+- [ ] Se houve mudança em `engine-runtime`, `kie-engine-runtime`, `decision-gateway`, tópicos Kafka, variáveis de ambiente, probes/HA (`RN-018`) ou `infra/k8s/`, os repositórios satélites `Asabiel/motor-exemplo` e `Asabiel/motor-exemplo-dm` foram revisados/atualizados conforme `docs/repositorios-exemplo-producao.md`?

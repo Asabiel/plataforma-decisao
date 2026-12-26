@@ -96,11 +96,11 @@ Inspirado na arquitetura API-first e orientada a eventos de **GoRules** e **Prov
 - **Observabilidade:** `plataforma_decisao_gateway_requests_total` (`engineType`, `engineKey`, `status`), `plataforma_decisao_gateway_duration_seconds`, `plataforma_decisao_gateway_circuit_state` e `plataforma_decisao_async_evaluations_total` (`engineType`, `outcome`).
 
 ### 2.7 Decomposição em Tarefas Técnicas
-- [ ] **Backend Novo Módulo `decision-gateway`:** Scaffold Maven hexagonal, `RouteResolverPort` (`StaticMap` + `K8sDns`), `Resilience4j` por motor, `CorrelationIdFilter`, `ProblemDetail`, probes, `Dockerfile` e Kustomize `base/decision-gateway/`.
-- [ ] **Backend Runtimes (`engine-runtime` + `kie-engine-runtime`):** Implementar `AsyncEvaluationKafkaListener` + produtor `decisions.evaluated.v1` + deduplicação `eventId` + allowlist `replyTopic` + contador `executionsLastMinute`.
-- [ ] **Frontend Angular:** Adicionar painel copiável de endpoints (Direto, Gateway e Kafka) nos detalhes de motor nativo e DMN.
-- [ ] **Testes Unitários / Mutação / Integração:** Testes de *circuit breaker*, timeout, SSRF/`engineKey` inválido e allowlist `replyTopic`; Testcontainers `apache/kafka:4.2.2` validando fluxo `input.v1 -> evaluated.v1` e DLT; PITest `>= 80%`; `kubectl kustomize` e `docker build`.
-- [ ] **Documentação / ADR / Sync:** Criar `ADR-0008`, novo `docs/contratos-rest-decision-gateway.md`, atualizar `contratos-rest-*.md`, promover `RN-026` e atualizar `CHANGELOG.md`.
+- [x] **Backend Novo Módulo `decision-gateway`:** Scaffold Maven hexagonal, `RouteResolverPort` (`StaticMap` + `K8sDns`), `Resilience4j` por motor, `CorrelationIdFilter`, `ProblemDetail`, probes, `Dockerfile` e Kustomize `base/decision-gateway/`.
+- [x] **Backend Runtimes (`engine-runtime` + `kie-engine-runtime`):** Implementar `AsyncEvaluationKafkaListener` + produtor `decisions.evaluated.v1` + deduplicação `eventId` + allowlist `replyTopic` + contador `executionsLastMinute`.
+- [x] **Frontend Angular:** Adicionar painel copiável de endpoints (Direto, Gateway e Kafka) nos detalhes de motor nativo e DMN.
+- [x] **Testes Unitários / Mutação / Integração:** Testes de *circuit breaker*, timeout, SSRF/`engineKey` inválido e allowlist `replyTopic`; Testcontainers `apache/kafka:4.2.2` validando fluxo `input.v1 -> evaluated.v1` e DLT; PITest `>= 80%`; `kubectl kustomize` e `docker build`.
+- [x] **Documentação / ADR / Sync:** Criar `ADR-0008`, novo `docs/contratos-rest-decision-gateway.md`, atualizar `contratos-rest-*.md`, promover `RN-026` e atualizar `CHANGELOG.md`.
 
 ---
 

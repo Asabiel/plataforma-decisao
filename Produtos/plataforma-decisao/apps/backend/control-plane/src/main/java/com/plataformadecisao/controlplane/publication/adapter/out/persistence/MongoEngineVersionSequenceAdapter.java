@@ -2,6 +2,7 @@ package com.plataformadecisao.controlplane.publication.adapter.out.persistence;
 
 import com.plataformadecisao.controlplane.engine.domain.exception.EngineNotFoundException;
 import com.plataformadecisao.controlplane.publication.domain.port.out.EngineVersionSequencePort;
+import com.plataformadecisao.controlplane.tenant.application.service.TenantContextHolder;
 import com.plataformadecisao.core.engine.EngineKey;
 import java.time.Instant;
 import org.bson.Document;
@@ -30,7 +31,10 @@ public class MongoEngineVersionSequenceAdapter implements EngineVersionSequenceP
 
     @Override
     public int allocateNextVersionAndMarkPublished(EngineKey engineKey, Instant updatedAt) {
-        Query engineQuery = Query.query(Criteria.where("engineKey").is(engineKey.value()));
+        String tenantId = TenantContextHolder.currentId();
+        Query engineQuery = Query.query(
+            Criteria.where("tenantId").is(tenantId).and("engineKey").is(engineKey.value())
+        );
         Update incrementUpdate = new Update()
             .inc("publishedVersionSequence", 1)
             .set("updatedAt", updatedAt);
@@ -57,8 +61,9 @@ public class MongoEngineVersionSequenceAdapter implements EngineVersionSequenceP
 
     @Override
     public void updateDraftBasedOnVersion(EngineKey engineKey, int versionNumber) {
+        String tenantId = TenantContextHolder.currentId();
         mongoTemplate.updateFirst(
-            Query.query(Criteria.where("engineKey").is(engineKey.value())),
+            Query.query(Criteria.where("tenantId").is(tenantId).and("engineKey").is(engineKey.value())),
             new Update().set("basedOnVersion", versionNumber),
             DRAFTS_COLLECTION
         );

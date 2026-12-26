@@ -20,6 +20,7 @@ import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieIdempotencyS
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KiePublicationMetricsPort;
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KiePublicationOutboxPort;
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KiePublishedSnapshotReaderPort;
+import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieSandboxMlExecutorPort;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -132,13 +133,15 @@ public class KieEngineBeanConfig {
         KieEngineRepositoryPort engineRepositoryPort,
         KieDmnDraftRepositoryPort draftRepositoryPort,
         KiePublishedSnapshotReaderPort snapshotReaderPort,
-        KieDmnEvaluatorPort evaluatorPort
+        KieDmnEvaluatorPort evaluatorPort,
+        ObjectProvider<KieSandboxMlExecutorPort> mlExecutorProvider
     ) {
         return new KieDmnSandboxSimulationService(
             engineRepositoryPort,
             draftRepositoryPort,
             snapshotReaderPort,
-            evaluatorPort
+            evaluatorPort,
+            mlExecutorProvider.getIfAvailable(() -> KieSandboxMlExecutorPort.NOOP)
         );
     }
 

@@ -2,6 +2,7 @@ package com.plataformadecisao.controlplane.kiedmn.adapter.out.persistence;
 
 import com.plataformadecisao.controlplane.kiedmn.domain.exception.KieEngineNotFoundException;
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieEngineVersionSequencePort;
+import com.plataformadecisao.controlplane.tenant.application.service.TenantContextHolder;
 import com.plataformadecisao.core.engine.EngineKey;
 import java.time.Instant;
 import org.bson.Document;
@@ -30,7 +31,10 @@ public class MongoKieEngineVersionSequenceAdapter implements KieEngineVersionSeq
 
     @Override
     public int allocateNextVersionAndMarkPublished(EngineKey engineKey, Instant updatedAt) {
-        Query engineQuery = Query.query(Criteria.where("engineKey").is(engineKey.value()));
+        String tenantId = TenantContextHolder.currentId();
+        Query engineQuery = Query.query(
+            Criteria.where("tenantId").is(tenantId).and("engineKey").is(engineKey.value())
+        );
         Update incrementUpdate = new Update()
             .inc("publishedVersionSequence", 1)
             .set("updatedAt", updatedAt);
@@ -57,8 +61,9 @@ public class MongoKieEngineVersionSequenceAdapter implements KieEngineVersionSeq
 
     @Override
     public void updateDraftBasedOnVersion(EngineKey engineKey, int versionNumber) {
+        String tenantId = TenantContextHolder.currentId();
         mongoTemplate.updateFirst(
-            Query.query(Criteria.where("engineKey").is(engineKey.value())),
+            Query.query(Criteria.where("tenantId").is(tenantId).and("engineKey").is(engineKey.value())),
             new Update().set("basedOnVersion", versionNumber),
             KIE_DRAFTS_COLLECTION
         );

@@ -47,6 +47,7 @@ describe('EngineDetailPageComponent', () => {
     await Promise.resolve();
     fixture.detectChanges();
 
+    controller.expectOne('/api/v1/engines/elegibilidade-credito/ml-bindings').flush([]);
     controller.expectOne('/api/v1/engines/elegibilidade-credito/instances').flush({
       engineKey: 'elegibilidade-credito',
       engineName: 'Elegibilidade de Crédito',

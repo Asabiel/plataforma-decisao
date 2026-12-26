@@ -44,7 +44,8 @@ public class SandboxWebMapper {
             result.appliedRuleDescription(),
             result.output(),
             traces,
-            elapsedMs
+            elapsedMs,
+            outcome.appliedModels()
         );
     }
 

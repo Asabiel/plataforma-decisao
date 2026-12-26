@@ -107,11 +107,11 @@ Inspirado na governança de **IBM ODM/ADS** e **GoRules Enterprise**, esta hist�
 - **Observabilidade:** logs estruturados com `actorId`, `roles`, `changeRequestId` e `correlationId` (nunca logar token JWT); counters `plataforma_decisao_change_requests_total` (tags `type`, `status`) e `plataforma_decisao_auth_denied_total`.
 
 ### 2.7 Decomposição em Tarefas Técnicas
-- [ ] **Backend Domain/Application:** Criar pacote `governance` com `PlatformRole`, `ChangeRequest`, `GovernancePolicy`, portas e serviço de aprovação/rejeição/cancelamento com bloqueio `SELF_APPROVAL_FORBIDDEN` e checagem de staleness.
-- [ ] **Backend Adapters (Security/Web/Mongo):** Configurar `SecurityConfig` OAuth2 Resource Server JWT + `ProdSecurityGuard` + `JwtRoleConverter`; criar `change_requests` e índices; expor `/api/v1/auth/**` e `/api/v1/change-requests/**`; integrar `ChangeApprovalGatePort` em `publish`/`rollback`.
-- [ ] **Frontend Angular:** Implementar `core/auth/` (PKCE + interceptor + guards) e feature `features/approvals/` com diff/análise/regressão embutidos.
-- [ ] **Testes Unitários / Mutação / Integração / E2E:** Testes de segurança `@WebMvcTest` cobrindo `401`, `403`, autoaprovação e staleness; Testcontainers MongoDB validando concorrência otimista na aprovação dupla simultânea; PITest `>= 80%`; Vitest/StrykerJS `>= 75%`; Playwright E2E com mock de papéis `AUTHOR` vs `APPROVER`.
-- [ ] **Documentação / ADR / Sync:** Criar `ADR-0005-autenticacao-oidc-rbac-maker-checker.md`, atualizar `contratos-rest-control-plane.md`, promover `RN-022` para `ativa` e atualizar `CHANGELOG.md`.
+- [x] **Backend Domain/Application:** Criar pacote `governance` com `PlatformRole`, `ChangeRequest`, `GovernancePolicy`, portas e serviço de aprovação/rejeição/cancelamento com bloqueio `SELF_APPROVAL_FORBIDDEN` e checagem de staleness.
+- [x] **Backend Adapters (Security/Web/Mongo):** Configurar `SecurityConfig` OAuth2 Resource Server JWT + `ProdSecurityGuard` + `JwtRoleConverter`; criar `change_requests` e índices; expor `/api/v1/auth/**` e `/api/v1/change-requests/**`; integrar `ChangeApprovalGatePort` em `publish`/`rollback`.
+- [x] **Frontend Angular:** Implementar `core/auth/` (PKCE + interceptor + guards) e feature `features/approvals/` com diff/análise/regressão embutidos.
+- [x] **Testes Unitários / Mutação / Integração / E2E:** Testes de segurança `@WebMvcTest` cobrindo `401`, `403`, autoaprovação e staleness; Testcontainers MongoDB validando concorrência otimista na aprovação dupla simultânea; PITest `>= 80%`; Vitest/StrykerJS `>= 75%`; Playwright E2E com mock de papéis `AUTHOR` vs `APPROVER`.
+- [x] **Documentação / ADR / Sync:** Criar `ADR-0005-autenticacao-oidc-rbac-maker-checker.md`, atualizar `contratos-rest-control-plane.md`, promover `RN-022` para `ativa` e atualizar `CHANGELOG.md`.
 
 ---
 
@@ -172,13 +172,10 @@ Funcionalidade: Autenticação OIDC/JWT, RBAC e aprovação 4-olhos (Maker-Check
 
 ## Camada 4 — Registro de Entrega e Sincronização (`escrever-documentacao`)
 
-> *A ser preenchida ao concluir implementação, testes e validação local.*
-
-
----
-
-## Camada 4 — Evidências de Implementação e Qualidade (DoD — `2026-12-24`)
-
-- **Escopo entregue:** [ADR-0005](../../contexto/adrs/ADR-0005-autenticacao-oidc-rbac-maker-checker.md), `spring-boot-starter-security-oauth2-resource-server` (`OidcSecurityConfig` + `PermissiveLocalSecurityConfig` + `ProdSecurityGuard` *fail-fast* em `prod`), `ChangeRequest` 4-olhos (`AuthController`, `ChangeRequestController`, `ChangeRequestManagementService`, `ControlPlaneChangeRequestExecutorAdapter` estampando `approvedBy` em snapshots publicados e revertidos), `core/auth/` e `features/approvals/` (`/approvals`, `/approvals/:id` com autoaprovação desabilitada e badge no `LayoutShellComponent`).
-- **Qualidade:** Pureza hexagonal `HEXAGONAL_PURITY_OK`; Maven `.\mvnw.cmd verify` **`426/426`** (incluindo `GovernanceSecurityControllerTest` e `Onda1GovernanceIT` validando `202 Accepted`, `403 SELF_APPROVAL_FORBIDDEN`, `EXECUTED` e `approvedBy="bob"`); PITest `control-plane` **`82%`**; Vitest **`164/164`**; StrykerJS focado **`77.33%`** (`core/auth` **`80.25%`**, `auth.guard.ts` `100%`, `change-requests-api.service.ts` `100%`); Playwright E2E **`16/16`**; smoke live `control-plane` `UP` (`/actuator/health`, `/api/v1/auth/config`, `/api/v1/auth/me`, `/api/v1/change-requests`).
-- **RN promovida:** `RN-022` → `ativa`.
+- **Épico encerrado:** `EP-006` (`Onda 1`) concluído com `RN-019` a `RN-022` promovidas para `ativa` e [ADR-0005](../../contexto/adrs/ADR-0005-autenticacao-oidc-rbac-maker-checker.md) aceita.
+- **Métricas reais verificadas (`EP-006`):**
+  - Pureza hexagonal: `0` violações.
+  - Maven `verify`: **`426/426`** (`75` `decision-core`, `237` + `21` ITs `control-plane` incl. `Onda1GovernanceIT`, `46` + `1` `engine-runtime`, `45` + `1` `kie-engine-runtime`).
+  - PITest: `decision-core` **`81%`** (`511/629`), `control-plane` **`82%`** (`869/1065`, linha `98%`).
+  - Frontend: Vitest **`67/67` arquivos / `164/164` testes**, `ng build` Initial **`300.53 kB` (`82.52 kB` gzip)**, StrykerJS focado **`77.33%`**, Playwright E2E **`16/16`** (`e2e/onda1-governance.spec.ts`).
+  - Revalidação pós-auditoria: incluída integralmente na bateria full-system (`e2e-suite/executar-revalidacao-completa.ps1`).

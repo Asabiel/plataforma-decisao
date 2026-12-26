@@ -2,12 +2,14 @@ package com.plataformadecisao.controlplane.topology.adapter.out.persistence;
 
 import com.plataformadecisao.controlplane.engine.adapter.out.persistence.SpringDataEngineRepository;
 import com.plataformadecisao.controlplane.kiedmn.adapter.out.persistence.SpringDataKieEngineRepository;
+import com.plataformadecisao.controlplane.tenant.application.service.TenantContextHolder;
 import com.plataformadecisao.controlplane.topology.domain.model.TopologyEngineType;
 import com.plataformadecisao.controlplane.topology.domain.port.out.EngineCatalogPort;
 import com.plataformadecisao.core.engine.EngineKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
 /**
@@ -30,14 +32,15 @@ public class MongoEngineCatalogAdapter implements EngineCatalogPort {
 
     @Override
     public List<EngineSummaryInfo> findAllEngines() {
+        String tenantId = TenantContextHolder.currentId();
         List<EngineSummaryInfo> all = new ArrayList<>();
-        engineRepository.findAll().forEach(doc -> all.add(new EngineSummaryInfo(
+        engineRepository.findByTenantId(tenantId, Pageable.unpaged()).forEach(doc -> all.add(new EngineSummaryInfo(
             TopologyEngineType.NATIVE,
             new EngineKey(doc.getEngineKey()),
             doc.getName(),
             doc.getLatestPublishedVersion()
         )));
-        kieEngineRepository.findAll().forEach(doc -> all.add(new EngineSummaryInfo(
+        kieEngineRepository.findByTenantId(tenantId, Pageable.unpaged()).forEach(doc -> all.add(new EngineSummaryInfo(
             TopologyEngineType.APACHE_KIE_DMN,
             new EngineKey(doc.getEngineKey()),
             doc.getName(),
@@ -48,8 +51,9 @@ public class MongoEngineCatalogAdapter implements EngineCatalogPort {
 
     @Override
     public Optional<EngineSummaryInfo> findByEngineTypeAndKey(TopologyEngineType engineType, EngineKey engineKey) {
+        String tenantId = TenantContextHolder.currentId();
         if (engineType == TopologyEngineType.APACHE_KIE_DMN) {
-            return kieEngineRepository.findByEngineKey(engineKey.value())
+            return kieEngineRepository.findByTenantIdAndEngineKey(tenantId, engineKey.value())
                 .map(doc -> new EngineSummaryInfo(
                     TopologyEngineType.APACHE_KIE_DMN,
                     new EngineKey(doc.getEngineKey()),
@@ -57,7 +61,7 @@ public class MongoEngineCatalogAdapter implements EngineCatalogPort {
                     doc.getLatestPublishedVersion()
                 ));
         }
-        return engineRepository.findByEngineKey(engineKey.value())
+        return engineRepository.findByTenantIdAndEngineKey(tenantId, engineKey.value())
             .map(doc -> new EngineSummaryInfo(
                 TopologyEngineType.NATIVE,
                 new EngineKey(doc.getEngineKey()),

@@ -112,11 +112,11 @@ Inspirado em plataformas referência como **IBM ADS**, **GoRules** e **Taktile**
 - **Observabilidade:** counter Micrometer `plataforma_decisao_rollbacks_total` (tags: `engineType`, `outcome`).
 
 ### 2.7 Decomposição em Tarefas Técnicas
-- [ ] **Backend Domain/Application:** Criar `DecisionTableDiffCalculator` e value objects em `decision-core`; adicionar `rollbackOfVersion`/`rollbackReason` e casos de uso de diff/rollback para `NATIVE` e `APACHE_KIE_DMN` no `control-plane`; adicionar `ChangeApprovalGatePort` no-op por padrão.
-- [ ] **Backend Adapters (Web/Mongo/Kafka):** Expor endpoints `GET .../versions/diff` e `POST .../versions/{v}/rollback`; estender documentos/mappers MongoDB e `operationType` em `idempotency_keys`; adicionar campos opcionais no payload Kafka existente; registrar métrica `plataforma_decisao_rollbacks_total`.
-- [ ] **Frontend Angular:** Criar `VersionDiffViewerComponent`, diálogos de rollback, rotas `/versions/diff`, badges `Rollback de vK` e filtros de comparação nas telas de histórico nativo e DMN.
-- [ ] **Testes Unitários / Mutação / Integração / E2E:** Testes unitários de diff (`BigDecimal`, fallback, XML DMN), PITest `>= 80%`, Testcontainers (`mongo:8` + `apache/kafka:4.2.2`) validando checksum idêntico `vN+1 == vK` e hot-reload real, Vitest/StrykerJS `>= 75%` e Playwright E2E cobrindo diff + rollback em 1 clique.
-- [ ] **Documentação / ADR / Sync:** Atualizar `contratos-rest-control-plane.md`, promover `RN-019` para `ativa` e atualizar `CHANGELOG.md`.
+- [x] **Backend Domain/Application:** Criar `DecisionTableDiffCalculator` e value objects em `decision-core`; adicionar `rollbackOfVersion`/`rollbackReason` e casos de uso de diff/rollback para `NATIVE` e `APACHE_KIE_DMN` no `control-plane`; adicionar `ChangeApprovalGatePort` no-op por padrão.
+- [x] **Backend Adapters (Web/Mongo/Kafka):** Expor endpoints `GET .../versions/diff` e `POST .../versions/{v}/rollback`; estender documentos/mappers MongoDB e `operationType` em `idempotency_keys`; adicionar campos opcionais no payload Kafka existente; registrar métrica `plataforma_decisao_rollbacks_total`.
+- [x] **Frontend Angular:** Criar `VersionDiffViewerComponent`, diálogos de rollback, rotas `/versions/diff`, badges `Rollback de vK` e filtros de comparação nas telas de histórico nativo e DMN.
+- [x] **Testes Unitários / Mutação / Integração / E2E:** Testes unitários de diff (`BigDecimal`, fallback, XML DMN), PITest `>= 80%`, Testcontainers (`mongo:8` + `apache/kafka:4.2.2`) validando checksum idêntico `vN+1 == vK` e hot-reload real, Vitest/StrykerJS `>= 75%` e Playwright E2E cobrindo diff + rollback em 1 clique.
+- [x] **Documentação / ADR / Sync:** Atualizar `contratos-rest-control-plane.md`, promover `RN-019` para `ativa` e atualizar `CHANGELOG.md`.
 
 ---
 
@@ -172,13 +172,10 @@ Funcionalidade: Rollback imutável em 1 clique e diff estrutural entre versões
 
 ## Camada 4 — Registro de Entrega e Sincronização (`escrever-documentacao`)
 
-> *A ser preenchida ao concluir implementação, testes e validação local.*
-
-
----
-
-## Camada 4 — Evidências de Implementação e Qualidade (DoD — `2026-12-24`)
-
-- **Escopo entregue:** `DecisionTableDiffCalculator` e `VersionDiffResult` (`decision-core`), `VersionDiffService`, `RollbackRuleVersionService`, `RollbackKieDmnVersionService`, `VersionDiffRollbackController` (`GET .../versions/diff`, `POST .../versions/{v}/rollback`), `VersionDiffViewerComponent`, `VersionDiffPageComponent` e dialogs de rollback em `versions-history` / `kie-versions-history`.
-- **Qualidade:** Pureza hexagonal `HEXAGONAL_PURITY_OK`; Maven `.\mvnw.cmd verify` **`426/426`** (`75` `decision-core`, `237` + `21` ITs `control-plane` incluindo `Onda1GovernanceIT`, `46` + `1` `engine-runtime`, `45` + `1` `kie-engine-runtime`); PITest `decision-core` **`81%`** (`511/629`) e `control-plane` **`82%`** (`869/1065`, linha `98%`); Vitest **`67/67` arquivos / `164/164` testes**; `ng build` Initial **`300.53 kB`** (`82.52 kB` gzip); Playwright E2E **`16/16`** (incluindo `e2e/onda1-governance.spec.ts`).
-- **RN promovida:** `RN-019` → `ativa`.
+- **Épico encerrado:** `EP-006` (`Onda 1`) concluído com `RN-019` a `RN-022` promovidas para `ativa` e [ADR-0005](../../contexto/adrs/ADR-0005-autenticacao-oidc-rbac-maker-checker.md) aceita.
+- **Métricas reais verificadas (`EP-006`):**
+  - Pureza hexagonal: `0` violações.
+  - Maven `verify`: **`426/426`** (`75` `decision-core`, `237` + `21` ITs `control-plane` incl. `Onda1GovernanceIT`, `46` + `1` `engine-runtime`, `45` + `1` `kie-engine-runtime`).
+  - PITest: `decision-core` **`81%`** (`511/629`), `control-plane` **`82%`** (`869/1065`, linha `98%`).
+  - Frontend: Vitest **`67/67` arquivos / `164/164` testes**, `ng build` Initial **`300.53 kB` (`82.52 kB` gzip)**, StrykerJS focado **`77.33%`**, Playwright E2E **`16/16`** (`e2e/onda1-governance.spec.ts`).
+  - Revalidação pós-auditoria: incluída integralmente na bateria full-system (`e2e-suite/executar-revalidacao-completa.ps1`).

@@ -96,16 +96,17 @@ public class MongoExperimentRepositoryAdapter implements ExperimentRepositoryPor
     public List<Experiment> claimPendingForRelay(Instant retryBefore, Instant claimUntil, String claimOwner, int batchSize) {
         List<Experiment> claimed = new ArrayList<>();
         for (int i = 0; i < batchSize; i++) {
-            Query q = new Query()
-                .addCriteria(Criteria.where("dispatch.status").is(ExperimentDispatch.PENDING))
-                .addCriteria(new Criteria().orOperator(
+            Query q = new Query(new Criteria().andOperator(
+                Criteria.where("dispatch.status").is(ExperimentDispatch.PENDING),
+                new Criteria().orOperator(
                     Criteria.where("dispatch.lastAttemptAt").isNull(),
                     Criteria.where("dispatch.lastAttemptAt").lte(retryBefore)
-                ))
-                .addCriteria(new Criteria().orOperator(
+                ),
+                new Criteria().orOperator(
                     Criteria.where("dispatch.claimUntil").isNull(),
                     Criteria.where("dispatch.claimUntil").lte(Instant.now())
-                ));
+                )
+            ));
             Update update = new Update()
                 .set("dispatch.claimUntil", claimUntil)
                 .set("dispatch.claimOwner", claimOwner);

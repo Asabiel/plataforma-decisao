@@ -94,11 +94,11 @@ Inspirado no analisador estático do **Apache KIE DMN** e em suítes como **IBM 
 - **Observabilidade:** timer `plataforma_decisao_static_analysis_duration_seconds` (tag `engineType`) e counter `plataforma_decisao_static_analysis_findings_total` (tags `engineType`, `severity`, `findingType`).
 
 ### 2.7 Decomposição em Tarefas Técnicas
-- [ ] **Backend Domain/Application:** Implementar `DecisionTableStaticAnalyzer` (intervalos `BigDecimal`, booleanos, subsunção) em `decision-core`; criar pacote `analysis` no `control-plane` com `KieDmnStaticAnalyzerAdapter` (`DMNDTAnalyser`); integrar `staticAnalysisPolicy` no cadastro e no `publish`.
-- [ ] **Backend Adapters (Web/Mongo):** Adicionar `org.kie:kie-dmn-validation` (mesma versão `10.2.0` do BOM do projeto); expor `POST .../draft/analyze`; mapear `422 STATIC_ANALYSIS_BLOCKED`; persistir `staticAnalysisPolicy` e `staticAnalysisSummary`.
-- [ ] **Frontend Angular:** Criar `StaticAnalysisPanelComponent`, botão `"Analisar regras"` nos editores nativo e DMN, navegação para a regra/decisão e toggle na tela de motor.
-- [ ] **Testes Unitários / Mutação / Integração / E2E:** Testes unitários de fronteira numérica (`BigDecimal`), overlaps, regras sombreadas e truncamento; PITest `>= 80%`; Testcontainers validando bloqueio `422 STATIC_ANALYSIS_BLOCKED` na publicação; Vitest/StrykerJS `>= 75%`; Playwright E2E cobrindo detecção de gap e bloqueio/liberação de publicação.
-- [ ] **Documentação / Sync:** Atualizar `contratos-rest-control-plane.md`, promover `RN-020` para `ativa` e atualizar `CHANGELOG.md`.
+- [x] **Backend Domain/Application:** Implementar `DecisionTableStaticAnalyzer` (intervalos `BigDecimal`, booleanos, subsunção) em `decision-core`; criar pacote `analysis` no `control-plane` com `KieDmnStaticAnalyzerAdapter` (`DMNDTAnalyser`); integrar `staticAnalysisPolicy` no cadastro e no `publish`.
+- [x] **Backend Adapters (Web/Mongo):** Adicionar `org.kie:kie-dmn-validation` (mesma versão `10.2.0` do BOM do projeto); expor `POST .../draft/analyze`; mapear `422 STATIC_ANALYSIS_BLOCKED`; persistir `staticAnalysisPolicy` e `staticAnalysisSummary`.
+- [x] **Frontend Angular:** Criar `StaticAnalysisPanelComponent`, botão `"Analisar regras"` nos editores nativo e DMN, navegação para a regra/decisão e toggle na tela de motor.
+- [x] **Testes Unitários / Mutação / Integração / E2E:** Testes unitários de fronteira numérica (`BigDecimal`), overlaps, regras sombreadas e truncamento; PITest `>= 80%`; Testcontainers validando bloqueio `422 STATIC_ANALYSIS_BLOCKED` na publicação; Vitest/StrykerJS `>= 75%`; Playwright E2E cobrindo detecção de gap e bloqueio/liberação de publicação.
+- [x] **Documentação / Sync:** Atualizar `contratos-rest-control-plane.md`, promover `RN-020` para `ativa` e atualizar `CHANGELOG.md`.
 
 ---
 
@@ -154,13 +154,10 @@ Funcionalidade: Análise estática de qualidade de regras (gaps, overlaps e redu
 
 ## Camada 4 — Registro de Entrega e Sincronização (`escrever-documentacao`)
 
-> *A ser preenchida ao concluir implementação, testes e validação local.*
-
-
----
-
-## Camada 4 — Evidências de Implementação e Qualidade (DoD — `2026-12-24`)
-
-- **Escopo entregue:** `DecisionTableStaticAnalyzer` (`decision-core`), `kie-dmn-validation:10.2.0` + `KieDmnStaticAnalyzerAdapter` (anti-XXE `RN-014` antes da análise), `StaticAnalysisService`, `StaticAnalysisController` (`POST .../draft/analyze`), `StaticAnalysisBlockedException` (`422 STATIC_ANALYSIS_BLOCKED`), `StaticAnalysisPolicy.blockOnErrors` nos formulários de motor e `StaticAnalysisPanelComponent` nos editores nativo e DMN.
-- **Qualidade:** Pureza hexagonal `HEXAGONAL_PURITY_OK`; Maven `.\mvnw.cmd verify` **`426/426`** (incluindo `KieDmnStaticAnalyzerAdapterTest` real KIE 10.2.0 e `Onda1GovernanceIT` bloqueando publicação com `422 STATIC_ANALYSIS_BLOCKED`); PITest `decision-core` **`81%`** e `control-plane` **`82%`**; Vitest **`164/164`**; `ng build` Initial **`300.53 kB`**; Playwright E2E **`16/16`**.
-- **RN promovida:** `RN-020` → `ativa`.
+- **Épico encerrado:** `EP-006` (`Onda 1`) concluído com `RN-019` a `RN-022` promovidas para `ativa` e [ADR-0005](../../contexto/adrs/ADR-0005-autenticacao-oidc-rbac-maker-checker.md) aceita.
+- **Métricas reais verificadas (`EP-006`):**
+  - Pureza hexagonal: `0` violações.
+  - Maven `verify`: **`426/426`** (`75` `decision-core`, `237` + `21` ITs `control-plane` incl. `Onda1GovernanceIT`, `46` + `1` `engine-runtime`, `45` + `1` `kie-engine-runtime`).
+  - PITest: `decision-core` **`81%`** (`511/629`), `control-plane` **`82%`** (`869/1065`, linha `98%`).
+  - Frontend: Vitest **`67/67` arquivos / `164/164` testes**, `ng build` Initial **`300.53 kB` (`82.52 kB` gzip)**, StrykerJS focado **`77.33%`**, Playwright E2E **`16/16`** (`e2e/onda1-governance.spec.ts`).
+  - Revalidação pós-auditoria: incluída integralmente na bateria full-system (`e2e-suite/executar-revalidacao-completa.ps1`).

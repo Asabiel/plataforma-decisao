@@ -6,11 +6,12 @@ import { TopologyStore } from '../../../topology/data/topology.store';
 import { InstanceStatusBadgeComponent } from '../../../topology/ui/instance-status-badge/instance-status-badge.component';
 import { KieDmnDraftStore } from '../../data/kie-dmn-draft.store';
 import { KieEnginesStore } from '../../data/kie-engines.store';
+import { EngineMlBindingsComponent } from '../../../ml-models/engine-ml-bindings.component';
 
 @Component({
   selector: 'app-kie-engine-detail-page',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, RouterLink, ProblemDetailAlertComponent, InstanceStatusBadgeComponent],
+  imports: [DatePipe, DecimalPipe, RouterLink, ProblemDetailAlertComponent, InstanceStatusBadgeComponent, EngineMlBindingsComponent],
   templateUrl: './kie-engine-detail.page.html',
   styleUrl: './kie-engine-detail.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

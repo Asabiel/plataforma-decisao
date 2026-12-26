@@ -65,6 +65,7 @@ describe('KieEngineDetailPageComponent', () => {
       createdAt: '2026-11-21T19:30:00Z',
       updatedAt: '2026-11-21T19:35:00Z',
     });
+    controller.expectOne('/api/v1/kie-engines/credito-dmn/ml-bindings').flush([]);
     controller.expectOne('/api/v1/kie-engines/credito-dmn/instances').flush({
       engineType: 'APACHE_KIE_DMN',
       engineKey: 'credito-dmn',
@@ -218,6 +219,7 @@ describe('KieEngineDetailPageComponent', () => {
         },
         { status: 404, statusText: 'Not Found' }
       );
+    controller.expectOne('/api/v1/kie-engines/novo-dmn/ml-bindings').flush([]);
     controller.expectOne('/api/v1/kie-engines/novo-dmn/instances').flush({
       engineType: 'APACHE_KIE_DMN',
       engineKey: 'novo-dmn',

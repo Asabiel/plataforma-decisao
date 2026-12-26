@@ -5,6 +5,7 @@ Todas as mudanças funcionais e técnicas deste projeto serão documentadas aqui
 ## [Unreleased]
 
 ### Added
+- **Registro e governança anti-drift dos repositórios satélites de produção (Portal-First):** catalogados oficialmente [Asabiel/motor-exemplo](https://github.com/Asabiel/motor-exemplo) (`NATIVE` / `engine-runtime`) e [Asabiel/motor-exemplo-dm](https://github.com/Asabiel/motor-exemplo-dm) (`APACHE_KIE_DMN` / `kie-engine-runtime`) em [docs/repositorios-exemplo-producao.md](./docs/repositorios-exemplo-producao.md), com regra obrigatória de revisão em `AGENTS.md`, `README.md`, `contexto/estado-sessao.md` e nas skills `escrever-documentacao` e `revalidar-plataforma-decisao` sempre que houver mudanças em runtimes, `decision-gateway`, tópicos Kafka, variáveis de ambiente, probes/HA (`RN-018`) ou `infra/k8s/`.
 - Estrutura inicial do projeto `plataforma-decisao` em `Produtos/plataforma-decisao/`.
 - Definição de Visão do Produto, Personas (`PER-01` a `PER-03`), Glossário de Domínio, Regras de Negócio (`RN-001` a `RN-012`), Épicos (`EP-001`, `EP-002`), ADRs (`ADR-0001`, `ADR-0002`) e Histórias de Usuário (`US-001` a `US-006`).
 - **`US-001` — Cadastro, listagem e atualização de motores de decisão e contratos de entrada/saída:**

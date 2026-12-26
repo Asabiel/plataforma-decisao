@@ -349,12 +349,12 @@ Na resposta de topologia (`GET /api/v1/topology` e `/instances`), cada grupo de 
 | `POST` | `/api/v1/{engines\|kie-engines}/{engineKey}/sandbox/counterfactual` | `200 OK` | Análise contrafactual determinística *read-only* (`CounterfactualSolver`). |
 | `GET` / `POST` | `/api/v1/tenants` | `200 OK` / `201 Created` | Lista ou cadastra tenants lógicos (`ADMIN`). |
 | `GET` | `/api/v1/tenants/{tenantId}` | `200 OK` | Consulta tenant por ID. |
-| `PATCH` | `/api/v1/tenants/{tenantId}/status` | `200 OK` | Ativa ou desativa tenant (proibido desativar `"default"`). |
+| `PATCH` | `/api/v1/tenants/{tenantId}` | `200 OK` | Ativa ou desativa tenant (proibido desativar `"default"`). |
 | `POST` | `/api/v1/{engines\|kie-engines}/{engineKey}/versions/{versionNumber}/export-bundle` | `200 OK` | Exporta pacote assinado (`Ed25519` ou `HMAC-SHA256` + `checksumSha256`). |
 | `POST` | `/api/v1/promotions/import` | `201 Created` / `202 Accepted` | Verifica assinatura, checksum e dependências; importa como `DRAFT` ou abre `ChangeRequest` (`PROMOTE_BUNDLE`) se 4-olhos ativo. |
 | `GET` | `/api/v1/promotions/history?engineKey&page&size` | `200 OK` | Lista histórico de promoções do tenant. |
 | `GET` / `PUT` | `/api/v1/gitops/configs/{tenantId}` | `200 OK` | Consulta ou salva config GitOps (`ADMIN`, apenas nome da env var do segredo + anti-SSRF). |
-| `GET` | `/api/v1/gitops/configs/{tenantId}/runs` | `200 OK` | Lista histórico de sincronizações GitOps. |
+| `GET` | `/api/v1/gitops/sync-runs?limit=20` | `200 OK` | Lista histórico de sincronizações GitOps do tenant atual. |
 | `POST` | `/api/v1/gitops/webhooks/{configId}` | `202 Accepted` | Recebe webhook GitOps com HMAC constant-time e idempotência por `commitSha` (`DRAFT`/`ChangeRequest`). |
 
 ### 7.3 Tópicos Kafka & Coleções MongoDB da Onda 4

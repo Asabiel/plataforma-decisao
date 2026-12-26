@@ -42,7 +42,7 @@ public record ExperimentPolicy(
         if (mode == ExperimentMode.SHADOW && challengerPercentage != 0) {
             throw new IllegalArgumentException("No modo SHADOW, challengerPercentage deve ser 0.");
         }
-        if (mode == ExperimentMode.SPLIT && (challengerPercentage < 1 || challengerPercentage > 99)) {
+        if (status == ExperimentStatus.ACTIVE && mode == ExperimentMode.SPLIT && (challengerPercentage < 1 || challengerPercentage > 99)) {
             throw new IllegalArgumentException("No modo SPLIT, challengerPercentage deve estar entre 1 e 99.");
         }
         if (policyVersion < 1) {

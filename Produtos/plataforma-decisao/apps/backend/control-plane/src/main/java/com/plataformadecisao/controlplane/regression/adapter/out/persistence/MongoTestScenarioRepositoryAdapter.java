@@ -3,6 +3,7 @@ package com.plataformadecisao.controlplane.regression.adapter.out.persistence;
 import com.plataformadecisao.controlplane.regression.domain.model.TestScenario;
 import com.plataformadecisao.controlplane.regression.domain.port.out.TestScenarioRepositoryPort;
 import com.plataformadecisao.controlplane.ruleset.adapter.out.persistence.RuleDraftPersistenceMapper;
+import com.plataformadecisao.controlplane.tenant.application.service.TenantContextHolder;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.PageRequest;
@@ -25,6 +26,7 @@ public class MongoTestScenarioRepositoryAdapter implements TestScenarioRepositor
     public TestScenario save(TestScenario scenario) {
         TestScenarioDocument doc = new TestScenarioDocument();
         doc.setId(scenario.id());
+        doc.setTenantId(TenantContextHolder.currentId());
         doc.setEngineType(scenario.engineType());
         doc.setEngineKey(scenario.engineKey());
         doc.setName(scenario.name());
@@ -45,6 +47,7 @@ public class MongoTestScenarioRepositoryAdapter implements TestScenarioRepositor
     @Override
     public Optional<TestScenario> findById(String engineType, String engineKey, String scenarioId) {
         Query q = new Query(Criteria.where("_id").is(scenarioId)
+            .and("tenantId").is(TenantContextHolder.currentId())
             .and("engineType").is(engineType)
             .and("engineKey").is(engineKey));
         return Optional.ofNullable(mongoTemplate.findOne(q, TestScenarioDocument.class))
@@ -53,7 +56,8 @@ public class MongoTestScenarioRepositoryAdapter implements TestScenarioRepositor
 
     @Override
     public boolean existsByName(String engineType, String engineKey, String name) {
-        Query q = new Query(Criteria.where("engineType").is(engineType)
+        Query q = new Query(Criteria.where("tenantId").is(TenantContextHolder.currentId())
+            .and("engineType").is(engineType)
             .and("engineKey").is(engineKey)
             .and("name").is(name));
         return mongoTemplate.exists(q, TestScenarioDocument.class);
@@ -61,7 +65,8 @@ public class MongoTestScenarioRepositoryAdapter implements TestScenarioRepositor
 
     @Override
     public List<TestScenario> findEnabled(String engineType, String engineKey) {
-        Query q = new Query(Criteria.where("engineType").is(engineType)
+        Query q = new Query(Criteria.where("tenantId").is(TenantContextHolder.currentId())
+            .and("engineType").is(engineType)
             .and("engineKey").is(engineKey)
             .and("enabled").is(true))
             .with(Sort.by(Sort.Direction.ASC, "name"));
@@ -72,7 +77,9 @@ public class MongoTestScenarioRepositoryAdapter implements TestScenarioRepositor
 
     @Override
     public List<TestScenario> findPage(String engineType, String engineKey, Boolean enabledFilter, int page, int size) {
-        Criteria criteria = Criteria.where("engineType").is(engineType).and("engineKey").is(engineKey);
+        Criteria criteria = Criteria.where("tenantId").is(TenantContextHolder.currentId())
+            .and("engineType").is(engineType)
+            .and("engineKey").is(engineKey);
         if (enabledFilter != null) {
             criteria = criteria.and("enabled").is(enabledFilter);
         }
@@ -85,7 +92,9 @@ public class MongoTestScenarioRepositoryAdapter implements TestScenarioRepositor
 
     @Override
     public long count(String engineType, String engineKey, Boolean enabledFilter) {
-        Criteria criteria = Criteria.where("engineType").is(engineType).and("engineKey").is(engineKey);
+        Criteria criteria = Criteria.where("tenantId").is(TenantContextHolder.currentId())
+            .and("engineType").is(engineType)
+            .and("engineKey").is(engineKey);
         if (enabledFilter != null) {
             criteria = criteria.and("enabled").is(enabledFilter);
         }
@@ -95,6 +104,7 @@ public class MongoTestScenarioRepositoryAdapter implements TestScenarioRepositor
     @Override
     public void deleteById(String engineType, String engineKey, String scenarioId) {
         Query q = new Query(Criteria.where("_id").is(scenarioId)
+            .and("tenantId").is(TenantContextHolder.currentId())
             .and("engineType").is(engineType)
             .and("engineKey").is(engineKey));
         mongoTemplate.remove(q, TestScenarioDocument.class);

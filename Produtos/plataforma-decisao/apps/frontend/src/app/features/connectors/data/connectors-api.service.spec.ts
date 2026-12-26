@@ -66,5 +66,12 @@ describe('ConnectorsApiService', () => {
     expect(r6.request.method).toBe('POST');
     expect(r6.request.body).toEqual({ sampleInput: { cpf: '123' } });
     r6.flush({ status: 'OK' });
+
+    service.getEngineBindings('NATIVE', 'credito').subscribe();
+    http.expectOne('/api/v1/engines/credito/connectors').flush([]);
+    service.saveEngineBindings('APACHE_KIE_DMN', 'credito-dmn', []).subscribe();
+    const r7 = http.expectOne('/api/v1/kie-engines/credito-dmn/connectors');
+    expect(r7.request.method).toBe('PUT');
+    r7.flush([]);
   });
 });

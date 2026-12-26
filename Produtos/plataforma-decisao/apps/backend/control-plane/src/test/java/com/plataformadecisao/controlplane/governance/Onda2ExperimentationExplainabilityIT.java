@@ -69,6 +69,9 @@ class Onda2ExperimentationExplainabilityIT {
     @Autowired
     private AuditIngestionService auditIngestionService;
 
+    @Autowired
+    private com.plataformadecisao.controlplane.experiment.domain.port.out.ExperimentRepositoryPort experimentRepository;
+
     private final JsonMapper json = JsonMapper.builder().build();
 
     private long currentDraftVersion(String key) throws Exception {
@@ -189,6 +192,11 @@ class Onda2ExperimentationExplainabilityIT {
                     """.formatted(expVer)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.challengerPercentage").value(25));
+
+        // Verifica que claimPendingForRelay nao lanca InvalidMongoDbApiUsageException (bug duplo orOperator)
+        assertThat(experimentRepository.claimPendingForRelay(
+            Instant.now().minusSeconds(10), Instant.now().plusSeconds(30), "it-relay", 5
+        )).isNotNull();
 
         mockMvc.perform(post("/api/v1/engines/" + key + "/experiments/" + expId + "/promote")
                 .contentType(MediaType.APPLICATION_JSON)

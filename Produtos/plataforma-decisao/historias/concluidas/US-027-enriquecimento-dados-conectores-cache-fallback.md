@@ -101,12 +101,12 @@ Inspirado em **Provenir** e **Taktile**, esta história cria **Conectores Gerenc
 - **Observabilidade:** `plataforma_decisao_enrichment_requests_total` (`connectorKey`, `outcome: HIT|MISS|FALLBACK|ERROR`), `plataforma_decisao_enrichment_duration_seconds` e `plataforma_decisao_enrichment_circuit_state`.
 
 ### 2.7 Decomposição em Tarefas Técnicas
-- [ ] **Backend Core:** Criar `SsrfUrlValidator`, `FallbackPolicy` e `ConnectorBinding` em `decision-core`.
-- [ ] **Backend Control Plane:** Criar pacote `connector`, coleção `data_connectors`, Outbox `connectors.updated.v1`, rotas `/api/v1/connectors*` e `/connectors` em motores.
-- [ ] **Backend Runtimes (`engine-runtime` + `kie-engine-runtime`):** Implementar consumidor/bootstrap de conectores, `EnrichmentExecutorAdapter` (Caffeine + `Resilience4j` + DNS anti-SSRF + `redirect: NEVER`) e `enrichmentWarnings[]` / `503 ENRICHMENT_UNAVAILABLE`.
-- [ ] **Frontend Angular:** Criar feature `features/connectors/` e vinculação no detalhe de motores.
-- [ ] **Testes Unitários / Mutação / Integração / E2E:** Unitários anti-SSRF (IPs privados, metadata, DNS rebinding, redirects), cache TTL, `FAIL_OPEN_DEFAULT`/`FAIL_CLOSED`; Testcontainers + mock HTTP (WireMock); PITest `>= 80%`; Vitest/StrykerJS `>= 75%`; Playwright E2E.
-- [ ] **Documentação / ADR / Sync:** Criar `ADR-0009`, atualizar contratos REST, promover `RN-028` e atualizar `CHANGELOG.md`.
+- [x] **Backend Core:** Criar `SsrfUrlValidator`, `FallbackPolicy` e `ConnectorBinding` em `decision-core`.
+- [x] **Backend Control Plane:** Criar pacote `connector`, coleção `data_connectors`, Outbox `connectors.updated.v1`, rotas `/api/v1/connectors*` e `/connectors` em motores.
+- [x] **Backend Runtimes (`engine-runtime` + `kie-engine-runtime`):** Implementar consumidor/bootstrap de conectores, `EnrichmentExecutorAdapter` (Caffeine + `Resilience4j` + DNS anti-SSRF + `redirect: NEVER`) e `enrichmentWarnings[]` / `503 ENRICHMENT_UNAVAILABLE`.
+- [x] **Frontend Angular:** Criar feature `features/connectors/` e vinculação no detalhe de motores.
+- [x] **Testes Unitários / Mutação / Integração / E2E:** Unitários anti-SSRF (IPs privados, metadata, DNS rebinding, redirects), cache TTL, `FAIL_OPEN_DEFAULT`/`FAIL_CLOSED`; Testcontainers + mock HTTP (WireMock); PITest `>= 80%`; Vitest/StrykerJS `>= 75%`; Playwright E2E.
+- [x] **Documentação / ADR / Sync:** Criar `ADR-0009`, atualizar contratos REST, promover `RN-028` e atualizar `CHANGELOG.md`.
 
 ---
 

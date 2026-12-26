@@ -4,8 +4,10 @@ import com.plataformadecisao.controlplane.engine.domain.port.out.EngineRepositor
 import com.plataformadecisao.controlplane.ruleset.domain.port.out.RuleDraftRepositoryPort;
 import com.plataformadecisao.controlplane.sandbox.application.service.SandboxSimulationService;
 import com.plataformadecisao.controlplane.sandbox.domain.port.out.PublishedSnapshotReaderPort;
+import com.plataformadecisao.controlplane.sandbox.domain.port.out.SandboxMlExecutorPort;
 import com.plataformadecisao.core.evaluation.DecisionTableEvaluator;
 import com.plataformadecisao.core.evaluation.RuleEvaluator;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -25,13 +27,15 @@ public class SandboxBeanConfig {
         EngineRepositoryPort engineRepositoryPort,
         RuleDraftRepositoryPort ruleDraftRepositoryPort,
         PublishedSnapshotReaderPort publishedSnapshotReaderPort,
-        RuleEvaluator ruleEvaluator
+        RuleEvaluator ruleEvaluator,
+        ObjectProvider<SandboxMlExecutorPort> mlExecutorProvider
     ) {
         return new SandboxSimulationService(
             engineRepositoryPort,
             ruleDraftRepositoryPort,
             publishedSnapshotReaderPort,
-            ruleEvaluator
+            ruleEvaluator,
+            mlExecutorProvider.getIfAvailable(() -> SandboxMlExecutorPort.NOOP)
         );
     }
 }

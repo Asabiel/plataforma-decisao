@@ -99,11 +99,11 @@ Alinhado ao padrão **Test Scenarios (`.scesim`)** do **Apache KIE 10.x** e às 
 - **Observabilidade:** metrics `plataforma_decisao_regression_runs_total` (tags `engineType`, `status`) e `plataforma_decisao_regression_duration_seconds`.
 
 ### 2.7 Decomposição em Tarefas Técnicas
-- [ ] **Backend Domain/Application:** Criar pacote `regression` com CRUD, runner comparador `BigDecimal`, import/export JSON/CSV e `ScesimImportService`; integrar `regressionGatePolicy` em `publish`.
-- [ ] **Backend Adapters (Web/Mongo):** Criar coleções `test_scenarios` e `test_scenario_runs` com índices e TTL `90d`; expor rotas REST `/scenarios*`; sanitizar exportação CSV; adicionar `422 REGRESSION_GATE_FAILED`.
-- [ ] **Frontend Angular:** Criar feature `features/regression/`, rotas nativas e DMN, botão *"Salvar como cenário"* no Sandbox e indicador de gate no diálogo de publicação.
-- [ ] **Testes Unitários / Mutação / Integração / E2E:** Unitários de comparação `BigDecimal`, parsing `.scesim` anti-XXE e invalidação por checksum; PITest `>= 80%`; Testcontainers validando gate `422` e aprovação após run verde; Vitest/StrykerJS `>= 75%`; Playwright E2E cobrindo import + run + gate de publicação.
-- [ ] **Documentação / Sync:** Atualizar `contratos-rest-control-plane.md`, promover `RN-021` para `ativa` e atualizar `CHANGELOG.md`.
+- [x] **Backend Domain/Application:** Criar pacote `regression` com CRUD, runner comparador `BigDecimal`, import/export JSON/CSV e `ScesimImportService`; integrar `regressionGatePolicy` em `publish`.
+- [x] **Backend Adapters (Web/Mongo):** Criar coleções `test_scenarios` e `test_scenario_runs` com índices e TTL `90d`; expor rotas REST `/scenarios*`; sanitizar exportação CSV; adicionar `422 REGRESSION_GATE_FAILED`.
+- [x] **Frontend Angular:** Criar feature `features/regression/`, rotas nativas e DMN, botão *"Salvar como cenário"* no Sandbox e indicador de gate no diálogo de publicação.
+- [x] **Testes Unitários / Mutação / Integração / E2E:** Unitários de comparação `BigDecimal`, parsing `.scesim` anti-XXE e invalidação por checksum; PITest `>= 80%`; Testcontainers validando gate `422` e aprovação após run verde; Vitest/StrykerJS `>= 75%`; Playwright E2E cobrindo import + run + gate de publicação.
+- [x] **Documentação / Sync:** Atualizar `contratos-rest-control-plane.md`, promover `RN-021` para `ativa` e atualizar `CHANGELOG.md`.
 
 ---
 
@@ -159,13 +159,10 @@ Funcionalidade: Suíte de testes de regressão (JSON/CSV e .scesim) como gate de
 
 ## Camada 4 — Registro de Entrega e Sincronização (`escrever-documentacao`)
 
-> *A ser preenchida ao concluir implementação, testes e validação local.*
-
-
----
-
-## Camada 4 — Evidências de Implementação e Qualidade (DoD — `2026-12-24`)
-
-- **Escopo entregue:** Bounded context `regression/` (`TestScenario`, `TestSuiteRun`, `TestScenarioManagementService`, `TestSuiteExecutionService`, `ScesimXmlParser` anti-XXE, `ScenarioImportExportService` `.json`/`.csv`/`.scesim`, `TestScenarioController`), gate `REGRESSION_GATE_FAILED` (`422`) em `PublishGovernanceGuard`, feature Angular `features/regression/` (`/engines/:engineKey/tests`, `/kie-engines/:engineKey/tests`) e botão **"Salvar como cenário"** em ambos os Sandboxes.
-- **Qualidade:** Pureza hexagonal `HEXAGONAL_PURITY_OK`; Maven `.\mvnw.cmd verify` **`426/426`** (incluindo `Onda1GovernanceIT` validando `422 REGRESSION_GATE_FAILED`, import `.json`, export `.csv` e run `PASSED`); PITest `control-plane` **`82%`**; Vitest **`164/164`**; StrykerJS focado **`77.33%`** (`features/regression/` **`79.10%`**, `regression-api.service.ts` `95.24%`); Playwright E2E **`16/16`**.
-- **RN promovida:** `RN-021` → `ativa`.
+- **Épico encerrado:** `EP-006` (`Onda 1`) concluído com `RN-019` a `RN-022` promovidas para `ativa` e [ADR-0005](../../contexto/adrs/ADR-0005-autenticacao-oidc-rbac-maker-checker.md) aceita.
+- **Métricas reais verificadas (`EP-006`):**
+  - Pureza hexagonal: `0` violações.
+  - Maven `verify`: **`426/426`** (`75` `decision-core`, `237` + `21` ITs `control-plane` incl. `Onda1GovernanceIT`, `46` + `1` `engine-runtime`, `45` + `1` `kie-engine-runtime`).
+  - PITest: `decision-core` **`81%`** (`511/629`), `control-plane` **`82%`** (`869/1065`, linha `98%`).
+  - Frontend: Vitest **`67/67` arquivos / `164/164` testes**, `ng build` Initial **`300.53 kB` (`82.52 kB` gzip)**, StrykerJS focado **`77.33%`**, Playwright E2E **`16/16`** (`e2e/onda1-governance.spec.ts`).
+  - Revalidação pós-auditoria: incluída integralmente na bateria full-system (`e2e-suite/executar-revalidacao-completa.ps1`).

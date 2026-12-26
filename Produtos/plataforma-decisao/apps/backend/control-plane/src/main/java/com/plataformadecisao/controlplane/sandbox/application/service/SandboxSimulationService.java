@@ -13,6 +13,8 @@ import com.plataformadecisao.controlplane.sandbox.domain.model.SimulationOutcome
 import com.plataformadecisao.controlplane.sandbox.domain.model.SimulationTarget;
 import com.plataformadecisao.controlplane.sandbox.domain.port.in.SimulateRuleUseCase;
 import com.plataformadecisao.controlplane.sandbox.domain.port.out.PublishedSnapshotReaderPort;
+import com.plataformadecisao.controlplane.sandbox.domain.port.out.SandboxMlExecutorPort;
+import com.plataformadecisao.controlplane.sandbox.domain.port.out.SandboxMlExecutorPort.SandboxMlExecutionResult;
 import com.plataformadecisao.core.engine.EngineKey;
 import com.plataformadecisao.core.evaluation.EvaluationResult;
 import com.plataformadecisao.core.evaluation.RuleEvaluator;
@@ -33,6 +35,7 @@ public class SandboxSimulationService implements SimulateRuleUseCase {
     private final RuleDraftRepositoryPort draftRepository;
     private final PublishedSnapshotReaderPort snapshotReader;
     private final RuleEvaluator ruleEvaluator;
+    private final SandboxMlExecutorPort mlExecutor;
 
     public SandboxSimulationService(
         EngineRepositoryPort engineRepository,
@@ -40,10 +43,21 @@ public class SandboxSimulationService implements SimulateRuleUseCase {
         PublishedSnapshotReaderPort snapshotReader,
         RuleEvaluator ruleEvaluator
     ) {
+        this(engineRepository, draftRepository, snapshotReader, ruleEvaluator, SandboxMlExecutorPort.NOOP);
+    }
+
+    public SandboxSimulationService(
+        EngineRepositoryPort engineRepository,
+        RuleDraftRepositoryPort draftRepository,
+        PublishedSnapshotReaderPort snapshotReader,
+        RuleEvaluator ruleEvaluator,
+        SandboxMlExecutorPort mlExecutor
+    ) {
         this.engineRepository = Objects.requireNonNull(engineRepository);
         this.draftRepository = Objects.requireNonNull(draftRepository);
         this.snapshotReader = Objects.requireNonNull(snapshotReader);
         this.ruleEvaluator = Objects.requireNonNull(ruleEvaluator);
+        this.mlExecutor = mlExecutor == null ? SandboxMlExecutorPort.NOOP : mlExecutor;
     }
 
     @Override
@@ -70,10 +84,11 @@ public class SandboxSimulationService implements SimulateRuleUseCase {
             draft.ruleDefinition(),
             engine.contract()
         );
-        EvaluationResult result = ruleEvaluator.evaluate(validatedTable, engine.contract(), command.input());
+        SandboxMlExecutionResult mlRes = mlExecutor.executeBindings(keyValue, command.input());
+        EvaluationResult result = ruleEvaluator.evaluate(validatedTable, engine.contract(), mlRes.enrichedInput());
 
         logExecution(keyValue, SimulationTarget.DRAFT, null, result);
-        return new SimulationOutcome(keyValue, SimulationTarget.DRAFT, null, result);
+        return new SimulationOutcome(keyValue, SimulationTarget.DRAFT, null, result, mlRes.appliedModels());
     }
 
     private SimulationOutcome simulatePublished(EngineKey key, SimulationCommand command) {
@@ -83,10 +98,11 @@ public class SandboxSimulationService implements SimulateRuleUseCase {
             : snapshotReader.findLatestByEngineKey(key))
             .orElseThrow(() -> new PublishedSnapshotNotFoundException(key.value(), versionNumber));
 
+        SandboxMlExecutionResult mlRes = mlExecutor.executeBindings(key.value(), command.input());
         EvaluationResult result = ruleEvaluator.evaluate(
             snapshot.ruleDefinition(),
             snapshot.contractSnapshot(),
-            command.input()
+            mlRes.enrichedInput()
         );
 
         logExecution(key.value(), SimulationTarget.PUBLISHED, snapshot.versionNumber(), result);
@@ -94,7 +110,8 @@ public class SandboxSimulationService implements SimulateRuleUseCase {
             key.value(),
             SimulationTarget.PUBLISHED,
             snapshot.versionNumber(),
-            result
+            result,
+            mlRes.appliedModels()
         );
     }
 

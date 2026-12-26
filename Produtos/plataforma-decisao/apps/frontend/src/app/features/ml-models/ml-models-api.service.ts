@@ -44,6 +44,17 @@ export interface CreateMlModelRequest {
   format: 'PMML' | 'ONNX';
 }
 
+export interface MlModelBinding {
+  bindingId: string;
+  modelKey: string;
+  modelVersion: number;
+  format: 'PMML' | 'ONNX';
+  inputMapping: Record<string, string>;
+  outputMapping: Record<string, string>;
+  enabled: boolean;
+  failClosed: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class MlModelsApiService {
   private readonly http = inject(HttpClient);
@@ -76,5 +87,19 @@ export class MlModelsApiService {
 
   deprecate(modelKey: string): Observable<MlModel> {
     return this.http.delete<MlModel>(`${this.baseUrl}/${encodeURIComponent(modelKey)}`);
+  }
+
+  getBindings(engineType: 'NATIVE' | 'APACHE_KIE_DMN', engineKey: string): Observable<MlModelBinding[]> {
+    const base = engineType === 'APACHE_KIE_DMN' ? 'kie-engines' : 'engines';
+    return this.http.get<MlModelBinding[]>(`/api/v1/${base}/${encodeURIComponent(engineKey)}/ml-bindings`);
+  }
+
+  saveBindings(
+    engineType: 'NATIVE' | 'APACHE_KIE_DMN',
+    engineKey: string,
+    bindings: MlModelBinding[],
+  ): Observable<MlModelBinding[]> {
+    const base = engineType === 'APACHE_KIE_DMN' ? 'kie-engines' : 'engines';
+    return this.http.put<MlModelBinding[]>(`/api/v1/${base}/${encodeURIComponent(engineKey)}/ml-bindings`, { bindings });
   }
 }

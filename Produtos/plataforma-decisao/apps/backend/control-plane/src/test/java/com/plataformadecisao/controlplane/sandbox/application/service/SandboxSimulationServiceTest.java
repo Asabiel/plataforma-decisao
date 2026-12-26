@@ -225,4 +225,30 @@ class SandboxSimulationServiceTest {
             new SimulationCommand("elegibilidade-credito", SimulationTarget.DRAFT, null, Map.of("idade", 25))
         )).isInstanceOf(InvalidRuleDefinitionException.class);
     }
+
+    @Test
+    void deveExecutarModelosMlVinculadosERetornarAppliedModelsNoSandbox() {
+        DecisionEngine engine = sampleEngine();
+        RuleDraft draft = new RuleDraft("d-ml", engine.engineKey(), validTable(), null, 0L, "analista", NOW, NOW);
+        when(engineRepository.findByEngineKey(engine.engineKey())).thenReturn(Optional.of(engine));
+        when(draftRepository.findByEngineKey(engine.engineKey())).thenReturn(Optional.of(draft));
+
+        var info = new com.plataformadecisao.core.ml.AppliedModelInfo(
+            "risk-onnx", 1, com.plataformadecisao.core.ml.MlModelFormat.ONNX, 2L, Map.of("prob", 0.8), false
+        );
+        var mlPort = new com.plataformadecisao.controlplane.sandbox.domain.port.out.SandboxMlExecutorPort() {
+            @Override
+            public SandboxMlExecutionResult executeBindings(String engineKey, Map<String, Object> input) {
+                return new SandboxMlExecutionResult(Map.of("idade", 30), List.of(info));
+            }
+        };
+        SandboxSimulationService withMl = new SandboxSimulationService(
+            engineRepository, draftRepository, snapshotReader, new DecisionTableEvaluator(), mlPort
+        );
+        SimulationOutcome outcome = withMl.simulate(
+            new SimulationCommand(engine.engineKey().value(), SimulationTarget.DRAFT, null, Map.of("idade", 15))
+        );
+        assertThat(outcome.evaluationResult().output().get("aprovado")).isEqualTo(true);
+        assertThat(outcome.appliedModels()).containsExactly(info);
+    }
 }

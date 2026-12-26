@@ -59,7 +59,8 @@ public class KieDmnSandboxWebMapper {
             elapsedMs,
             eval.outputs(),
             decisionResponses,
-            messageResponses
+            messageResponses,
+            outcome.appliedModels()
         );
     }
 }

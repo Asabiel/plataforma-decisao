@@ -54,6 +54,16 @@ class ExperimentCoreTest {
             "exp-max", "NATIVE", "credito", ExperimentMode.SPLIT, 1, 2, 99, null, 1L, ExperimentStatus.ACTIVE
         );
         assertThat(splitMax.challengerPercentage()).isEqualTo(99);
+
+        ExperimentPolicy stoppedSplit = new ExperimentPolicy(
+            "exp-stop", "NATIVE", "credito", ExperimentMode.SPLIT, 1, 2, 0, null, 2L, ExperimentStatus.STOPPED
+        );
+        assertThat(stoppedSplit.challengerPercentage()).isZero();
+
+        ExperimentPolicy promotedSplit = new ExperimentPolicy(
+            "exp-prom", "NATIVE", "credito", ExperimentMode.SPLIT, 1, 2, 0, null, 2L, ExperimentStatus.PROMOTED
+        );
+        assertThat(promotedSplit.challengerPercentage()).isZero();
     }
 
     @Test

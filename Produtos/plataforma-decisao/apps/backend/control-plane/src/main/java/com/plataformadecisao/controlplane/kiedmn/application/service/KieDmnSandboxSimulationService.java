@@ -15,6 +15,8 @@ import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieDmnDraftRepo
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieDmnEvaluatorPort;
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieEngineRepositoryPort;
 import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KiePublishedSnapshotReaderPort;
+import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieSandboxMlExecutorPort;
+import com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieSandboxMlExecutorPort.KieSandboxMlExecutionResult;
 import com.plataformadecisao.core.engine.EngineKey;
 import java.util.Objects;
 import org.slf4j.Logger;
@@ -32,6 +34,7 @@ public class KieDmnSandboxSimulationService implements SimulateKieDmnUseCase {
     private final KieDmnDraftRepositoryPort draftRepository;
     private final KiePublishedSnapshotReaderPort snapshotReader;
     private final KieDmnEvaluatorPort evaluatorPort;
+    private final KieSandboxMlExecutorPort mlExecutor;
 
     public KieDmnSandboxSimulationService(
         KieEngineRepositoryPort engineRepository,
@@ -39,10 +42,21 @@ public class KieDmnSandboxSimulationService implements SimulateKieDmnUseCase {
         KiePublishedSnapshotReaderPort snapshotReader,
         KieDmnEvaluatorPort evaluatorPort
     ) {
+        this(engineRepository, draftRepository, snapshotReader, evaluatorPort, KieSandboxMlExecutorPort.NOOP);
+    }
+
+    public KieDmnSandboxSimulationService(
+        KieEngineRepositoryPort engineRepository,
+        KieDmnDraftRepositoryPort draftRepository,
+        KiePublishedSnapshotReaderPort snapshotReader,
+        KieDmnEvaluatorPort evaluatorPort,
+        KieSandboxMlExecutorPort mlExecutor
+    ) {
         this.engineRepository = Objects.requireNonNull(engineRepository);
         this.draftRepository = Objects.requireNonNull(draftRepository);
         this.snapshotReader = Objects.requireNonNull(snapshotReader);
         this.evaluatorPort = Objects.requireNonNull(evaluatorPort);
+        this.mlExecutor = mlExecutor == null ? KieSandboxMlExecutorPort.NOOP : mlExecutor;
     }
 
     @Override
@@ -64,13 +78,14 @@ public class KieDmnSandboxSimulationService implements SimulateKieDmnUseCase {
         KieDmnDraft draft = draftRepository.findByEngineKey(key)
             .orElseThrow(() -> new KieDmnDraftNotFoundException(key.value()));
 
+        KieSandboxMlExecutionResult mlRes = mlExecutor.executeKieBindings(key.value(), command.input());
         KieDmnEvaluationResult result = evaluatorPort.evaluate(
             draft.dmnXml(),
-            command.input(),
+            mlRes.enrichedInput(),
             command.decisionNames()
         );
         logSimulation(key.value(), KieSimulationTarget.DRAFT, null, result);
-        return new KieDmnSimulationOutcome(key.value(), KieSimulationTarget.DRAFT, null, result);
+        return new KieDmnSimulationOutcome(key.value(), KieSimulationTarget.DRAFT, null, result, mlRes.appliedModels());
     }
 
     private KieDmnSimulationOutcome simulatePublished(EngineKey key, KieDmnSimulationCommand command) {
@@ -87,9 +102,10 @@ public class KieDmnSandboxSimulationService implements SimulateKieDmnUseCase {
             : snapshotReader.findLatestByEngineKey(key))
             .orElseThrow(() -> new KieDmnPublishedSnapshotNotFoundException(key.value(), versionNumber));
 
+        KieSandboxMlExecutionResult mlRes = mlExecutor.executeKieBindings(key.value(), command.input());
         KieDmnEvaluationResult result = evaluatorPort.evaluate(
             snapshot.dmnXml(),
-            command.input(),
+            mlRes.enrichedInput(),
             command.decisionNames()
         );
         logSimulation(key.value(), KieSimulationTarget.PUBLISHED, snapshot.versionNumber(), result);
@@ -97,7 +113,8 @@ public class KieDmnSandboxSimulationService implements SimulateKieDmnUseCase {
             key.value(),
             KieSimulationTarget.PUBLISHED,
             snapshot.versionNumber(),
-            result
+            result,
+            mlRes.appliedModels()
         );
     }
 

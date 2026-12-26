@@ -36,7 +36,8 @@ public class DefaultTenantMigrationRunner implements ApplicationRunner {
         "kie_engines",
         "kie_drafts",
         "kie_snapshots",
-        "data_connectors"
+        "data_connectors",
+        "test_scenarios"
     );
 
     private final TenantRepositoryPort tenantRepository;
@@ -61,6 +62,7 @@ public class DefaultTenantMigrationRunner implements ApplicationRunner {
             migrateLegacyUniqueIndex("data_connectors", "idx_data_connectors_key_unique", "idx_data_connectors_tenant_key_unique", "connectorKey");
             migrateLegacyCompoundUniqueIndex("rule_snapshots", "idx_rule_snapshots_engine_version_unique", "idx_rule_snapshots_tenant_engine_version_unique");
             migrateLegacyCompoundUniqueIndex("kie_snapshots", "idx_kie_snapshots_engine_version_unique", "idx_kie_snapshots_tenant_engine_version_unique");
+            migrateLegacyTestScenarioIndexes();
         } catch (Exception ex) {
             log.warn("Migração multi-tenant inicial ignorada/parcial: {}", ex.getMessage());
         }
@@ -134,5 +136,33 @@ public class DefaultTenantMigrationRunner implements ApplicationRunner {
             .on("versionNumber", Sort.Direction.ASC)
             .named(newIndexName)
             .unique());
+    }
+
+    private void migrateLegacyTestScenarioIndexes() {
+        String collection = "test_scenarios";
+        if (!mongoTemplate.collectionExists(collection)) {
+            return;
+        }
+        IndexOperations ops = mongoTemplate.indexOps(collection);
+        for (IndexInfo info : ops.getIndexInfo()) {
+            if ("idx_test_scenarios_unique_name".equals(info.getName())
+                || "idx_test_scenarios_engine_enabled".equals(info.getName())) {
+                log.info("Removendo índice legado '{}' em '{}' para habilitar multi-tenancy.", info.getName(), collection);
+                ops.dropIndex(info.getName());
+            }
+        }
+        ops.createIndex(new Index()
+            .on("tenantId", Sort.Direction.ASC)
+            .on("engineType", Sort.Direction.ASC)
+            .on("engineKey", Sort.Direction.ASC)
+            .on("name", Sort.Direction.ASC)
+            .named("idx_test_scenarios_tenant_unique_name")
+            .unique());
+        ops.createIndex(new Index()
+            .on("tenantId", Sort.Direction.ASC)
+            .on("engineType", Sort.Direction.ASC)
+            .on("engineKey", Sort.Direction.ASC)
+            .on("enabled", Sort.Direction.ASC)
+            .named("idx_test_scenarios_tenant_engine_enabled"));
     }
 }

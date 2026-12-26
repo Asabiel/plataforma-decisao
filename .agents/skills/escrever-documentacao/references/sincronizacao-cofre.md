@@ -18,3 +18,4 @@ Execute esta auditoria sempre que uma história terminar ou quando uma mudança 
 | **Mudança em comandos, portas ou variáveis locais** | `infra/local/.env.example`, `vault/06-operacao-local/ambiente-local.md`, `execucao-local.md`, `Produtos/<slug>/apps/*/README.md` |
 | **Nova habilidade em `.agents/skills/`** | `AGENTS.md`, `README.md`, `vault/00-indice/MOC.md`, `vault/00-indice/catalogo-habilidades.md` |
 | **Entrega concluída de funcionalidade ou bugfix** | `Produtos/<slug>/CHANGELOG.md` (`[Unreleased]`), Camada 4 da `US-XXX` e `CHANGELOG.md` raiz (se houve mudança global) |
+| **Alteração em `engine-runtime`, `kie-engine-runtime`, `decision-gateway`, tópicos Kafka, env vars, probes ou `infra/k8s/`** | Revisar e sincronizar os satélites `Asabiel/motor-exemplo` e `Asabiel/motor-exemplo-dm` conforme `Produtos/plataforma-decisao/docs/repositorios-exemplo-producao.md` |

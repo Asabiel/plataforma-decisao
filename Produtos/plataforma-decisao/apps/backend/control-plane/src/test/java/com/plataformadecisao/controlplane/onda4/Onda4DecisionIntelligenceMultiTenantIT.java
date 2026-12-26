@@ -220,9 +220,13 @@ class Onda4DecisionIntelligenceMultiTenantIT {
         String pmmlBind = "{\"bindings\":[{\"bindingId\":\"b1\",\"modelKey\":\"score-pmml\",\"modelVersion\":1,\"format\":\"PMML\",\"inputMapping\":{\"score\":\"renda\"},\"outputMapping\":{\"score\":\"s\"},\"enabled\":true,\"failClosed\":true}]}";
         assertThat(putJson("/api/v1/engines/credito-onda4/ml-bindings", "tenant-a", pmmlBind).statusCode()).isEqualTo(422);
 
-        // ONNX allowed on NATIVE -> delete returns 409 ML_MODEL_IN_USE
+        // ONNX allowed on NATIVE -> Sandbox returns appliedModels[] -> delete returns 409 ML_MODEL_IN_USE
         String onnxBind = "{\"bindings\":[{\"bindingId\":\"b1\",\"modelKey\":\"risk-onnx\",\"modelVersion\":1,\"format\":\"ONNX\",\"inputMapping\":{\"score\":\"score\"},\"outputMapping\":{\"prob\":\"riskProb\"},\"enabled\":true,\"failClosed\":false}]}";
         assertThat(putJson("/api/v1/engines/credito-onda4/ml-bindings", "tenant-a", onnxBind).statusCode()).isEqualTo(200);
+        HttpResponse<String> simMlResp = postJson("/api/v1/engines/credito-onda4/simulate", "tenant-a",
+            "{\"target\":\"DRAFT\",\"input\":{\"score\":750}}");
+        assertThat(simMlResp.statusCode()).isEqualTo(200);
+        assertThat(simMlResp.body()).contains("\"risk-onnx\"").contains("\"appliedModels\"");
         assertThat(delete("/api/v1/ml-models/risk-onnx", "tenant-a").statusCode()).isEqualTo(409);
 
         // 6) Signed promotion bundle export (tenant-a) -> tamper rejection -> valid import AS_DRAFT into tenant-b
@@ -246,6 +250,46 @@ class Onda4DecisionIntelligenceMultiTenantIT {
         assertThat(importResp.statusCode()).isEqualTo(201);
         assertThat(get("/api/v1/engines/credito-onda4", "tenant-b").statusCode()).isEqualTo(200);
         assertThat(get("/api/v1/promotions/history", "tenant-b").body()).contains("APPLIED_AS_DRAFT");
+
+        // Publish the imported draft in tenant-b: sequence must start at v1 independently of tenant-a!
+        HttpResponse<String> pubB = postJsonWithHeader("/api/v1/engines/credito-onda4/publish", "tenant-b",
+            "{\"expectedDraftVersion\":0,\"releaseNotes\":\"tenant-b-v1\"}", "Idempotency-Key", "it-onda4-pub-b1");
+        assertThat(pubB.statusCode()).isIn(200, 201);
+        assertThat(jsonMapper.readTree(pubB.body()).path("versionNumber").asInt()).isEqualTo(1);
+
+        // Topology instances endpoint must resolve engine per tenant without IncorrectResultSizeDataAccessException (500)
+        assertThat(get("/api/v1/engines/credito-onda4/instances", "tenant-a").statusCode()).isEqualTo(200);
+        assertThat(get("/api/v1/engines/credito-onda4/instances", "tenant-b").statusCode()).isEqualTo(200);
+
+        // 7) test_scenarios multi-tenant isolation (same scenario name & engineKey across tenant-a and tenant-b)
+        String scenarioJson = """
+            {"name":"cenario-aprovado","description":"d","input":{"score":750},"expectedOutput":{"decisao":"APROVADO"},"expectedMatched":true,"enabled":true}
+            """;
+        assertThat(postJson("/api/v1/engines/credito-onda4/scenarios", "tenant-a", scenarioJson).statusCode()).isEqualTo(201);
+        assertThat(postJson("/api/v1/engines/credito-onda4/scenarios", "tenant-b", scenarioJson).statusCode()).isEqualTo(201);
+        assertThat(jsonMapper.readTree(get("/api/v1/engines/credito-onda4/scenarios", "tenant-a").body()).path("totalElements").asInt()).isEqualTo(1);
+        assertThat(jsonMapper.readTree(get("/api/v1/engines/credito-onda4/scenarios", "tenant-b").body()).path("totalElements").asInt()).isEqualTo(1);
+
+        // 8) GitOps config + webhook HMAC constant-time (401 invalid, 202 valid, DUPLICATE_IGNORED replay)
+        String gitOpsCfg = "{\"repositoryUrl\":\"https://example.com/repo.git\",\"branch\":\"main\",\"pathPrefix\":\"rules/\",\"webhookSecretEnvVarName\":\"PATH\",\"autoCreateChangeRequest\":false,\"enabled\":true}";
+        HttpResponse<String> cfgResp = putJson("/api/v1/gitops/configs/tenant-a", "tenant-a", gitOpsCfg);
+        assertThat(cfgResp.statusCode()).isEqualTo(200);
+        String configId = jsonMapper.readTree(cfgResp.body()).path("id").asText();
+        String webhookBody = "{\"commitSha\":\"deadbeef1234\",\"branch\":\"main\",\"actor\":\"ci-bot\",\"files\":[]}";
+        assertThat(postJsonWithHeader("/api/v1/gitops/webhooks/" + configId, "tenant-a",
+            webhookBody, "X-Hub-Signature-256", "sha256=invalid").statusCode()).isEqualTo(401);
+        String secretVal = System.getenv("PATH");
+        javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+        mac.init(new javax.crypto.spec.SecretKeySpec(secretVal.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        String validSig = "sha256=" + java.util.HexFormat.of().formatHex(mac.doFinal(webhookBody.getBytes(StandardCharsets.UTF_8)));
+        HttpResponse<String> okHook = postJsonWithHeader("/api/v1/gitops/webhooks/" + configId, "tenant-a",
+            webhookBody, "X-Hub-Signature-256", validSig);
+        assertThat(okHook.statusCode()).isEqualTo(202);
+        assertThat(okHook.body()).contains("APPLIED");
+        HttpResponse<String> dupHook = postJsonWithHeader("/api/v1/gitops/webhooks/" + configId, "tenant-a",
+            webhookBody, "X-Hub-Signature-256", validSig);
+        assertThat(dupHook.statusCode()).isEqualTo(202);
+        assertThat(dupHook.body()).contains("DUPLICATE_IGNORED");
     }
 
     private HttpResponse<String> get(String path, String tenantId) throws Exception {

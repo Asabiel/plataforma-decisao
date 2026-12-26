@@ -9,12 +9,13 @@ atualizado_em: 2026-12-25
 
 ## 1. Situação Geral
 
-- **Branch / HEAD:** `master` — commit local da **Onda 4 (`EP-009: US-028 a US-030`)** sobre `8732a29` (Onda 3), **não publicado (`git push` não executado)**.
+- **Branch / HEAD:** `master` — **Onda 4 (`EP-009: US-028 a US-030`)** publicada em `origin/master` (`7e6942d`), seguida por auditoria/correções pós-Onda 4 e nova capacidade de revalidação ao vivo (`12/12 PASS`) ainda não commitadas no working tree.
 - **Caminho físico do repositório:** `C:\Users\parai\Documents\Projetos\Desenvolvimento` (nunca usar caminho virtual OneDrive).
 - **Épicos concluídos:** **`EP-001` a `EP-009`** (todos concluídos!).
 - **Histórias concluídas:** **`US-001` a `US-030`** em `historias/concluidas/`.
 - **Regras de negócio ativas:** **`RN-001` a `RN-031`** (`0` propostas pendentes).
 - **ADRs aceitas:** **`ADR-0001` a `ADR-0012`**.
+- **Repositórios satélites oficiais (revisão obrigatória em mudanças de runtime/gateway/Kafka/K8s):** [Asabiel/motor-exemplo](https://github.com/Asabiel/motor-exemplo) (`NATIVE`, `9523897`) e [Asabiel/motor-exemplo-dm](https://github.com/Asabiel/motor-exemplo-dm) (`APACHE_KIE_DMN`, `d4228ff`) — catálogo e matriz anti-drift em `docs/repositorios-exemplo-producao.md`.
 - **Ambiente local:** parado e portas liberadas (`ALL_PORTS_FREE`: `4200, 8080, 8088, 27017, 9092, 8085, 8086`) após smoke live e `docker compose down` (sem `-v`).
 
 ---

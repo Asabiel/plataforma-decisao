@@ -40,5 +40,12 @@ describe('MlModelsApiService', () => {
     const delReq = ctrl.expectOne('/api/v1/ml-models/m1');
     expect(delReq.request.method).toBe('DELETE');
     delReq.flush({});
+
+    api.getBindings('NATIVE', 'credito').subscribe();
+    ctrl.expectOne('/api/v1/engines/credito/ml-bindings').flush([]);
+    api.saveBindings('APACHE_KIE_DMN', 'credito-dmn', []).subscribe();
+    const bindReq = ctrl.expectOne('/api/v1/kie-engines/credito-dmn/ml-bindings');
+    expect(bindReq.request.method).toBe('PUT');
+    bindReq.flush([]);
   });
 });

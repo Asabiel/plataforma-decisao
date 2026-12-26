@@ -13,13 +13,14 @@ import org.springframework.data.mongodb.core.mapping.Document;
  */
 @Document(collection = "test_scenarios")
 @CompoundIndexes({
-    @CompoundIndex(name = "idx_test_scenarios_unique_name", def = "{'engineType': 1, 'engineKey': 1, 'name': 1}", unique = true),
-    @CompoundIndex(name = "idx_test_scenarios_engine_enabled", def = "{'engineType': 1, 'engineKey': 1, 'enabled': 1}")
+    @CompoundIndex(name = "idx_test_scenarios_tenant_unique_name", def = "{'tenantId': 1, 'engineType': 1, 'engineKey': 1, 'name': 1}", unique = true),
+    @CompoundIndex(name = "idx_test_scenarios_tenant_engine_enabled", def = "{'tenantId': 1, 'engineType': 1, 'engineKey': 1, 'enabled': 1}")
 })
 public class TestScenarioDocument {
 
     @Id
     private String id;
+    private String tenantId = "default";
     private String engineType;
     private String engineKey;
     private String name;
@@ -37,6 +38,8 @@ public class TestScenarioDocument {
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
+    public String getTenantId() { return tenantId; }
+    public void setTenantId(String tenantId) { this.tenantId = tenantId; }
     public String getEngineType() { return engineType; }
     public void setEngineType(String engineType) { this.engineType = engineType; }
     public String getEngineKey() { return engineKey; }

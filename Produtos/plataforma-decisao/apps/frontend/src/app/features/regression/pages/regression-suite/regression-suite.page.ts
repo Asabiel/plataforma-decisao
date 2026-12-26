@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } fro
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { AiAssistantApiService, SuggestedScenario } from '../../../ai-assistant/ai-assistant-api.service';
 import { RegressionStore } from '../../data/regression.store';
 import { RegressionEngineType } from '../../models/regression.model';
 
@@ -32,6 +34,9 @@ import { RegressionEngineType } from '../../models/regression.model';
             hidden
           />
         </label>
+        <button class="btn btn--secondary" type="button" (click)="showAiScenarios.set(!showAiScenarios())" data-testid="toggle-ai-scenarios-btn">
+          {{ showAiScenarios() ? 'Fechar IA' : 'Gerar cenários com IA' }}
+        </button>
         <button class="btn btn--primary" type="button" (click)="runSuite('DRAFT')" [disabled]="store.running()">
           {{ store.running() ? 'Executando...' : 'Executar Suíte (DRAFT)' }}
         </button>
@@ -45,6 +50,38 @@ import { RegressionEngineType } from '../../models/regression.model';
       <div class="alert alert--ok">
         Importação concluída: {{ imp.importedCount }} importado(s), {{ imp.skippedCount }} ignorado(s).
       </div>
+    }
+
+    @if (showAiScenarios()) {
+      <section class="card" data-testid="ai-scenarios-panel">
+        <h2>Gerar cenários com IA (somente sugestão — RN-030)</h2>
+        <div class="form-grid">
+          <label>Descrição dos casos desejados
+            <input [(ngModel)]="aiPrompt" placeholder="Ex.: casos de aprovação, limite e negação" />
+          </label>
+          <div>
+            <button type="button" class="btn btn--primary" (click)="generateAiScenarios()" [disabled]="aiLoading() || !aiPrompt.trim()">
+              {{ aiLoading() ? 'Gerando...' : 'Sugerir cenários' }}
+            </button>
+          </div>
+        </div>
+        @if (aiSuggestions().length > 0) {
+          <table class="table">
+            <thead><tr><th>Nome</th><th>Descrição</th><th>Ação</th></tr></thead>
+            <tbody>
+              @for (s of aiSuggestions(); track s.name) {
+                <tr>
+                  <td>{{ s.name }}</td>
+                  <td>{{ s.description }}</td>
+                  <td>
+                    <button type="button" class="btn btn--secondary" (click)="importAiScenario(s)">Importar</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </section>
     }
 
     <section class="card">
@@ -173,8 +210,13 @@ export class RegressionSuitePageComponent implements OnInit {
   readonly engineKey = input.required<string>();
   protected readonly store = inject(RegressionStore);
   private readonly route = inject(ActivatedRoute);
+  private readonly aiApi = inject(AiAssistantApiService);
 
   readonly engineType = signal<RegressionEngineType>('NATIVE');
+  readonly showAiScenarios = signal(false);
+  readonly aiLoading = signal(false);
+  readonly aiSuggestions = signal<SuggestedScenario[]>([]);
+  aiPrompt = '';
 
   formName = '';
   formDescription = '';
@@ -222,6 +264,33 @@ export class RegressionSuitePageComponent implements OnInit {
 
   async runSuite(target: 'DRAFT' | 'PUBLISHED'): Promise<void> {
     await this.store.runSuite(this.engineType(), this.engineKey(), target);
+  }
+
+  async generateAiScenarios(): Promise<void> {
+    this.aiLoading.set(true);
+    this.store.error.set(null);
+    try {
+      const res = await firstValueFrom(
+        this.aiApi.generateScenarios(this.engineType(), this.engineKey(), this.aiPrompt.trim(), 5),
+      );
+      this.aiSuggestions.set(res.scenarios ?? []);
+    } catch (err) {
+      const detail = (err as { error?: { detail?: string } })?.error?.detail;
+      this.store.error.set(detail ?? 'Assistente de IA indisponível no ambiente atual.');
+    } finally {
+      this.aiLoading.set(false);
+    }
+  }
+
+  async importAiScenario(s: SuggestedScenario): Promise<void> {
+    await this.store.create(this.engineType(), this.engineKey(), {
+      name: s.name,
+      description: s.description || null,
+      input: s.input ?? {},
+      expectedOutput: s.expectedOutput ?? {},
+      expectedMatched: true,
+      enabled: true,
+    });
   }
 
   objectEntries(map: Readonly<Record<string, string>>): [string, string][] {

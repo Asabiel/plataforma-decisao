@@ -98,11 +98,11 @@ Inspirado em **Sparkling Logic SMARTS** e **FICO Platform**, esta história tran
 - **Observabilidade:** gauges `plataforma_decisao_drift_alerts_open` (`engineType`, `engineKey`) e `plataforma_decisao_dead_rules_count`.
 
 ### 2.7 Decomposição em Tarefas Técnicas
-- [ ] **Backend Domain/Application:** Criar pacote `analytics` com agregador de rollups, `DeadRulesAnalyzerService` e `DriftDetectionService` (validação `minSamples`, teto de cardinalidade e bloqueio de campo PII).
-- [ ] **Backend Adapters (Kafka/Mongo/Web):** Consumidor em grupo `control-plane.analytics` com dedup, coleções `decision_analytics_rollups` (TTL `180d`) e `drift_alerts`, scheduler com *lease* e rotas `/analytics/*`.
-- [ ] **Frontend Angular:** Criar feature `features/analytics/` com gráficos SVG leves, tabela *hit-rate*, aba regras mortas e gestão de alertas de *drift*.
-- [ ] **Testes Unitários / Mutação / Integração / E2E:** Unitários de cálculo de delta, `minSamples` e truncamento de cardinalidade; Testcontainers (`mongo:8` + `apache/kafka:4.2.2`) validando consistência de *rollups* e disparo de alerta; PITest `>= 80%`; Vitest/StrykerJS `>= 75%`; Playwright E2E.
-- [ ] **Documentação / Sync:** Atualizar `contratos-rest-control-plane.md`, promover `RN-027` e atualizar `CHANGELOG.md`.
+- [x] **Backend Domain/Application:** Criar pacote `analytics` com agregador de rollups, `DeadRulesAnalyzerService` e `DriftDetectionService` (validação `minSamples`, teto de cardinalidade e bloqueio de campo PII).
+- [x] **Backend Adapters (Kafka/Mongo/Web):** Consumidor em grupo `control-plane.analytics` com dedup, coleções `decision_analytics_rollups` (TTL `180d`) e `drift_alerts`, scheduler com *lease* e rotas `/analytics/*`.
+- [x] **Frontend Angular:** Criar feature `features/analytics/` com gráficos SVG leves, tabela *hit-rate*, aba regras mortas e gestão de alertas de *drift*.
+- [x] **Testes Unitários / Mutação / Integração / E2E:** Unitários de cálculo de delta, `minSamples` e truncamento de cardinalidade; Testcontainers (`mongo:8` + `apache/kafka:4.2.2`) validando consistência de *rollups* e disparo de alerta; PITest `>= 80%`; Vitest/StrykerJS `>= 75%`; Playwright E2E.
+- [x] **Documentação / Sync:** Atualizar `contratos-rest-control-plane.md`, promover `RN-027` e atualizar `CHANGELOG.md`.
 
 ---
 

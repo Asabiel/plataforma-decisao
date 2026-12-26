@@ -35,4 +35,14 @@ export class ConnectorsApiService {
       { sampleInput },
     );
   }
+
+  getEngineBindings(engineType: 'NATIVE' | 'APACHE_KIE_DMN', engineKey: string): Observable<unknown[]> {
+    const base = engineType === 'APACHE_KIE_DMN' ? 'kie-engines' : 'engines';
+    return this.http.get<unknown[]>(`/api/v1/${base}/${encodeURIComponent(engineKey)}/connectors`);
+  }
+
+  saveEngineBindings(engineType: 'NATIVE' | 'APACHE_KIE_DMN', engineKey: string, bindings: unknown[]): Observable<unknown[]> {
+    const base = engineType === 'APACHE_KIE_DMN' ? 'kie-engines' : 'engines';
+    return this.http.put<unknown[]>(`/api/v1/${base}/${encodeURIComponent(engineKey)}/connectors`, { bindings });
+  }
 }

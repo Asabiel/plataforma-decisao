@@ -186,4 +186,29 @@ class KieDmnSandboxSimulationServiceTest {
         assertThat(v1Outcome.ruleVersion()).isEqualTo(1);
         verify(evaluatorPort).evaluate("<dmn-v1/>", Map.of("score", 500), List.of());
     }
+
+    @Test
+    @DisplayName("US-028 CA-05: Deve pré-executar modelos ML e propagar appliedModels no Sandbox DMN")
+    void deveExecutarModelosMlNoSandboxDmn() {
+        var info = new com.plataformadecisao.core.ml.AppliedModelInfo(
+            "score-pmml", 1, com.plataformadecisao.core.ml.MlModelFormat.PMML, 3L, Map.of("score", 777), false
+        );
+        when(engineRepository.findByEngineKey(KIE_ENGINE_KEY)).thenReturn(Optional.of(persistedKieEngine()));
+        when(draftRepository.findByEngineKey(KIE_ENGINE_KEY)).thenReturn(Optional.of(sampleDraft()));
+        when(evaluatorPort.evaluate("<definitions/>", Map.of("score", 777), List.of())).thenReturn(sampleEval());
+
+        var mlPort = new com.plataformadecisao.controlplane.kiedmn.domain.port.out.KieSandboxMlExecutorPort() {
+            @Override
+            public KieSandboxMlExecutionResult executeKieBindings(String engineKey, Map<String, Object> input) {
+                return new KieSandboxMlExecutionResult(Map.of("score", 777), List.of(info));
+            }
+        };
+        KieDmnSandboxSimulationService withMl = new KieDmnSandboxSimulationService(
+            engineRepository, draftRepository, snapshotReader, evaluatorPort, mlPort
+        );
+        KieDmnSimulationOutcome outcome = withMl.simulate(
+            new KieDmnSimulationCommand(KIE_ENGINE_KEY.value(), KieSimulationTarget.DRAFT, null, Map.of("score", 100), List.of())
+        );
+        assertThat(outcome.appliedModels()).containsExactly(info);
+    }
 }
