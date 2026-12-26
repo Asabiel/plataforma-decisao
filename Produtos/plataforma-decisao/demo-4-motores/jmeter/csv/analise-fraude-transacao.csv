@@ -1,0 +1,5 @@
+cenarioId;canal;paisOrigem;valorTransacao;scoreRiscoDispositivo;distanciaKmUltimaCompra;dispositivoNovo;alertasAtivosJson;codigoDesafioAnterior
+FRAUDE-BLOQUEIO;APP_MOBILE;BR;8500.50;91.25;1850.5;true;["IP_TOR","TROCA_SENHA_RECENTE"];
+FRAUDE-MFA;WEB;BR;2450.000;68.50;120.0;true;["LOCAL_INCOMUM"];MFA_PENDENTE
+FRAUDE-WEB-OK;WEB;BR;300.00;45.00;10.0;false;[];
+FRAUDE-POS-OK;POS_PRESENCIAL;BR;145.90;12.0;4.2;false;[];

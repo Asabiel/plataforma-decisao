@@ -78,6 +78,7 @@ flowchart LR
 - **Repositórios Satélites de Produção (AKS/EKS — Portal-First):** [Asabiel/motor-exemplo](https://github.com/Asabiel/motor-exemplo) (`NATIVE`) e [Asabiel/motor-exemplo-dm](https://github.com/Asabiel/motor-exemplo-dm) (`APACHE_KIE_DMN`) — guia e matriz de sincronização obrigatória em [repositorios-exemplo-producao.md](./docs/repositorios-exemplo-producao.md)
 - **Coleção de Exemplos & Simulação (`US-007` & `US-015`):** [exemplos/](./exemplos/README.md) (nativos + `exemplos/dmn/` `credito-scorecard-dmn` e `elegibilidade-seguro-dmn` + collections Insomnia v4)
 - **Suíte E2E Integrada & Evidências (`US-008` & `US-015`):** [executar-e2e-us007.ps1](./e2e-suite/executar-e2e-us007.ps1), [evidencias-e2e/README.md](./evidencias-e2e/README.md), [executar-e2e-us015.ps1](./e2e-suite/executar-e2e-us015.ps1) e [evidencias-e2e-dmn/README.md](./evidencias-e2e-dmn/README.md) (`quadro-desempenho-dmn.md`, `resultado-execucao-dmn.md`, `navegacao-portal-dmn.webm`)
+- **Demo Reutilizável de Carga (4 Motores @ 50 TPS cada — Sync + Async):** [demo-4-motores/README.md](./demo-4-motores/README.md) (`executar-demo-4-motores.ps1` + JMeter `demo-4-motores-50tps.jmx`)
 - **Aplicações:** [apps/backend/](./apps/backend/README.md) e [apps/frontend/](./apps/frontend/README.md)
 - **Changelog do Produto:** [CHANGELOG.md](./CHANGELOG.md)
 

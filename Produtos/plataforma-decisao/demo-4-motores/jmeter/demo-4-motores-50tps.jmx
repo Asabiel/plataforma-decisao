@@ -1,0 +1,436 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
+  <hashTree>
+    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="Plataforma Decisao - Demo 4 Motores (2 NATIVE + 2 DMN | Sync + Async @ 50 TPS cada)" enabled="true">
+      <stringProp name="TestPlan.comments">Exercita simultaneamente 4 motores em fluxo moderado (50 TPS cada = 200 TPS total): elegibilidade-credito-pf (NATIVE Sync), analise-fraude-transacao (NATIVE Async Kafka), credito-scorecard-dmn (DMN Sync) e elegibilidade-seguro-dmn (DMN Async Kafka).</stringProp>
+      <boolProp name="TestPlan.functional_mode">false</boolProp>
+      <boolProp name="TestPlan.tearDown_on_shutdown">true</boolProp>
+      <boolProp name="TestPlan.serialize_threadgroups">false</boolProp>
+      <elementProp name="TestPlan.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments" testname="Parametros" enabled="true">
+        <collectionProp name="Arguments.arguments">
+          <elementProp name="GW_HOST" elementType="Argument">
+            <stringProp name="Argument.name">GW_HOST</stringProp>
+            <stringProp name="Argument.value">${__P(GW_HOST,localhost)}</stringProp>
+            <stringProp name="Argument.metadata">=</stringProp>
+          </elementProp>
+          <elementProp name="GW_PORT" elementType="Argument">
+            <stringProp name="Argument.name">GW_PORT</stringProp>
+            <stringProp name="Argument.value">${__P(GW_PORT,8088)}</stringProp>
+            <stringProp name="Argument.metadata">=</stringProp>
+          </elementProp>
+          <elementProp name="KAFKA_BOOTSTRAP" elementType="Argument">
+            <stringProp name="Argument.name">KAFKA_BOOTSTRAP</stringProp>
+            <stringProp name="Argument.value">${__P(KAFKA_BOOTSTRAP,localhost:9092)}</stringProp>
+            <stringProp name="Argument.metadata">=</stringProp>
+          </elementProp>
+          <elementProp name="INPUT_TOPIC" elementType="Argument">
+            <stringProp name="Argument.name">INPUT_TOPIC</stringProp>
+            <stringProp name="Argument.value">${__P(INPUT_TOPIC,plataforma-decisao.decisions.input.v1)}</stringProp>
+            <stringProp name="Argument.metadata">=</stringProp>
+          </elementProp>
+          <elementProp name="REPLY_TOPIC" elementType="Argument">
+            <stringProp name="Argument.name">REPLY_TOPIC</stringProp>
+            <stringProp name="Argument.value">${__P(REPLY_TOPIC,plataforma-decisao.decisions.evaluated.v1)}</stringProp>
+            <stringProp name="Argument.metadata">=</stringProp>
+          </elementProp>
+          <elementProp name="THREADS_PER_MOTOR" elementType="Argument">
+            <stringProp name="Argument.name">THREADS_PER_MOTOR</stringProp>
+            <stringProp name="Argument.value">${__P(THREADS_PER_MOTOR,10)}</stringProp>
+            <stringProp name="Argument.metadata">=</stringProp>
+          </elementProp>
+          <elementProp name="DURATION_SECONDS" elementType="Argument">
+            <stringProp name="Argument.name">DURATION_SECONDS</stringProp>
+            <stringProp name="Argument.value">${__P(DURATION_SECONDS,60)}</stringProp>
+            <stringProp name="Argument.metadata">=</stringProp>
+          </elementProp>
+          <elementProp name="THROUGHPUT_PER_MIN" elementType="Argument">
+            <stringProp name="Argument.name">THROUGHPUT_PER_MIN</stringProp>
+            <stringProp name="Argument.value">${__P(THROUGHPUT_PER_MIN,3000)}</stringProp>
+            <stringProp name="Argument.metadata">=</stringProp>
+          </elementProp>
+          <elementProp name="CSV_DIR" elementType="Argument">
+            <stringProp name="Argument.name">CSV_DIR</stringProp>
+            <stringProp name="Argument.value">${__P(CSV_DIR,csv)}</stringProp>
+            <stringProp name="Argument.metadata">=</stringProp>
+          </elementProp>
+        </collectionProp>
+      </elementProp>
+    </TestPlan>
+    <hashTree>
+      <!-- setUp: inicializa KafkaProducer compartilhado para os 2 motores assíncronos -->
+      <SetupThreadGroup guiclass="SetupThreadGroupGui" testclass="SetupThreadGroup" testname="setUp - Inicializar KafkaProducer" enabled="true">
+        <stringProp name="ThreadGroup.on_sample_error">stoptestnow</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" testname="Loop Controller" enabled="true">
+          <stringProp name="LoopController.loops">1</stringProp>
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+        </elementProp>
+        <stringProp name="ThreadGroup.num_threads">1</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">0</stringProp>
+        <boolProp name="ThreadGroup.scheduler">false</boolProp>
+        <boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp>
+      </SetupThreadGroup>
+      <hashTree>
+        <BeanShellSampler guiclass="BeanShellSamplerGui" testclass="BeanShellSampler" testname="Init KafkaProducer" enabled="true">
+          <stringProp name="BeanShellSampler.query"><![CDATA[
+import org.apache.kafka.clients.producer.KafkaProducer;
+import org.apache.kafka.clients.producer.ProducerConfig;
+import org.apache.kafka.common.serialization.StringSerializer;
+import java.util.Properties;
+
+String bootstrap = vars.get("KAFKA_BOOTSTRAP");
+if (bootstrap == null || bootstrap.trim().length() == 0) {
+    bootstrap = "localhost:9092";
+}
+Properties p = new Properties();
+p.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrap);
+p.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class.getName());
+p.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, StringSerializer.class.getName());
+p.put(ProducerConfig.ACKS_CONFIG, "1");
+p.put(ProducerConfig.LINGER_MS_CONFIG, "2");
+p.put(ProducerConfig.BATCH_SIZE_CONFIG, "16384");
+p.put(ProducerConfig.REQUEST_TIMEOUT_MS_CONFIG, "5000");
+p.put(ProducerConfig.DELIVERY_TIMEOUT_MS_CONFIG, "10000");
+
+KafkaProducer producer = new KafkaProducer(p);
+props.put("DEMO_KAFKA_PRODUCER", producer);
+SampleResult.setResponseData("KafkaProducer pronto -> " + bootstrap, "UTF-8");
+SampleResult.setSuccessful(true);
+          ]]></stringProp>
+          <stringProp name="BeanShellSampler.filename"></stringProp>
+          <stringProp name="BeanShellSampler.parameters"></stringProp>
+          <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
+        </BeanShellSampler>
+        <hashTree/>
+      </hashTree>
+
+      <!-- TG 1: NATIVE SYNC (elegibilidade-credito-pf) -->
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="1. NATIVE Sync - elegibilidade-credito-pf" enabled="true">
+        <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" testname="Loop Controller" enabled="true">
+          <intProp name="LoopController.loops">-1</intProp>
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+        </elementProp>
+        <stringProp name="ThreadGroup.num_threads">${THREADS_PER_MOTOR}</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">3</stringProp>
+        <boolProp name="ThreadGroup.scheduler">true</boolProp>
+        <stringProp name="ThreadGroup.duration">${DURATION_SECONDS}</stringProp>
+        <stringProp name="ThreadGroup.delay">0</stringProp>
+        <boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp>
+      </ThreadGroup>
+      <hashTree>
+        <ConstantThroughputTimer guiclass="TestBeanGUI" testclass="ConstantThroughputTimer" testname="Target 50 TPS" enabled="true">
+          <intProp name="calcMode">2</intProp>
+          <stringProp name="throughput">${THROUGHPUT_PER_MIN}</stringProp>
+        </ConstantThroughputTimer>
+        <hashTree/>
+        <CSVDataSet guiclass="TestBeanGUI" testclass="CSVDataSet" testname="CSV elegibilidade-credito-pf" enabled="true">
+          <stringProp name="delimiter">;</stringProp>
+          <stringProp name="fileEncoding">UTF-8</stringProp>
+          <stringProp name="filename">${CSV_DIR}/elegibilidade-credito-pf.csv</stringProp>
+          <boolProp name="ignoreFirstLine">true</boolProp>
+          <boolProp name="quotedData">false</boolProp>
+          <boolProp name="recycle">true</boolProp>
+          <stringProp name="shareMode">shareMode.group</stringProp>
+          <boolProp name="stopThread">false</boolProp>
+          <stringProp name="variableNames">cenarioId,score,rendaMensal,comprometimentoRenda,negativado,faixaIdade,produtosAtivosJson,codigoCampanhaParceiro</stringProp>
+        </CSVDataSet>
+        <hashTree/>
+        <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP JSON Headers" enabled="true">
+          <collectionProp name="HeaderManager.headers">
+            <elementProp name="Content-Type" elementType="Header">
+              <stringProp name="Header.name">Content-Type</stringProp>
+              <stringProp name="Header.value">application/json</stringProp>
+            </elementProp>
+          </collectionProp>
+        </HeaderManager>
+        <hashTree/>
+        <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="NATIVE_SYNC_elegibilidade-credito-pf" enabled="true">
+          <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+          <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+            <collectionProp name="Arguments.arguments">
+              <elementProp name="" elementType="HTTPArgument">
+                <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                <stringProp name="Argument.value">{&quot;input&quot;:{&quot;score&quot;:${score},&quot;rendaMensal&quot;:${rendaMensal},&quot;comprometimentoRenda&quot;:${comprometimentoRenda},&quot;negativado&quot;:${negativado},&quot;faixaIdade&quot;:&quot;${faixaIdade}&quot;,&quot;produtosAtivos&quot;:${produtosAtivosJson}}}</stringProp>
+                <stringProp name="Argument.metadata">=</stringProp>
+              </elementProp>
+            </collectionProp>
+          </elementProp>
+          <stringProp name="HTTPSampler.domain">${GW_HOST}</stringProp>
+          <stringProp name="HTTPSampler.port">${GW_PORT}</stringProp>
+          <stringProp name="HTTPSampler.protocol">http</stringProp>
+          <stringProp name="HTTPSampler.path">/api/v1/gateway/evaluate/NATIVE/elegibilidade-credito-pf</stringProp>
+          <stringProp name="HTTPSampler.method">POST</stringProp>
+          <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+          <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+        </HTTPSamplerProxy>
+        <hashTree>
+          <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Assert 200" enabled="true">
+            <collectionProp name="Asserion.test_strings">
+              <stringProp name="49586">200</stringProp>
+            </collectionProp>
+            <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+            <intProp name="Assertion.test_type">8</intProp>
+          </ResponseAssertion>
+          <hashTree/>
+          <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Assert matched true" enabled="true">
+            <collectionProp name="Asserion.test_strings">
+              <stringProp name="matched">&quot;matched&quot;:true</stringProp>
+            </collectionProp>
+            <stringProp name="Assertion.test_field">Assertion.response_data</stringProp>
+            <intProp name="Assertion.test_type">16</intProp>
+          </ResponseAssertion>
+          <hashTree/>
+        </hashTree>
+      </hashTree>
+
+      <!-- TG 2: NATIVE ASYNC (analise-fraude-transacao via Kafka) -->
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="2. NATIVE Async - analise-fraude-transacao" enabled="true">
+        <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" testname="Loop Controller" enabled="true">
+          <intProp name="LoopController.loops">-1</intProp>
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+        </elementProp>
+        <stringProp name="ThreadGroup.num_threads">${THREADS_PER_MOTOR}</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">3</stringProp>
+        <boolProp name="ThreadGroup.scheduler">true</boolProp>
+        <stringProp name="ThreadGroup.duration">${DURATION_SECONDS}</stringProp>
+        <stringProp name="ThreadGroup.delay">0</stringProp>
+        <boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp>
+      </ThreadGroup>
+      <hashTree>
+        <ConstantThroughputTimer guiclass="TestBeanGUI" testclass="ConstantThroughputTimer" testname="Target 50 TPS" enabled="true">
+          <intProp name="calcMode">2</intProp>
+          <stringProp name="throughput">${THROUGHPUT_PER_MIN}</stringProp>
+        </ConstantThroughputTimer>
+        <hashTree/>
+        <CSVDataSet guiclass="TestBeanGUI" testclass="CSVDataSet" testname="CSV analise-fraude-transacao" enabled="true">
+          <stringProp name="delimiter">;</stringProp>
+          <stringProp name="fileEncoding">UTF-8</stringProp>
+          <stringProp name="filename">${CSV_DIR}/analise-fraude-transacao.csv</stringProp>
+          <boolProp name="ignoreFirstLine">true</boolProp>
+          <boolProp name="quotedData">false</boolProp>
+          <boolProp name="recycle">true</boolProp>
+          <stringProp name="shareMode">shareMode.group</stringProp>
+          <boolProp name="stopThread">false</boolProp>
+          <stringProp name="variableNames">cenarioId,canal,paisOrigem,valorTransacao,scoreRiscoDispositivo,distanciaKmUltimaCompra,dispositivoNovo,alertasAtivosJson,codigoDesafioAnterior</stringProp>
+        </CSVDataSet>
+        <hashTree/>
+        <BeanShellSampler guiclass="BeanShellSamplerGui" testclass="BeanShellSampler" testname="NATIVE_ASYNC_analise-fraude-transacao" enabled="true">
+          <stringProp name="BeanShellSampler.query"><![CDATA[
+import org.apache.kafka.clients.producer.ProducerRecord;
+import org.apache.kafka.clients.producer.RecordMetadata;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+
+Object producerObj = props.get("DEMO_KAFKA_PRODUCER");
+if (producerObj == null) {
+    throw new IllegalStateException("DEMO_KAFKA_PRODUCER nao inicializado no setUpThreadGroup");
+}
+String topic = vars.get("INPUT_TOPIC");
+if (topic == null || topic.trim().length() == 0) { topic = "plataforma-decisao.decisions.input.v1"; }
+String replyTopic = vars.get("REPLY_TOPIC");
+if (replyTopic == null || replyTopic.trim().length() == 0) { replyTopic = "plataforma-decisao.decisions.evaluated.v1"; }
+String eventId = UUID.randomUUID().toString();
+String corrId = "demo-na-" + eventId;
+
+String json = "{\"eventId\":\"" + eventId + "\",\"aggregateId\":\"" + eventId + "\",\"correlationId\":\"" + corrId + "\","
+    + "\"payload\":{\"engineType\":\"NATIVE\",\"engineKey\":\"analise-fraude-transacao\",\"routingKey\":\"" + corrId + "\","
+    + "\"replyTopic\":\"" + replyTopic + "\","
+    + "\"input\":{\"canal\":\"" + vars.get("canal") + "\",\"paisOrigem\":\"" + vars.get("paisOrigem") + "\","
+    + "\"valorTransacao\":" + vars.get("valorTransacao") + ",\"scoreRiscoDispositivo\":" + vars.get("scoreRiscoDispositivo") + ","
+    + "\"distanciaKmUltimaCompra\":" + vars.get("distanciaKmUltimaCompra") + ",\"dispositivoNovo\":" + vars.get("dispositivoNovo") + ","
+    + "\"alertasAtivos\":" + vars.get("alertasAtivosJson") + "}}}";
+
+ProducerRecord rec = new ProducerRecord(topic, "NATIVE:analise-fraude-transacao:" + corrId, json);
+RecordMetadata md = (RecordMetadata) producerObj.send(rec).get(5L, TimeUnit.SECONDS);
+SampleResult.setResponseCode("200");
+SampleResult.setResponseData("OK partition=" + md.partition() + " offset=" + md.offset(), "UTF-8");
+SampleResult.setSuccessful(true);
+          ]]></stringProp>
+          <stringProp name="BeanShellSampler.filename"></stringProp>
+          <stringProp name="BeanShellSampler.parameters"></stringProp>
+          <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
+        </BeanShellSampler>
+        <hashTree/>
+      </hashTree>
+
+      <!-- TG 3: DMN SYNC (credito-scorecard-dmn) -->
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="3. DMN Sync - credito-scorecard-dmn" enabled="true">
+        <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" testname="Loop Controller" enabled="true">
+          <intProp name="LoopController.loops">-1</intProp>
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+        </elementProp>
+        <stringProp name="ThreadGroup.num_threads">${THREADS_PER_MOTOR}</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">3</stringProp>
+        <boolProp name="ThreadGroup.scheduler">true</boolProp>
+        <stringProp name="ThreadGroup.duration">${DURATION_SECONDS}</stringProp>
+        <stringProp name="ThreadGroup.delay">0</stringProp>
+        <boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp>
+      </ThreadGroup>
+      <hashTree>
+        <ConstantThroughputTimer guiclass="TestBeanGUI" testclass="ConstantThroughputTimer" testname="Target 50 TPS" enabled="true">
+          <intProp name="calcMode">2</intProp>
+          <stringProp name="throughput">${THROUGHPUT_PER_MIN}</stringProp>
+        </ConstantThroughputTimer>
+        <hashTree/>
+        <CSVDataSet guiclass="TestBeanGUI" testclass="CSVDataSet" testname="CSV credito-scorecard-dmn" enabled="true">
+          <stringProp name="delimiter">;</stringProp>
+          <stringProp name="fileEncoding">UTF-8</stringProp>
+          <stringProp name="filename">${CSV_DIR}/credito-scorecard-dmn.csv</stringProp>
+          <boolProp name="ignoreFirstLine">true</boolProp>
+          <boolProp name="quotedData">false</boolProp>
+          <boolProp name="recycle">true</boolProp>
+          <stringProp name="shareMode">shareMode.group</stringProp>
+          <boolProp name="stopThread">false</boolProp>
+          <stringProp name="variableNames">cenarioId,idade,rendaMensal,relacionamentoMeses,produtosAtivosJson</stringProp>
+        </CSVDataSet>
+        <hashTree/>
+        <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP JSON Headers" enabled="true">
+          <collectionProp name="HeaderManager.headers">
+            <elementProp name="Content-Type" elementType="Header">
+              <stringProp name="Header.name">Content-Type</stringProp>
+              <stringProp name="Header.value">application/json</stringProp>
+            </elementProp>
+          </collectionProp>
+        </HeaderManager>
+        <hashTree/>
+        <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="DMN_SYNC_credito-scorecard-dmn" enabled="true">
+          <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+          <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+            <collectionProp name="Arguments.arguments">
+              <elementProp name="" elementType="HTTPArgument">
+                <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                <stringProp name="Argument.value">{&quot;input&quot;:{&quot;idade&quot;:${idade},&quot;rendaMensal&quot;:${rendaMensal},&quot;relacionamentoMeses&quot;:${relacionamentoMeses},&quot;produtosAtivos&quot;:${produtosAtivosJson}},&quot;decisionNames&quot;:[]}</stringProp>
+                <stringProp name="Argument.metadata">=</stringProp>
+              </elementProp>
+            </collectionProp>
+          </elementProp>
+          <stringProp name="HTTPSampler.domain">${GW_HOST}</stringProp>
+          <stringProp name="HTTPSampler.port">${GW_PORT}</stringProp>
+          <stringProp name="HTTPSampler.protocol">http</stringProp>
+          <stringProp name="HTTPSampler.path">/api/v1/gateway/evaluate/APACHE_KIE_DMN/credito-scorecard-dmn</stringProp>
+          <stringProp name="HTTPSampler.method">POST</stringProp>
+          <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+          <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+        </HTTPSamplerProxy>
+        <hashTree>
+          <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Assert 200" enabled="true">
+            <collectionProp name="Asserion.test_strings">
+              <stringProp name="49586">200</stringProp>
+            </collectionProp>
+            <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+            <intProp name="Assertion.test_type">8</intProp>
+          </ResponseAssertion>
+          <hashTree/>
+          <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Assert hasErrors false" enabled="true">
+            <collectionProp name="Asserion.test_strings">
+              <stringProp name="hasErrors">&quot;hasErrors&quot;:false</stringProp>
+            </collectionProp>
+            <stringProp name="Assertion.test_field">Assertion.response_data</stringProp>
+            <intProp name="Assertion.test_type">16</intProp>
+          </ResponseAssertion>
+          <hashTree/>
+        </hashTree>
+      </hashTree>
+
+      <!-- TG 4: DMN ASYNC (elegibilidade-seguro-dmn via Kafka) -->
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="4. DMN Async - elegibilidade-seguro-dmn" enabled="true">
+        <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" testname="Loop Controller" enabled="true">
+          <intProp name="LoopController.loops">-1</intProp>
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+        </elementProp>
+        <stringProp name="ThreadGroup.num_threads">${THREADS_PER_MOTOR}</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">3</stringProp>
+        <boolProp name="ThreadGroup.scheduler">true</boolProp>
+        <stringProp name="ThreadGroup.duration">${DURATION_SECONDS}</stringProp>
+        <stringProp name="ThreadGroup.delay">0</stringProp>
+        <boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp>
+      </ThreadGroup>
+      <hashTree>
+        <ConstantThroughputTimer guiclass="TestBeanGUI" testclass="ConstantThroughputTimer" testname="Target 50 TPS" enabled="true">
+          <intProp name="calcMode">2</intProp>
+          <stringProp name="throughput">${THROUGHPUT_PER_MIN}</stringProp>
+        </ConstantThroughputTimer>
+        <hashTree/>
+        <CSVDataSet guiclass="TestBeanGUI" testclass="CSVDataSet" testname="CSV elegibilidade-seguro-dmn" enabled="true">
+          <stringProp name="delimiter">;</stringProp>
+          <stringProp name="fileEncoding">UTF-8</stringProp>
+          <stringProp name="filename">${CSV_DIR}/elegibilidade-seguro-dmn.csv</stringProp>
+          <boolProp name="ignoreFirstLine">true</boolProp>
+          <boolProp name="quotedData">false</boolProp>
+          <boolProp name="recycle">true</boolProp>
+          <stringProp name="shareMode">shareMode.group</stringProp>
+          <boolProp name="stopThread">false</boolProp>
+          <stringProp name="variableNames">cenarioId,idade,sinistrosUltimos24m,valorBem</stringProp>
+        </CSVDataSet>
+        <hashTree/>
+        <BeanShellSampler guiclass="BeanShellSamplerGui" testclass="BeanShellSampler" testname="DMN_ASYNC_elegibilidade-seguro-dmn" enabled="true">
+          <stringProp name="BeanShellSampler.query"><![CDATA[
+import org.apache.kafka.clients.producer.ProducerRecord;
+import org.apache.kafka.clients.producer.RecordMetadata;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+
+Object producerObj = props.get("DEMO_KAFKA_PRODUCER");
+if (producerObj == null) {
+    throw new IllegalStateException("DEMO_KAFKA_PRODUCER nao inicializado no setUpThreadGroup");
+}
+String topic = vars.get("INPUT_TOPIC");
+if (topic == null || topic.trim().length() == 0) { topic = "plataforma-decisao.decisions.input.v1"; }
+String replyTopic = vars.get("REPLY_TOPIC");
+if (replyTopic == null || replyTopic.trim().length() == 0) { replyTopic = "plataforma-decisao.decisions.evaluated.v1"; }
+String eventId = UUID.randomUUID().toString();
+String corrId = "demo-da-" + eventId;
+
+String json = "{\"eventId\":\"" + eventId + "\",\"aggregateId\":\"" + eventId + "\",\"correlationId\":\"" + corrId + "\","
+    + "\"payload\":{\"engineType\":\"APACHE_KIE_DMN\",\"engineKey\":\"elegibilidade-seguro-dmn\",\"routingKey\":\"" + corrId + "\","
+    + "\"replyTopic\":\"" + replyTopic + "\",\"decisionNames\":[],"
+    + "\"input\":{\"idade\":" + vars.get("idade") + ",\"sinistrosUltimos24m\":" + vars.get("sinistrosUltimos24m") + ",\"valorBem\":" + vars.get("valorBem") + "}}}";
+
+ProducerRecord rec = new ProducerRecord(topic, "APACHE_KIE_DMN:elegibilidade-seguro-dmn:" + corrId, json);
+RecordMetadata md = (RecordMetadata) producerObj.send(rec).get(5L, TimeUnit.SECONDS);
+SampleResult.setResponseCode("200");
+SampleResult.setResponseData("OK partition=" + md.partition() + " offset=" + md.offset(), "UTF-8");
+SampleResult.setSuccessful(true);
+          ]]></stringProp>
+          <stringProp name="BeanShellSampler.filename"></stringProp>
+          <stringProp name="BeanShellSampler.parameters"></stringProp>
+          <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
+        </BeanShellSampler>
+        <hashTree/>
+      </hashTree>
+
+      <!-- tearDown: fecha KafkaProducer com flush -->
+      <PostThreadGroup guiclass="PostThreadGroupGui" testclass="PostThreadGroup" testname="tearDown - Fechar KafkaProducer" enabled="true">
+        <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" testname="Loop Controller" enabled="true">
+          <stringProp name="LoopController.loops">1</stringProp>
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+        </elementProp>
+        <stringProp name="ThreadGroup.num_threads">1</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">0</stringProp>
+        <boolProp name="ThreadGroup.scheduler">false</boolProp>
+        <boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp>
+      </PostThreadGroup>
+      <hashTree>
+        <BeanShellSampler guiclass="BeanShellSamplerGui" testclass="BeanShellSampler" testname="Close KafkaProducer" enabled="true">
+          <stringProp name="BeanShellSampler.query"><![CDATA[
+Object producerObj = props.remove("DEMO_KAFKA_PRODUCER");
+if (producerObj != null) {
+    producerObj.flush();
+    producerObj.close();
+}
+SampleResult.setResponseData("KafkaProducer fechado", "UTF-8");
+SampleResult.setSuccessful(true);
+          ]]></stringProp>
+          <stringProp name="BeanShellSampler.filename"></stringProp>
+          <stringProp name="BeanShellSampler.parameters"></stringProp>
+          <boolProp name="BeanShellSampler.resetInterpreter">false</boolProp>
+        </BeanShellSampler>
+        <hashTree/>
+      </hashTree>
+    </hashTree>
+  </hashTree>
+</jmeterTestPlan>

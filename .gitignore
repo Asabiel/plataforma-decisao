@@ -33,6 +33,7 @@ Produtos/plataforma-decisao/evidencias-e2e-dmn/*
 !Produtos/plataforma-decisao/evidencias-e2e-dmn/.gitkeep
 !Produtos/plataforma-decisao/evidencias-e2e-dmn/README.md
 Produtos/plataforma-decisao/evidencias-revalidacao/*
+Produtos/plataforma-decisao/evidencias-demo/*
 
 # Ambiente Local e Segredos
 .env
