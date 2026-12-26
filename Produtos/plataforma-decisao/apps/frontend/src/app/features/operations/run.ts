@@ -4,7 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { TenantContextService } from '../../core/tenant/tenant-context.service';
 import { DatePipe, DecimalPipe } from '@angular/common';
 
-import { ChangeDetectionStrategy, Component, inject, computed, LOCALE_ID } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, computed } from '@angular/core';
 import { TopologyEngineType } from '../topology/models/topology.model';
 interface DemoMotor {
   async: boolean;
@@ -31,7 +31,6 @@ interface DemoRun {
 @Component({
   selector: 'app-run',
   imports: [DatePipe, DecimalPipe, RouterLink],
-  providers: [{ provide: LOCALE_ID, useValue: 'pt-BR' }],
   templateUrl: './run.html',
   styleUrl: './run.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

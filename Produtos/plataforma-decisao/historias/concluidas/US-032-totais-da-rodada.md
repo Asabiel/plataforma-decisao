@@ -2,7 +2,7 @@
 id: US-032
 epico: EP-010
 titulo: "Acompanhar totais por rodada"
-status: em-desenvolvimento
+status: concluida
 prioridade: alta
 regras_negocio: [RN-017, RN-026]
 adrs: [ADR-0004, ADR-0008]

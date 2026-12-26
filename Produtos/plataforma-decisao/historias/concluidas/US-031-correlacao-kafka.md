@@ -2,7 +2,7 @@
 id: US-031
 epico: EP-010
 titulo: "Medir a decisão assíncrona"
-status: em-desenvolvimento
+status: concluida
 prioridade: alta
 regras_negocio: [RN-026]
 adrs: [ADR-0004, ADR-0008]

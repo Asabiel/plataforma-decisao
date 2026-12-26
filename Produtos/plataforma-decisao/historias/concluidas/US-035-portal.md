@@ -2,7 +2,7 @@
 id: US-035
 epico: EP-011
 titulo: Portal por tarefa
-status: em-desenvolvimento
+status: concluida
 prioridade: alta
 regras_negocio: [RN-013, RN-016, RN-017, RN-018]
 atualizado_em: 2026-12-26

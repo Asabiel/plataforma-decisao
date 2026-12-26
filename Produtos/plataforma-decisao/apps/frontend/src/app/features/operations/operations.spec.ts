@@ -1,6 +1,8 @@
+import { registerLocaleData } from '@angular/common';
+import pt from '@angular/common/locales/pt';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideZonelessChangeDetection } from '@angular/core';
+import { LOCALE_ID, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
@@ -77,8 +79,10 @@ describe('Visão geral', () => {
   let http: HttpTestingController;
   const url = '/api/v1/topology';
   beforeEach(() => {
+    registerLocaleData(pt, 'pt-BR');
     TestBed.configureTestingModule({
       providers: [
+        { provide: LOCALE_ID, useValue: 'pt-BR' },
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),

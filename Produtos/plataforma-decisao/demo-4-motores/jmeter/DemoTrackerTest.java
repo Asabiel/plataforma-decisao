@@ -9,6 +9,7 @@ public final class DemoTrackerTest {
         var tracker = new DemoTracker(".");
         var json = new ObjectMapper();
         String key = "analise-fraude-transacao";
+        tracker.begin("motor-desconhecido", "ignored", "id0");
         tracker.begin(key, "one", "id1");
         tracker.begin(key, "two", "id2");
         tracker.begin(key, "three", "id3");

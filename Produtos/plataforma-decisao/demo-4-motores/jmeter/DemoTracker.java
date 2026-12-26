@@ -100,6 +100,7 @@ public final class DemoTracker {
 
     public synchronized void begin(String key, String correlation, String id) {
         Motor motor = motors.get(key);
+        if (motor == null) return;
         requests.put(correlation, new Request(id, motor, System.nanoTime()));
         motor.sent++;
     }
@@ -141,9 +142,28 @@ public final class DemoTracker {
 
     private void write(boolean closed) throws IOException {
         var tmp = directory.resolve("rodada.tmp");
+        var dest = directory.resolve("rodada.json");
         JSON.writeValue(tmp.toFile(), Map.of("runId", directory.getFileName().toString(),
             "updatedAt", Instant.now().toString(), "closed", closed, "motors", snapshot(closed)));
-        Files.move(tmp, directory.resolve("rodada.json"), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        IOException last = null;
+        for (int attempt = 0; attempt < 3; attempt++) {
+            try {
+                Files.move(tmp, dest, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                return;
+            } catch (IOException ex) {
+                try {
+                    Files.move(tmp, dest, StandardCopyOption.REPLACE_EXISTING);
+                    return;
+                } catch (IOException fallbackEx) {
+                    last = fallbackEx;
+                    try { Thread.sleep(20L); } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        throw fallbackEx;
+                    }
+                }
+            }
+        }
+        if (last != null) throw last;
     }
 
     public void start(String bootstrap, String nativeReply, String dmnReply) throws Exception {

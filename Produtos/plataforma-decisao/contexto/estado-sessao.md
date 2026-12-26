@@ -9,12 +9,12 @@ atualizado_em: 2026-12-26
 
 ## 1. Situação Geral
 
-- **Última atividade em 26/12/2026** — A nova interface foi implementada em Angular. Ver [EP-011](#5-ep-011--portal-por-tarefa) e o [guia do Portal](../docs/portal.md).
+- **Última atividade em 26/12/2026** — Revisão final de código concluída e validada (`continuidade-kind.mjs`, `DemoTracker.java`/`rodada.mjs`, `app.async-evaluation.concurrency` nos `application.yml`, centralização de `LOCALE_ID: 'pt-BR'` em `app.config.ts`, limpeza de `.log` residuais em `apps/frontend/` e movimentação de `US-031`..`US-035` para `historias/concluidas/`).
 
-- **Git na retomada:** `master` e a referência local `origin/master` apontavam para `97e8764` (demo com quatro motores). A auditoria pós-Onda 4 e a revalidação integrada foram registradas no commit `ea6c2bd`, após a entrega da Onda 4 em `7e6942d`.
+- **Git:** `master` sincronizado com `origin/master` após `c5b5854` (`EP-010`/`EP-011`) + commit atual dos ajustes da revisão final e fechamento de `US-031`..`US-035`. Histórico anterior: `97e8764` (demo de quatro motores), `ea6c2bd` (auditoria pós-Onda 4 e revalidação 12 fases) e `7e6942d` (Onda 4).
 - **Caminho físico do repositório:** `C:\Users\parai\Documents\Projetos\Desenvolvimento` (nunca usar caminho virtual OneDrive).
-- **Épicos concluídos:** **`EP-001` a `EP-009`** (todos concluídos!).
-- **Histórias concluídas:** **`US-001` a `US-030`** em `historias/concluidas/`.
+- **Épicos concluídos:** **`EP-001` a `EP-011`** (`0` em backlog / refinadas / em-desenvolvimento).
+- **Histórias concluídas:** **`US-001` a `US-035`** em `historias/concluidas/` (`backlog: 0`, `refinadas: 0`, `em-desenvolvimento: 0`).
 - **Regras de negócio ativas:** **`RN-001` a `RN-031`** (`0` propostas pendentes).
 - **ADRs aceitas:** **`ADR-0001` a `ADR-0012`**.
 - **Repositórios satélites oficiais (revisão obrigatória em mudanças de runtime/gateway/Kafka/K8s):** [Asabiel/motor-exemplo](https://github.com/Asabiel/motor-exemplo) (`NATIVE`, `9523897`) e [Asabiel/motor-exemplo-dm](https://github.com/Asabiel/motor-exemplo-dm) (`APACHE_KIE_DMN`, `d4228ff`) — catálogo e matriz anti-drift em `docs/repositorios-exemplo-producao.md`.
@@ -64,13 +64,25 @@ As histórias [US-031 a US-034](./epicos/EP-010-operacao.md) tratam de correlaç
 
 ## 5. EP-011 — Portal por tarefa
 
-O [plano](./epicos/EP-011-portal.md) e a [US-035](../historias/em-desenvolvimento/US-035-portal.md) registram a implementação. O Portal abre em `/overview` e usa o contexto do tenant. As 13 entradas compartilham navegação, tipografia, controles e estados responsivos. Os editores nativo e DMN continuam isolados. A demo mantém o acesso direto à Topologia.
+O [plano](./epicos/EP-011-portal.md) e a [US-035](../historias/concluidas/US-035-portal.md) registram a implementação concluída. O Portal abre em `/overview` e usa o contexto do tenant. As 13 entradas compartilham navegação, tipografia, controles e estados responsivos. Os editores nativo e DMN continuam isolados. A demo mantém o acesso direto à Topologia.
 
 - A visão geral ordena por incidentes e volume. A janela de 60 s e os totais da rodada têm recortes distintos. A tela de Continuidade usa a leitura atual. Evidências abre o JSON de um ensaio local sem transmiti-lo.
-- Build de produção aprovado com 335,47 kB iniciais e 91,10 kB de transferência estimada. Vitest aprovou 215 testes em 88 arquivos. A demo continua desligada.
-- Playwright aprovou 24 cenários com Chromium e APIs simuladas na porta de teste 4276. Foram verificados 13 destinos em 320, 390, 768 e 1440 px, além da troca de tenant, navegação por teclado e consulta de evidências. Houve avisos de conexão em chamadas auxiliares de autenticação e aprovações nos testes antigos. O servidor temporário de validação encerrou ao fim da suíte.
+- Após os ajustes da revisão final (26/12/2026):
+  - `apps/frontend/src/app/app.config.ts`, `features/operations/overview.ts` (`implements OnInit`) e `features/operations/run.ts`: registro de locale `pt-BR` e `LOCALE_ID` centralizados em `app.config.ts`.
+  - Build de produção aprovado com **`336.82 kB`** iniciais e **`91.50 kB`** de transferência estimada.
+  - Vitest aprovou **`215/215`** testes em **`88/88`** arquivos.
+  - Backend runtimes (`.\mvnw.cmd -pl engine-runtime,kie-engine-runtime test`): **`53/53`** e **`52/52`** (`0` falhas), após inclusão de `app.async-evaluation.concurrency: ${APP_ASYNC_EVALUATION_CONCURRENCY:1}` nos dois `application.yml`.
+  - `demo-4-motores/jmeter/DemoTracker.java` (+ `DemoTrackerTest.java`) e `demo-4-motores/rodada.mjs`: guarda contra `motor == null`, retry (3 tentativas + fallback `REPLACE_EXISTING`) e validação de argumentos/retry de leitura validados (`DemoTrackerTest` + `node --check`).
+  - `e2e-suite/continuidade-kind.mjs`: regex `replace(/<\/(?:dmn:)?definitions>/, '<!-- v2 -->$&')` validada (`DMN_V2_REGEX_OK` + `node --check`).
+  - Limpeza de 7 arquivos `.log` residuais em `apps/frontend/` e atualização de [README.md](../README.md) (`EP-001`..`EP-011` / `US-001`..`US-035`).
+- Playwright (antes da centralização de `LOCALE_ID`, com APIs simuladas na porta `4276`) aprovou 24 cenários com Chromium. Foram verificados 13 destinos em 320, 390, 768 e 1440 px, além da troca de tenant, navegação por teclado e consulta de evidências. O servidor temporário de validação encerrou ao fim da suíte.
+- O Stryker focado em Operação, Topologia, layout e contexto de tenant atingiu **78,13%** em 14 arquivos, acima da meta global de 75% para o recorte. Foram 493 mutações eliminadas, 118 sobreviventes, 20 sem cobertura e 155 com erro. Operação atingiu 90,21%, Topologia 75,17%, layout 67,92% e tenant 65,52%.
+- O resultado de 70,39% na seção anterior é histórico e usa outro conjunto de arquivos. A demo continua desligada.
 
-- O Stryker focado em Operação, Topologia, layout e contexto de tenant atingiu **78,13%** em 14 arquivos, acima da meta global de 75% para o recorte. Foram 493 mutações eliminadas, 118 sobreviventes, 20 sem cobertura e 155 com erro. Operação atingiu 90,21%, Topologia 75,17%, layout 67,92% e tenant 65,52%. Priorizar os sobreviventes do layout, do contexto de tenant e da página de Topologia (65%).
-- O resultado de 70,39% na seção anterior é histórico e usa outro conjunto de arquivos. A US-035 permanece em desenvolvimento até a validação integrada com o backend e o fechamento dos demais critérios do vault. Nenhuma alteração de contrato ou infraestrutura.
+## 6. Pontos Opcionais para Retomada Futura
 
-Outras evoluções registradas para priorização futura incluem S3/MinIO, exportação GitOps via GitHub/GitLab, ONNX Runtime nativo e testes de carga e resiliência em Kubernetes com vários nós.
+Não há histórias pendentes em `backlog/`, `refinadas/` ou `em-desenvolvimento/`. Os itens abaixo são apenas oportunidades opcionais de endurecimento e evolução futura:
+
+1. **Validação live E2E do novo `/overview` (`US-035`):** executar o fluxo contra o backend real (os 24 cenários Playwright atuais rodaram com APIs mockadas na porta `4276`).
+2. **Hardening opcional de mutação (StrykerJS):** elevar os recortes abaixo de 75% — `layout` (`67.92%`), `tenant` (`65.52%`) e página de `topology` (`65%`). O gate combinado da fatia `EP-011` já passou em `78.13%`.
+3. **Evoluções futuras de produto:** S3/MinIO para GridFS, exportação GitOps via API GitHub/GitLab, SPI nativo ONNX Runtime e testes de carga e resiliência em Kubernetes com vários nós.

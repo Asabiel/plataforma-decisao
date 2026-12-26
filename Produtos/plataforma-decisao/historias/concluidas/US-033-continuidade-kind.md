@@ -2,7 +2,7 @@
 id: US-033
 epico: EP-010
 titulo: "Medir continuidade e propagação"
-status: em-desenvolvimento
+status: concluida
 prioridade: alta
 regras_negocio: [RN-018, RN-008]
 adrs: [ADR-0004, ADR-0008]

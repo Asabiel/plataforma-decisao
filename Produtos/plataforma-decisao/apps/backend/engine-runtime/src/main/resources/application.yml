@@ -97,6 +97,7 @@ app:
     shadow-sample-rate: ${APP_EXPERIMENT_SHADOW_SAMPLE_RATE:0.1}
   async-evaluation:
     enabled: ${APP_ASYNC_EVALUATION_ENABLED:false}
+    concurrency: ${APP_ASYNC_EVALUATION_CONCURRENCY:1}
     allowed-reply-topics: ${APP_ASYNC_ALLOWED_REPLY_TOPICS:plataforma-decisao.decisions.evaluated.v1}
   enrichment:
     consumer:

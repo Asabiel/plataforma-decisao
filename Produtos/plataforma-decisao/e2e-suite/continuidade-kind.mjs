@@ -152,7 +152,7 @@ async function exercise(dmn) {
   const pods = JSON.parse(await kube('get', 'pods', '-l', 'app.kubernetes.io/name=' + module, '-o', 'json')).items;
   if (new Set(pods.map(p => p.spec.nodeName)).size < 2) throw new Error('Réplicas no mesmo nó');
   draft.version = (await request(api + '/' + key + '/draft')).version;
-  if (dmn) draft.dmnXml = draft.dmnXml.replace('</definitions>', '<!-- v2 --></definitions>');
+  if (dmn) draft.dmnXml = draft.dmnXml.replace(/<\/(?:dmn:)?definitions>/, '<!-- v2 -->$&');
   else draft.rules[0].description = run;
   const second = await save();
   const startTime = performance.now();

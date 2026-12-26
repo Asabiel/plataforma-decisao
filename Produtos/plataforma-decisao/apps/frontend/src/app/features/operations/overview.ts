@@ -1,20 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, inject, LOCALE_ID, viewChild } from '@angular/core';
-import { DatePipe, DecimalPipe, registerLocaleData } from '@angular/common';
-import pt from '@angular/common/locales/pt';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, viewChild } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TopologyStore } from '../topology/data/topology.store';
 import { AutoRefreshControlsComponent } from '../topology/ui/auto-refresh-controls/auto-refresh-controls.component';
 import { RunComponent } from './run';
 
-registerLocaleData(pt, 'pt-BR');
 @Component({
   imports: [DatePipe, DecimalPipe, RouterLink, AutoRefreshControlsComponent, RunComponent],
-  providers: [TopologyStore, { provide: LOCALE_ID, useValue: 'pt-BR' }],
+  providers: [TopologyStore],
   templateUrl: './overview.html',
   styleUrl: './overview.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class OverviewPage {
+export class OverviewPage implements OnInit {
   readonly store = inject(TopologyStore);
   readonly continuity = inject(ActivatedRoute).snapshot.routeConfig?.path === 'continuity';
   private readonly run = viewChild(RunComponent);

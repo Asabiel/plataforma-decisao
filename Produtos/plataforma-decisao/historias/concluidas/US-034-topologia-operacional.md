@@ -2,7 +2,7 @@
 id: US-034
 epico: EP-010
 titulo: "Investigar incidentes na Topologia"
-status: em-desenvolvimento
+status: concluida
 prioridade: alta
 regras_negocio: [RN-016, RN-017]
 adrs: [ADR-0004, ADR-0008]

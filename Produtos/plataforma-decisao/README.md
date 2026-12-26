@@ -75,7 +75,13 @@ flowchart LR
   - [US-028 — Integrar modelos preditivos ML (PMML e ONNX) versionados às decisões](./historias/concluidas/US-028-modelos-preditivos-ml-integrados-pmml-onnx.md)
   - [US-029 — Oferecer assistente de autoria por IA (somente DRAFT) e análise contrafactual no Sandbox](./historias/concluidas/US-029-assistente-autoria-ia-e-explicacoes-contrafactuais.md)
   - [US-030 — Suportar multi-tenancy lógico, pacotes de promoção assinados (DEV→HML→PRD) e GitOps](./historias/concluidas/US-030-promocao-multi-ambiente-multi-tenancy-gitops.md)
-- **Operação e continuidade** — [EP-010 / US-031 a US-034](./contexto/epicos/EP-010-operacao.md). Veja o [ensaio de continuidade em Kind](./docs/continuidade-kind.md) e o [estado da sessão](./contexto/estado-sessao.md).
+  - [US-031 — Medir a decisão assíncrona (`EP-010`)](./historias/concluidas/US-031-correlacao-kafka.md)
+  - [US-032 — Acompanhar totais por rodada (`EP-010`)](./historias/concluidas/US-032-totais-da-rodada.md)
+  - [US-033 — Medir continuidade e propagação (`EP-010`)](./historias/concluidas/US-033-continuidade-kind.md)
+  - [US-034 — Investigar incidentes na Topologia (`EP-010`)](./historias/concluidas/US-034-topologia-operacional.md)
+  - [US-035 — Portal por tarefa (`EP-011`)](./historias/concluidas/US-035-portal.md)
+- **Histórias em Backlog:** *(todas as histórias `US-001` a `US-035` / `EP-001` a `EP-011` concluídas)*
+- **Operação, continuidade e portal:** [EP-010](./contexto/epicos/EP-010-operacao.md), [EP-011](./contexto/epicos/EP-011-portal.md), [continuidade-kind.md](./docs/continuidade-kind.md), [portal.md](./docs/portal.md) e [estado-sessao.md](./contexto/estado-sessao.md).
 - **Manifestos Kubernetes (`US-017`):** [infra/k8s/README.md](./infra/k8s/README.md) (Kustomize `base/` + `overlays/{dev,prod}`)
 - **Repositórios Satélites de Produção (AKS/EKS — Portal-First):** [Asabiel/motor-exemplo](https://github.com/Asabiel/motor-exemplo) (`NATIVE`) e [Asabiel/motor-exemplo-dm](https://github.com/Asabiel/motor-exemplo-dm) (`APACHE_KIE_DMN`) — guia e matriz de sincronização obrigatória em [repositorios-exemplo-producao.md](./docs/repositorios-exemplo-producao.md)
 - **Coleção de Exemplos & Simulação (`US-007` & `US-015`):** [exemplos/](./exemplos/README.md) (nativos + `exemplos/dmn/` `credito-scorecard-dmn` e `elegibilidade-seguro-dmn` + collections Insomnia v4)
