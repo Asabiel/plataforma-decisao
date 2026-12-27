@@ -9,31 +9,87 @@ O [guia de navegação do Portal](./docs/portal.md) descreve o painel inicial, a
 ## Visão Geral e Configuração de Isolamento
 
 - **Slug do Projeto:** `plataforma-decisao`
-- **Banco MongoDB (na infra compartilhada):** `plataforma_decisao_db`
+- **Banco MongoDB (na infra compartilhada):** `plataforma_decisao_db` (exclusivo do `control-plane`, incluindo **GridFS** para artefatos ML `<= 50 MB`)
+- **Multi-Tenancy Lógico (`ADR-0012`):** segregação por `tenantId` via cabeçalho `X-Tenant-Id` (tenant padrão retrocompatível: `default`)
 - **Prefixo de Tópicos Kafka:** `plataforma-decisao.<entidade>.<evento>.v1`
 - **Portas Locais Previstas:**
-  - Portal / Control Plane Backend: `8080`
+  - Portal / Control Plane Backend (`control-plane`): `8080`
   - Gateway Central Stateless (`decision-gateway`): `8088`
-  - Portal Frontend Angular: `4200`
-  - Instâncias de Motor Isolado (`engine-runtime`): `8081`, `8082`, `8083`, ... (parametrizáveis por container)
+  - Portal Frontend Angular (`apps/frontend`): `4200`
+  - Instâncias de Motor Isolado Nativo (`engine-runtime`): `8081`, `8082`, `8083`, ... (parametrizáveis por container via [docker-compose.runtimes.yml](./infra/local/docker-compose.runtimes.yml))
   - Instâncias de Motor Apache KIE DMN (`kie-engine-runtime`): `8091`, `8092`, `8093` via [docker-compose.kie-runtimes.yml](./infra/local/docker-compose.kie-runtimes.yml) (`8081` padrão local em processo)
+  - Infraestrutura Local Compartilhada ([docker-compose.yml](../../infra/local/docker-compose.yml)): MongoDB 8 (`27017`), Apache Kafka 4.2.2 KRaft (`9092`), Kafbat Kafka UI (`8085`) e Mongo Express (`8086`)
 
 ---
 
 ## Arquitetura Conceitual
 
+A arquitetura adota separação estrita entre **Control Plane** (parametrização, governança, persistência e observabilidade), **Gateway Central Stateless** (roteamento resiliente opcional) e **Execution Plane** (runtimes isolados por `ENGINE_KEY`, sem banco de dados e com autonomia *offline*), consolidando as decisões de [`ADR-0001`](./contexto/adrs/ADR-0001-arquitetura-multimodulo-control-execution-plane.md) a [`ADR-0012`](./contexto/adrs/ADR-0012-multi-tenancy-logico-promocao-assinada-e-gitops.md) (`EP-001` a `EP-011`).
+
+### 1. Visão de Containers (Control Plane, Gateway & Execution Plane)
+
 ```mermaid
 flowchart LR
-    UI["Portal Único (Angular 22+)<br/>Parametrização, Sandbox & Topologia"] -->|"REST (:8080)"| CP["Control Plane<br/>(Spring Boot 4 + Java 25)"]
-    CP -->|"plataforma_decisao_db"| DB[("MongoDB 8")]
-    CP -->|"Publica versão (rules.published.v1)"| K["Apache Kafka 4 KRaft"]
-    K -->|"Hot-reload snapshot"| E1["Motor Isolado: elegibilidade-credito<br/>(1..N containers)"]
-    K -->|"Hot-reload snapshot"| E2["Motor Isolado: alerta-fraude<br/>(1..N containers)"]
-    E1 -->|"Heartbeat (runtime.heartbeat.v1)"| K
-    E2 -->|"Heartbeat (runtime.heartbeat.v1)"| K
-    Client["Sistemas Consumidores"] -->|"POST /api/v1/evaluate (REST Síncrono)"| E1
-    Client -->|"POST /api/v1/evaluate (REST Síncrono)"| E2
+    Users["Analistas, Aprovadores & SREs"] --> UI["Portal Único por Tarefa<br/>(Angular 22.3 · :4200)"]
+    UI -->|"REST + X-Tenant-Id (:8080)"| CP["Control Plane API<br/>(Spring Boot 4.2 + Java 25 · :8080)"]
+    CP -->|"MongoDB + GridFS"| DB[("MongoDB 8<br/>(plataforma_decisao_db · :27017)")]
+    CP <-->|"Embedded Outbox / Consumers"| K["Apache Kafka 4.2.2 KRaft<br/>(:9092)"]
+    Clients["Sistemas Consumidores"] -->|"POST /api/v1/gateway/evaluate/{type}/{key}"| GW["Decision Gateway Stateless<br/>(Circuit Breaker & Rate Limit · :8088)"]
+    Clients -->|"REST Direto (:8081+ / :8091+)"| EN["Execution Plane Nativo<br/>(engine-runtime · Zero MongoDB)"]
+    Clients -->|"REST Direto (:8081+ / :8091+)"| EK["Execution Plane DMN<br/>(kie-engine-runtime · Zero MongoDB)"]
+    Clients <-->|"Async (decisions.input.v1 / evaluated.v1)"| K
+    GW -->|"Proxy HTTP Resiliente"| EN
+    GW -->|"Proxy HTTP Resiliente"| EK
+    K <-->|"Fan-out Snapshots/Policies/Connectors/ML<br/>+ Heartbeat, Auditoria LGPD & Shadow"| EN
+    K <-->|"Fan-out Snapshots/Policies/Connectors/ML<br/>+ Heartbeat, Auditoria LGPD & Shadow"| EK
+    EN -->|"HTTPS Anti-SSRF (Cache + Fallback)"| Ext["APIs Externas de Enriquecimento"]
+    EK -->|"HTTPS Anti-SSRF (Cache + Fallback)"| Ext
 ```
+
+### 2. Módulos e Componentes da Plataforma
+
+| Módulo | Localização / Porta | Papel Arquitetural e Isolamento |
+| :--- | :--- | :--- |
+| **`decision-core`** | `apps/backend/decision-core` *(biblioteca pura)* | Java 25 puro (`0` imports Spring, Mongo, Kafka, KIE ou Jackson). Concentra `EngineKey`, `RuleDefinition` selada (`DecisionTableDefinition`), `DecisionTableEvaluator` (`BigDecimal`), `RuleSnapshotChecksum`/`DmnSnapshotChecksum` (SHA-256 canônico), `SlidingWindowCounter` (`60s` *lock-free*), análise estática de qualidade (`gaps`, `overlaps`, redundâncias), `DeterministicTrafficSplitter`, `PiiMasker` (LGPD), `SsrfUrlValidator`, `SimpleCircuitBreaker`/`SimpleRateLimiter`, validadores/avaliadores *pure-Java* `PMML`/`ONNX`, `CounterfactualSolver` (`<= 1.000` iterações), `TenantId` e `PromotionBundleCrypto` (`Ed25519`/`HMAC-SHA256`). |
+| **`control-plane`** | `apps/backend/control-plane` (`:8080`) | Spring Boot 4.2.0 hexagonal e único dono do `MongoDB 8` (`plataforma_decisao_db` + `GridFS`). Provê multi-tenancy lógico (`X-Tenant-Id`), domínios segregados `NATIVE` (`/api/v1/engines`) e `APACHE_KIE_DMN` (`/api/v1/kie-engines` com `org.kie:kie-dmn-core:10.2.0` puro e parser anti-XXE/`512 KB`), Sandbox *read-only* e contrafactual, análise estática, suíte de regressão (gate de publicação), backtesting *What-If*, OIDC/JWT + RBAC + aprovação 4-olhos (`ChangeRequest`), Outbox Relays com *claim lease* atômico (`30s`), ingestão de topologia, auditoria LGPD, *Decision Analytics*/detecção de *drift*, *Model Registry* ML, conectores, assistente de autoria por IA (somente `DRAFT`), promoções assinadas (`DEV → HML → PRD`) e webhooks GitOps. |
+| **`engine-runtime`** | `apps/backend/engine-runtime` (`:8081+`) | Runtime isolado (Spring Boot 4.2.0, **Zero MongoDB**) parametrizado por `ENGINE_KEY` para tabelas de decisão nativas (`NATIVE`). Mantém snapshot *lock-free* em memória (`AtomicReference`), slot dual-version para experimentos (`SHADOW` e `SPLIT`), enriquecimento pré-avaliação, inferência `ONNX`, avaliação assíncrona opcional via Kafka e autonomia *offline* total (`RN-008`). |
+| **`kie-engine-runtime`** | `apps/backend/kie-engine-runtime` (`:8081+` / `:8091..:8093`) | Runtime isolado (Spring Boot 4.2.0 + `kie-dmn-core:10.2.0`, **Zero MongoDB**) parametrizado por `ENGINE_KEY` para modelos OMG DMN 1.3–1.5 (`DRD`, `FEEL`, *Scorecards* `COLLECT SUM`). Executa pré-compilação fora do caminho crítico no bootstrap/*hot-reload* (`RN-015`), slot dual-version, enriquecimento e inferência `PMML` + `ONNX`. |
+| **`decision-gateway`** | `apps/backend/decision-gateway` (`:8088`) | Gateway HTTP central *stateless* opcional (Spring Boot 4.2.0, **Zero MongoDB / Zero Kafka / Zero KIE**). Expõe `POST /api/v1/gateway/evaluate/{engineType}/{engineKey}` com resolução estática ou DNS Kubernetes (`<engineKey>-runtime:8081` e `<engineKey>-kie-runtime:8081`), *circuit breaker*, *rate limiter* por motor e propagação de `X-Correlation-Id` / `X-Gateway-Target-Engine`. |
+| **Portal Único** | `apps/frontend` (`:4200`) | Angular 22.3.0 (Standalone, Zoneless, Signals, `OnPush`, locale `pt-BR`). Organizado por tarefa a partir de `/overview` com seletor global de tenant e 13 destinos em 4 áreas: **Operação** (*Visão geral*, *Topologia*, *Continuidade*), **Autoria** (*Motores*, *Motores DMN (KIE)* com editor visual `@kie-tools/dmn-editor-standalone` *lazy* em `iframe`, *Conectores*, *Modelos ML*), **Governança** (*Aprovações*, *Promoções*, *Auditoria & Decision Trace*, *Evidências* locais Kind) e **Administração** (*Tenants*, *GitOps*). |
+
+### 3. Pipeline de Execução Híbrida no Execution Plane
+
+Nos runtimes (`engine-runtime` e `kie-engine-runtime`), cada decisão executa integralmente em memória seguindo ordem determinística, sem consultar o Control Plane ou o banco de dados:
+
+```mermaid
+flowchart LR
+    In["Requisição de Decisão<br/>(REST Direto, Gateway :8088 ou Kafka input.v1)"] --> Enrich["1. Enriquecimento HTTP<br/>(Anti-SSRF, Skip-if-Present, Cache & Fallback)"]
+    Enrich --> ML["2. Inferência ML em Memória<br/>(ONNX em Nativo/DMN · PMML em DMN)"]
+    ML --> Exp["3. Roteamento de Experimento<br/>(Champion/Challenger SPLIT ou Disparo SHADOW)"]
+    Exp --> Eval["4. Avaliação Determinística Lock-Free<br/>(Tabela BigDecimal ou DMN Pré-Compilado)"]
+    Eval --> Out["Resposta / Evento evaluated.v1<br/>(decisionId, variant, output, appliedModels)"]
+    Eval -.-> Side["Filas Assíncronas Não-Bloqueantes<br/>(Mascaramento PII LGPD → audit.v1 & shadow.v1)"]
+```
+
+### 4. Barramento de Eventos Kafka (KRaft) e Persistência MongoDB 8
+
+- **Distribuição Control Plane → Runtimes (*Embedded Outbox* com *claim lease* de `30s` → *Fan-out* por instância via `group.id` exclusivo):**
+  - `plataforma-decisao.rules.published.v1` (+ `-dlt`) e `plataforma-decisao.kie.rules.published.v1` (+ `-dlt`) — snapshots imutáveis assinados por SHA-256 com CAS monotônico em memória.
+  - `plataforma-decisao.experiments.policy.v1` (+ `-dlt`) — ativação/encerramento de experimentos `SHADOW` e `SPLIT` (buscando versões faltantes sob demanda antes da troca atômica do slot).
+  - `plataforma-decisao.connectors.updated.v1` e `plataforma-decisao.ml.models.published.v1` — atualização de conectores e metadados leves de modelos ML (binários baixados via HTTP do GridFS com validação SHA-256).
+- **Telemetria, Auditoria e Experimentação Runtimes → Control Plane (filas limitadas não-bloqueantes em memória, preservando `RN-008`):**
+  - `plataforma-decisao.runtime.heartbeat.v1` (+ `-dlt`) — conectividade (`ONLINE`/`OFFLINE` `30s`), sincronia de versão, `executionsLastMinute`, `tenantId`, `nodeName`/`podNamespace` e remoção condicional monotônica em `lifecycleState=SHUTDOWN`.
+  - `plataforma-decisao.decisions.audit.v1` (+ `-dlt`) — registros com PII mascarado na origem (`REDACT` ou `SHA256_HASH`), consumidos por *consumer groups* independentes para **Trilha de Auditoria / Decision Trace** (`decision_audit_logs` com TTL por motor e insumo para *Backtesting*) e **Decision Analytics** (*hit-rate*, regras mortas e alertas de *drift*).
+  - `plataforma-decisao.experiments.shadow.v1` — comparações assíncronas `Champion` vs `Challenger` (`shadow_comparisons`, TTL `30d`).
+- **Avaliação Assíncrona Consumidores ↔ Runtimes (*Competing Consumers* `plataforma-decisao.async-eval.<engineType>.<engineKey>`):**
+  - `plataforma-decisao.decisions.input.v1` → `plataforma-decisao.decisions.evaluated.v1` (com concorrência configurável `app.async-evaluation.concurrency`, deduplicação `eventId` em cache TTL e *allowlist* de `replyTopic`).
+- **Persistência MongoDB 8 (`plataforma_decisao_db`):** exclusiva do `control-plane`, com índices compostos prefixados por `tenantId` (`DefaultTenantMigrationRunner`), coleções segregadas para motores nativos (`engines`, `rule_drafts`, `rule_snapshots`, `idempotency_keys`) e DMN (`kie_engines`, `kie_drafts`, `kie_snapshots`, `kie_idempotency_keys`), armazenamento binário em **GridFS** (`<= 50 MB`) e expiração automática via índices **TTL** (`24h` para idempotência e `runtime_instances`, retenção configurável por motor em `decision_audit_logs`, `30d` em `shadow_comparisons` e backtests, `90d` em execuções de regressão e `180d` em `ai_authoring_audit`).
+
+### 5. Governança, Segurança e Operação Kubernetes Multi-Nó
+
+- **Zero-Drift e Autonomia Offline (`ADR-0001`, `ADR-0003`, `RN-008`):** Sandbox e runtimes executam o mesmo avaliador (`decision-core` / `kie-dmn-core:10.2.0`); após o bootstrap inicial, quedas no Control Plane, MongoDB ou Kafka não interrompem `POST /api/v1/evaluate`.
+- **Segurança em Profundidade e LGPD (`ADR-0005`, `ADR-0007`, `ADR-0009`, `ADR-0011`, `ADR-0012`):** Resource Server OIDC/JWT (`Spring Security 7.2`) com RBAC (`VIEWER`, `AUTHOR`, `APPROVER`, `OPERATOR`, `ADMIN`), *fail-fast* em produção (`ProdSecurityGuard`) e aprovação 4-olhos (*Maker-Checker* sem autoaprovação); validação *fail-closed* de `X-Tenant-Id` contra claims JWT; defesa anti-XXE e tetos de payload (`64 KB` em avaliação, `512 KB` em XML DMN, `50 MB` em ML); proteção anti-SSRF pós-DNS com `Redirect.NEVER` e segredos referenciados apenas por nome de variável de ambiente; sanitização PII e validação determinística obrigatória no assistente de IA (restrito a `DRAFT`, zero LLM nos runtimes).
+- **Prontidão Kubernetes Multi-Nó e Modelo Portal-First (`ADR-0004`, `RN-018`):** containers multi-stage JRE 25 não-root (`UID/GID 10001`, `readOnlyRootFilesystem: true`, flags JVM *container-aware*), probes `liveness` e `readiness` desacopladas (`snapshotReadiness`), `preStop` + *graceful shutdown* (`30s` / `terminationGracePeriodSeconds: 45`), manifestos Kustomize em [infra/k8s/](./infra/k8s/README.md) (`base` + `overlays/{dev,prod}` com HPA, PDB, `topologySpreadConstraints`, `podAntiAffinity` e `ServiceMonitor` Prometheus) e repositórios satélites GitOps oficiais ([Asabiel/motor-exemplo](https://github.com/Asabiel/motor-exemplo) e [Asabiel/motor-exemplo-dm](https://github.com/Asabiel/motor-exemplo-dm)).
 
 ---
 
