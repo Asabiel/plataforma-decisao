@@ -5,12 +5,13 @@ Todas as mudanças funcionais e técnicas deste projeto serão documentadas aqui
 ## [Unreleased]
 
 ### Added
+- Documentação detalhada por capacidade em `docs/funcionalidades/` (`01` a `08`), com uma página `.md` dedicada para cada domínio funcional da plataforma (fluxos Mermaid, regras de negócio, contratos REST/Kafka/MongoDB, limites, códigos de erro `ProblemDetail` e navegação cruzada a partir do `README.md`).
 - US-031 — Cada motor Kafka da demo tem cinco partições de entrada, cinco de resposta e cinco consumidores de decisão. O relatório apresenta volumes por partição e o modo `-Regressao` verifica a distribuição com encerramento automático.
 - EP-011 — Visão geral por motor, Continuidade com distribuição por nó e Evidências com leitura local de relatórios Kind. A rodada oferece recorte HTTP/Kafka e ordenação pelo p95 até a decisão.
 - EP-010 — A demo correlaciona decisões Kafka e exibe totais da rodada, falhas, duplicatas e p95/p99 no relatório e na Topologia. O ensaio local de continuidade mede propagação de versões e disponibilidade durante troca de pods e pausa do Control Plane.
 
 ### Changed
-- Documentação de arquitetura em README.md atualizada para cobrir os cinco módulos backend (decision-core, control-plane, engine-runtime, kie-engine-runtime e decision-gateway), o Portal por tarefa (EP-011), o pipeline híbrido (Enriquecimento + ML + Experimentos + Regras/DMN), os fluxos Kafka/MongoDB multi-tenant e a operação Kubernetes multi-nó (ADR-0001 a ADR-0012).
+- Documentação de arquitetura em README.md (incluindo o catálogo completo de funcionalidades da plataforma em `## Funcionalidades da Plataforma`, cobrindo `EP-001` a `EP-011`, `US-001` a `US-035` e `RN-001` a `RN-031`) e diagrama docs/arquitetura-componentes.drawio atualizados para cobrir os cinco módulos backend (decision-core, control-plane, engine-runtime, kie-engine-runtime e decision-gateway), o Portal por tarefa (EP-011), o pipeline híbrido (Enriquecimento + ML + Experimentos + Regras/DMN), todas as coleções MongoDB/GridFS e tópicos Kafka multi-tenant e a operação Kubernetes multi-nó (ADR-0001 a ADR-0012).
 - O Portal abre em `/overview`. A barra lateral reúne 13 destinos em quatro grupos e vira um menu no celular. A Topologia aceita filtros por URL e os catálogos mantêm rotas e editores separados.
 - Topologia com filtro de incidentes, filtros avançados, linhas expansíveis por tipo e chave, menu compacto e números em português brasileiro.
 - A demo dos quatro motores usa cinco minutos de carga por padrão e abre a tela Topologia do Portal no navegador antes de iniciar o JMeter.
