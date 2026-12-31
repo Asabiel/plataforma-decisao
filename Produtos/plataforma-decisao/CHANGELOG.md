@@ -5,6 +5,10 @@ Todas as mudanças funcionais e técnicas deste projeto serão documentadas aqui
 ## [Unreleased]
 
 ### Added
+- Demos executáveis de conferência ao vivo em `demos-variacoes/` vinculadas ao catálogo `docs/catalogo-cenarios-variacao-funcionalidades.md` (`11/39` cenários validados contra `MongoDB 8`, `Apache Kafka 4.2.2 KRaft`, `control-plane :8080`, runtimes isolados e `Portal Angular :4200` com Playwright Chromium, gerando relatórios `.md`/`.json`, screenshots PNG e vídeo `.webm`):
+  - **Categoria 1 — Motores Nativos (`NATIVE`):** `demos-variacoes/categoria-1-nativo/` (`VAR-01.1`..`VAR-01.6` — `6/6 PASS`).
+  - **Categoria 2 — Motores Apache KIE DMN (`APACHE_KIE_DMN`):** `demos-variacoes/categoria-2-dmn/` (`VAR-02.1`..`VAR-02.5` — `5/5 PASS`).
+- Catálogo e backlog de testes de variação em `docs/catalogo-cenarios-variacao-funcionalidades.md`, documentando `39` cenários (`VAR-01.1` a `VAR-08.4`) cobrindo `RN-001`..`RN-031` e `US-031`..`US-035`, com arquitetura planejada de instrumentalização (`Testcontainers` + `Playwright` + `VariationEvidenceRecorder`) e matriz de rastreabilidade cruzada.
 - Documentação detalhada por capacidade em `docs/funcionalidades/` (`01` a `08`), com uma página `.md` dedicada para cada domínio funcional da plataforma (fluxos Mermaid, regras de negócio, contratos REST/Kafka/MongoDB, limites, códigos de erro `ProblemDetail` e navegação cruzada a partir do `README.md`).
 - US-031 — Cada motor Kafka da demo tem cinco partições de entrada, cinco de resposta e cinco consumidores de decisão. O relatório apresenta volumes por partição e o modo `-Regressao` verifica a distribuição com encerramento automático.
 - EP-011 — Visão geral por motor, Continuidade com distribuição por nó e Evidências com leitura local de relatórios Kind. A rodada oferece recorte HTTP/Kafka e ordenação pelo p95 até a decisão.
