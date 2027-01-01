@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plataforma Interna de Decisão — Apresentação Executiva</title>
+<style>
+  :root {
+    --navy-950: #070d1f;
+    --navy-900: #0b132b;
+    --navy-800: #0f172a;
+    --navy-700: #1e293b;
+    --slate-600: #475569;
+    --slate-500: #64748b;
+    --slate-400: #94a3b8;
+    --slate-200: #e2e8f0;
+    --slate-100: #f1f5f9;
+    --bg-light: #f8fafc;
+    --white: #ffffff;
+    --blue-600: #2563eb;
+    --blue-500: #3b82f6;
+    --blue-100: #dbeafe;
+    --blue-50: #eff6ff;
+    --sky-400: #38bdf8;
+    --emerald-600: #059669;
+    --emerald-500: #10b981;
+    --emerald-100: #d1fae5;
+    --amber-600: #d97706;
+    --amber-500: #f59e0b;
+    --amber-100: #fef3c7;
+    --rose-600: #e11d48;
+    --rose-100: #ffe4e6;
+    --violet-600: #7c3aed;
+    --violet-100: #ede9fe;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.06);
+    --shadow-md: 0 10px 30px rgba(15, 23, 42, 0.08);
+    --shadow-lg: 0 20px 50px rgba(7, 13, 31, 0.28);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    font-family: var(--font);
+    background: var(--navy-950);
+    color: var(--navy-800);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .deck {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 3.2rem 4.2rem 4.6rem;
+    background: var(--bg-light);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(28px);
+    transition: opacity 0.32s ease, transform 0.32s ease, visibility 0.32s;
+    overflow: hidden;
+  }
+
+  .slide.active {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(0);
+    z-index: 2;
+  }
+
+  .slide.prev {
+    transform: translateX(-28px);
+  }
+
+  .slide--dark {
+    background:
+      radial-gradient(circle at 88% 18%, rgba(37, 99, 235, 0.28), transparent 40%),
+      radial-gradient(circle at 12% 86%, rgba(56, 189, 248, 0.16), transparent 36%),
+      linear-gradient(135deg, var(--navy-950) 0%, var(--navy-900) 52%, #111c3d 100%);
+    color: var(--white);
+  }
+
+  .slide-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1.5rem;
+    margin-bottom: 1.4rem;
+    flex-shrink: 0;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--blue-600);
+    margin-bottom: 0.45rem;
+  }
+
+  .eyebrow::before {
+    content: "";
+    width: 18px;
+    height: 3px;
+    border-radius: 99px;
+    background: var(--blue-600);
+  }
+
+  .slide--dark .eyebrow { color: var(--sky-400); }
+  .slide--dark .eyebrow::before { background: var(--sky-400); }
+
+  h1.cover-title {
+    font-size: clamp(2.5rem, 4.4vw, 3.8rem);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    max-width: 18ch;
+  }
+
+  h1.cover-title span {
+    background: linear-gradient(90deg, #60a5fa, #38bdf8, #34d399);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  h2.slide-title {
+    font-size: clamp(1.65rem, 2.5vw, 2.25rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--navy-800);
+    line-height: 1.15;
+  }
+
+  .slide--dark h2.slide-title { color: var(--white); }
+
+  .slide-subtitle {
+    margin-top: 0.35rem;
+    font-size: 0.98rem;
+    color: var(--slate-600);
+    max-width: 72ch;
+    line-height: 1.45;
+  }
+
+  .slide--dark .slide-subtitle { color: #cbd5e1; }
+
+  .slide-badge {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--blue-600);
+    background: var(--blue-50);
+    border: 1px solid var(--blue-100);
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .slide-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.15rem;
+    min-height: 0;
+  }
+
+  .slide-footer {
+    position: absolute;
+    left: 4.2rem;
+    right: 4.2rem;
+    bottom: 2.3rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.75rem;
+    color: var(--slate-500);
+    border-top: 1px solid var(--slate-200);
+    padding-top: 0.55rem;
+  }
+
+  .slide--dark .slide-footer {
+    color: #94a3b8;
+    border-top-color: rgba(148, 163, 184, 0.22);
+  }
+
+  /* Cover */
+  .cover-layout {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.35fr 0.65fr;
+    gap: 2.5rem;
+    align-items: center;
+  }
+
+  .cover-lead {
+    margin-top: 1.35rem;
+    font-size: 1.15rem;
+    line-height: 1.58;
+    color: #cbd5e1;
+    max-width: 56ch;
+  }
+
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin-top: 1.7rem;
+  }
+
+  .pill {
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.4rem 0.85rem;
+    border-radius: 999px;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    background: rgba(15, 23, 42, 0.65);
+    color: #e2e8f0;
+  }
+
+  .pill--accent {
+    background: rgba(16, 185, 129, 0.16);
+    border-color: rgba(52, 211, 153, 0.45);
+    color: #6ee7b7;
+  }
+
+  .cover-metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  .cover-stat {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 16px;
+    padding: 1.25rem;
+    backdrop-filter: blur(8px);
+  }
+
+  .cover-stat__val {
+    font-size: 2.1rem;
+    font-weight: 800;
+    color: var(--sky-400);
+    line-height: 1.05;
+  }
+
+  .cover-stat__val--green { color: #34d399; }
+  .cover-stat__val--amber { color: #fbbf24; }
+
+  .cover-stat__lbl {
+    margin-top: 0.35rem;
+    font-size: 0.82rem;
+    color: #cbd5e1;
+    line-height: 1.35;
+  }
+
+  /* Grids & Cards */
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.15rem; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.95rem; }
+
+  .card {
+    background: var(--white);
+    border: 1px solid var(--slate-200);
+    border-radius: 14px;
+    padding: 1.2rem 1.3rem;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .card--compact { padding: 0.95rem 1.05rem; }
+
+  .card--accent-blue { border-top: 4px solid var(--blue-600); }
+  .card--accent-green { border-top: 4px solid var(--emerald-500); }
+  .card--accent-amber { border-top: 4px solid var(--amber-500); }
+  .card--accent-violet { border-top: 4px solid var(--violet-600); }
+  .card--accent-rose { border-top: 4px solid var(--rose-600); }
+
+  .card--before {
+    background: #fff5f5;
+    border: 1px solid #fecdd3;
+    border-top: 4px solid var(--rose-600);
+  }
+
+  .card--after {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-top: 4px solid var(--emerald-600);
+  }
+
+  .card--dark {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    color: var(--white);
+    box-shadow: none;
+  }
+
+  .card-title {
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--navy-800);
+    margin-bottom: 0.55rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .card--dark .card-title { color: var(--white); }
+
+  .card-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 0.18rem 0.5rem;
+    border-radius: 6px;
+    background: var(--blue-50);
+    color: var(--blue-600);
+    margin-bottom: 0.45rem;
+  }
+
+  .card-tag--green { background: var(--emerald-100); color: var(--emerald-600); }
+  .card-tag--amber { background: var(--amber-100); color: var(--amber-600); }
+  .card-tag--violet { background: var(--violet-100); color: var(--violet-600); }
+  .card-tag--rose { background: var(--rose-100); color: var(--rose-600); }
+
+  .list {
+    list-style: none;
+    display: grid;
+    gap: 0.45rem;
+    font-size: 0.87rem;
+    line-height: 1.42;
+    color: var(--slate-600);
+  }
+
+  .card--dark .list { color: #cbd5e1; }
+
+  .list li {
+    position: relative;
+    padding-left: 1.1rem;
+  }
+
+  .list li::before {
+    content: "▸";
+    position: absolute;
+    left: 0;
+    color: var(--blue-600);
+    font-weight: 700;
+  }
+
+  .card--before .list li::before { content: "✕"; color: var(--rose-600); font-size: 0.76rem; top: 1px; }
+  .card--after .list li::before { content: "✓"; color: var(--emerald-600); }
+  .card--dark .list li::before { color: var(--sky-400); }
+
+  .card p {
+    font-size: 0.84rem;
+    line-height: 1.42;
+    color: var(--slate-600);
+  }
+
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.15rem;
+  }
+
+  .kpi-strip--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .kpi {
+    background: var(--white);
+    border: 1px solid var(--slate-200);
+    border-radius: 14px;
+    padding: 0.95rem 1.2rem;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .kpi__val {
+    font-size: 1.85rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--blue-600);
+    line-height: 1.1;
+  }
+
+  .kpi__val--green { color: var(--emerald-600); }
+  .kpi__val--amber { color: var(--amber-600); }
+  .kpi__val--navy { color: var(--navy-800); }
+
+  .kpi__label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--navy-800);
+  }
+
+  .kpi__sub {
+    font-size: 0.74rem;
+    color: var(--slate-500);
+  }
+
+  /* Diagram wrappers */
+  .diagram-box {
+    background: var(--white);
+    border: 1px solid var(--slate-200);
+    border-radius: 16px;
+    padding: 1rem 1.2rem;
+    box-shadow: var(--shadow-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .diagram-box svg {
+    width: 100%;
+    height: 100%;
+    max-height: 410px;
+  }
+
+  /* 7-Step Lifecycle */
+  .lifecycle {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.65rem;
+    align-items: stretch;
+  }
+
+  .step {
+    position: relative;
+    background: var(--white);
+    border: 1px solid var(--slate-200);
+    border-radius: 13px;
+    padding: 0.95rem 0.75rem;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .step::after {
+    content: "→";
+    position: absolute;
+    right: -0.58rem;
+    top: 1.3rem;
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--blue-500);
+    z-index: 3;
+  }
+
+  .step:last-child::after { display: none; }
+
+  .step__num {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: var(--white);
+    background: var(--blue-600);
+  }
+
+  .step:nth-child(5) .step__num,
+  .step:nth-child(6) .step__num { background: var(--amber-600); }
+  .step:nth-child(7) .step__num { background: var(--emerald-600); }
+
+  .step__title {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--navy-800);
+    line-height: 1.25;
+  }
+
+  .step__desc {
+    font-size: 0.74rem;
+    color: var(--slate-600);
+    line-height: 1.38;
+  }
+
+  .step__meta {
+    margin-top: auto;
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    color: var(--blue-600);
+    background: var(--blue-50);
+    padding: 0.2rem 0.4rem;
+    border-radius: 6px;
+    width: fit-content;
+  }
+
+  /* Tables */
+  table.exec-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+    background: var(--white);
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--slate-200);
+  }
+
+  table.exec-table th {
+    background: var(--navy-800);
+    color: var(--white);
+    text-align: left;
+    padding: 0.55rem 0.75rem;
+    font-weight: 600;
+    font-size: 0.76rem;
+  }
+
+  table.exec-table td {
+    padding: 0.5rem 0.75rem;
+    border-top: 1px solid var(--slate-100);
+    color: var(--slate-600);
+  }
+
+  table.exec-table td strong { color: var(--navy-800); }
+  table.exec-table code { font-family: var(--mono); font-size: 0.74rem; background: var(--slate-100); padding: 0.1rem 0.35rem; border-radius: 4px; color: var(--navy-800); }
+
+  /* Callout bar */
+  .callout {
+    background: linear-gradient(90deg, var(--navy-800), #1e3a8a);
+    color: var(--white);
+    border-radius: 12px;
+    padding: 0.85rem 1.2rem;
+    font-size: 0.88rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .callout strong { color: #93c5fd; }
+
+  .code-chip {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    background: rgba(15, 23, 42, 0.75);
+    color: #bae6fd;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    padding: 0.32rem 0.65rem;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+
+  /* Controls bar */
+  .controls {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 44px;
+    background: rgba(7, 13, 31, 0.92);
+    backdrop-filter: blur(8px);
+    color: #cbd5e1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 1.4rem;
+    z-index: 40;
+    border-top: 1px solid rgba(148, 163, 184, 0.18);
+  }
+
+  .progress-track {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 44px;
+    height: 3px;
+    background: rgba(148, 163, 184, 0.25);
+    z-index: 41;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 8.33%;
+    background: linear-gradient(90deg, var(--blue-500), var(--sky-400), var(--emerald-500));
+    transition: width 0.28s ease;
+  }
+
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .ctrl-btn {
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(255, 255, 255, 0.06);
+    color: #f1f5f9;
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 0.28rem 0.68rem;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 0.16s, border-color 0.16s;
+  }
+
+  .ctrl-btn:hover { background: rgba(59, 130, 246, 0.35); border-color: rgba(96, 165, 250, 0.6); }
+
+  .slide-counter {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: #e2e8f0;
+    min-width: 72px;
+    text-align: center;
+  }
+
+  .ctrl-hint {
+    font-size: 0.72rem;
+    color: #94a3b8;
+  }
+
+  /* Overview Grid Overlay */
+  .overview {
+    position: fixed;
+    inset: 0;
+    background: rgba(7, 13, 31, 0.94);
+    z-index: 60;
+    padding: 2.2rem 3rem 3.5rem;
+    display: none;
+    flex-direction: column;
+    gap: 1.2rem;
+    overflow-y: auto;
+  }
+
+  .overview.open { display: flex; }
+
+  .overview-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--white);
+  }
+
+  .overview-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .ov-item {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(148, 163, 184, 0.26);
+    border-radius: 12px;
+    padding: 1rem 1.1rem;
+    color: #e2e8f0;
+    cursor: pointer;
+    text-align: left;
+    transition: transform 0.15s, border-color 0.15s, background 0.15s;
+  }
+
+  .ov-item:hover {
+    transform: translateY(-2px);
+    border-color: var(--sky-400);
+    background: rgba(56, 189, 248, 0.12);
+  }
+
+  .ov-item.current {
+    border-color: var(--emerald-500);
+    background: rgba(16, 185, 129, 0.14);
+  }
+
+  .ov-num { font-family: var(--mono); font-size: 0.72rem; color: var(--sky-400); font-weight: 700; }
+  .ov-title { font-size: 0.92rem; font-weight: 700; margin-top: 0.3rem; color: var(--white); }
+
+  /* Two-column mixed helper */
+  .split-60-40 {
+    display: grid;
+    grid-template-columns: 1.35fr 0.65fr;
+    gap: 1.15rem;
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+  }
+
+  .split-50-50 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.15rem;
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+  }
+
+  /* Responsive */
+  @media (max-width: 1100px) {
+    .slide { padding: 2rem 2rem 4rem; }
+    .slide-footer { left: 2rem; right: 2rem; }
+    .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lifecycle { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .step::after { display: none; }
+    .cover-layout, .split-60-40, .split-50-50 { grid-template-columns: 1fr; }
+    .overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  /* Print / PDF Export */
+  @media print {
+    @page { size: landscape; margin: 0; }
+    html, body {
+      width: 100%;
+      height: auto;
+      overflow: visible;
+      background: var(--white);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .deck {
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+    .slide {
+      position: relative !important;
+      inset: auto !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      transform: none !important;
+      width: 297mm;
+      height: 167mm;
+      page-break-after: always;
+      break-after: page;
+      padding: 24px 38px 34px !important;
+    }
+    .slide:last-child { page-break-after: auto; break-after: auto; }
+    .slide-footer { left: 38px; right: 38px; bottom: 12px; }
+    .controls, .progress-track, .overview { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<main class="deck" id="deck">
+
+  <!-- SLIDE 1: CAPA -->
+  <section class="slide slide--dark active" data-title="Capa — Visão Executiva">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span class="eyebrow" style="margin:0;">Apresentação Executiva · Ecossistema de Decisão</span>
+      <span class="pill">2027 · Versão Consolidada</span>
+    </div>
+    <div class="cover-layout">
+      <div>
+        <h1 class="cover-title">Plataforma Interna de <span>Decisão</span></h1>
+        <p class="cover-lead">
+          Novo ecossistema corporativo de <strong>motores de regras e modelos DMN 100% isolados</strong>,
+          geridos por um <strong>Portal Único de Parametrização</strong> com IA segura, governança 4-olhos,
+          auditoria LGPD e prontidão Kubernetes multi-nó.
+        </p>
+        <div class="pill-row">
+          <span class="pill pill--accent">EP-001 a EP-011 Concluídos</span>
+          <span class="pill">Java 25 · Spring Boot 4.2</span>
+          <span class="pill">Angular 22.3 Zoneless</span>
+          <span class="pill">Apache KIE DMN 10.2</span>
+          <span class="pill">Apache Kafka 4.2.2 KRaft</span>
+          <span class="pill">MongoDB 8 + GridFS</span>
+        </div>
+      </div>
+      <div class="cover-metrics">
+        <div class="cover-stat">
+          <div class="cover-stat__val cover-stat__val--green">35/35</div>
+          <div class="cover-stat__lbl">Histórias entregues (US-001 a US-035)</div>
+        </div>
+        <div class="cover-stat">
+          <div class="cover-stat__val">31</div>
+          <div class="cover-stat__lbl">Regras de negócio ativas (RN-001..RN-031)</div>
+        </div>
+        <div class="cover-stat">
+          <div class="cover-stat__val cover-stat__val--amber">802,8</div>
+          <div class="cover-stat__lbl">dec/s sustentados em Kafka (pico 1.117,7)</div>
+        </div>
+        <div class="cover-stat">
+          <div class="cover-stat__val">18,2 µs</div>
+          <div class="cover-stat__lbl">tempo médio interno de avaliação nativa</div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Plataforma Interna de Decisão · Control Plane + Decision Gateway + Execution Plane</span>
+      <span>Pressione → para iniciar · F tela cheia · O visão geral</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: DESAFIO E PROPOSTA DE VALOR -->
+  <section class="slide" data-title="Desafio e Proposta de Valor">
+    <div class="slide-header">
+      <div>
+        <span class="eyebrow">Contexto de Negócio</span>
+        <h2 class="slide-title">Por que um novo ecossistema de motores?</h2>
+        <p class="slide-subtitle">Substituir regras espalhadas em código e monólitos acoplados por autonomia de negócio, isolamento real de falhas e governança auditável.</p>
+      </div>
+      <span class="slide-badge">OBJ-01 · OBJ-02 · OBJ-03</span>
+    </div>
+    <div class="slide-body">
+      <div class="grid-2">
+        <div class="card card--before">
+          <div class="card-tag card-tag--rose">CENÁRIO ANTERIOR</div>
+          <h3 class="card-title">Alto acoplamento e risco operacional</h3>
+          <ul class="list">
+            <li><strong>Mudança lenta:</strong> regras de crédito, fraude e precificação presas em código, exigindo novo deploy a cada ajuste comercial.</li>
+            <li><strong>Falha em cascata:</strong> um único motor monolítico onde o pico ou erro em um domínio degrada todos os demais.</li>
+            <li><strong>Fragmentação:</strong> múltiplos portais e planilhas sem padrão único de versionamento, testes preventivos ou auditoria.</li>
+            <li><strong>Baixa rastreabilidade:</strong> dificuldade para responder <em>“por que essa decisão foi tomada?”</em> com segurança LGPD.</li>
+          </ul>
+        </div>
+        <div class="card card--after">
+          <div class="card-tag card-tag--green">COM A PLATAFORMA</div>
+          <h3 class="card-title">Agilidade com isolamento e governança</h3>
+          <ul class="list">
+            <li><strong>Publicação instantânea sem deploy:</strong> analistas editam, simulam e publicam pelo Portal com <em>hot-reload</em> via Kafka.</li>
+            <li><strong>Isolamento total por container:</strong> cada motor (<code>ENGINE_KEY</code>) escala de forma independente e opera sem banco de dados.</li>
+            <li><strong>Autonomia offline (RN-008):</strong> mesmo se Portal, MongoDB ou Kafka caírem, decisões em produção continuam respondendo.</li>
+            <li><strong>Conformidade nativa:</strong> aprovação 4-olhos, versões imutáveis com SHA-256, rollback em 1 clique e mascaramento LGPD.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="kpi-strip">
+        <div class="kpi">
+          <div class="kpi__val">&lt; 5 s <span style="font-size:0.95rem;color:var(--slate-500);font-weight:600;">(obs. 17–25 ms)</span></div>
+          <div class="kpi__label">Tempo de propagação sem deploy</div>
+          <div class="kpi__sub">OBJ-01 · Publicação no Portal → containers via Kafka</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi__val kpi__val--green">0%</div>
+          <div class="kpi__label">Indisponibilidade cruzada</div>
+          <div class="kpi__sub">OBJ-02 · Um container nunca avalia regras de outro motor</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi__val kpi__val--amber">100%</div>
+          <div class="kpi__label">Versões simuláveis antes de publicar</div>
+          <div class="kpi__sub">OBJ-03 · Mesmo avaliador no Sandbox e em produção (Zero-Drift)</div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Plataforma Interna de Decisão · Proposta de Valor</span>
+      <span>Slide 2 / 12</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: VISÃO DO ECOSSISTEMA (ARQUITETURA) -->
+  <section class="slide" data-title="Visão do Ecossistema (Arquitetura)">
+    <div class="slide-header">
+      <div>
+        <span class="eyebrow">Arquitetura do Ecossistema</span>
+        <h2 class="slide-title">Separação estrita: Control Plane, Gateway e Execution Plane</h2>
+        <p class="slide-subtitle">5 módulos backend integrados em arquitetura hexagonal sobre Java 25, com isolamento físico de execução e zero dependência síncrona do banco no caminho crítico.</p>
+      </div>
+      <span class="slide-badge">ADR-0001 · ADR-0003 · ADR-0008</span>
+    </div>
+    <div class="slide-body">
+      <div class="diagram-box">
+        <svg viewBox="0 0 1120 390" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Arquitetura da Plataforma Interna de Decisão">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="#475569"/>
+            </marker>
+            <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="#2563eb"/>
+            </marker>
+            <marker id="arrGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="#059669"/>
+            </marker>
+          </defs>
+
+          <!-- Zone backgrounds -->
+          <rect x="16" y="16" width="335" height="358" rx="16" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.5"/>
+          <text x="34" y="42" font-size="11" font-weight="800" fill="#1d4ed8" letter-spacing="1">CONTROL PLANE (GOVERNANÇA &amp; AUTORIA)</text>
+
+          <rect x="380" y="16" width="230" height="358" rx="16" fill="#fefce8" stroke="#fde68a" stroke-width="1.5"/>
+          <text x="398" y="42" font-size="11" font-weight="800" fill="#b45309" letter-spacing="1">EVENTOS &amp; ROTEAMENTO</text>
+
+          <rect x="639" y="16" width="465" height="358" rx="16" fill="#f0fdf4" stroke="#bbf7d0" stroke-width="1.5"/>
+          <text x="657" y="42" font-size="11" font-weight="800" fill="#047857" letter-spacing="1">EXECUTION PLANE (ZERO MONGODB · AUTÔNOMO)</text>
+
+          <!-- Users -->
+          <rect x="36" y="64" width="295" height="58" rx="11" fill="#0f172a"/>
+          <text x="183" y="88" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">Portal Único por Tarefa (Angular 22.3)</text>
+          <text x="183" y="107" font-size="10.5" fill="#93c5fd" text-anchor="middle">13 destinos · Editor DMN visual lazy · :4200</text>
+
+          <!-- Control plane -->
+          <rect x="36" y="148" width="295" height="106" rx="11" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+          <text x="183" y="174" font-size="13.5" font-weight="800" fill="#0f172a" text-anchor="middle">control-plane (:8080)</text>
+          <text x="183" y="194" font-size="10.5" fill="#475569" text-anchor="middle">REST + OIDC/JWT + RBAC + 4-Olhos</text>
+          <text x="183" y="211" font-size="10.5" fill="#475569" text-anchor="middle">Sandbox · Análise Estática · Regressão · IA</text>
+          <text x="183" y="228" font-size="10.5" fill="#475569" text-anchor="middle">Outbox Relay (30s) · Analytics · Promoções</text>
+          <text x="183" y="244" font-size="9.5" font-weight="700" fill="#2563eb" text-anchor="middle">Base pura: decision-core (Java 25, 0 deps)</text>
+
+          <!-- MongoDB -->
+          <rect x="36" y="280" width="295" height="74" rx="11" fill="#1e293b"/>
+          <text x="183" y="307" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">MongoDB 8 + GridFS (:27017)</text>
+          <text x="183" y="326" font-size="10" fill="#cbd5e1" text-anchor="middle">plataforma_decisao_db · Modelos ML ≤ 50 MB</text>
+          <text x="183" y="342" font-size="10" fill="#6ee7b7" text-anchor="middle">Multi-tenant lógico (X-Tenant-Id) · TTL automático</text>
+
+          <!-- Kafka -->
+          <rect x="400" y="76" width="190" height="150" rx="12" fill="#b45309"/>
+          <text x="495" y="106" font-size="13.5" font-weight="800" fill="#ffffff" text-anchor="middle">Apache Kafka 4.2.2</text>
+          <text x="495" y="124" font-size="10.5" fill="#fef3c7" text-anchor="middle">KRaft · :9092</text>
+          <line x1="420" y1="136" x2="570" y2="136" stroke="rgba(255,255,255,0.3)"/>
+          <text x="495" y="155" font-size="9.8" fill="#ffffff" text-anchor="middle">• rules.published / kie.rules</text>
+          <text x="495" y="172" font-size="9.8" fill="#ffffff" text-anchor="middle">• experiments.policy / shadow</text>
+          <text x="495" y="189" font-size="9.8" fill="#ffffff" text-anchor="middle">• heartbeat / decisions.audit</text>
+          <text x="495" y="206" font-size="9.8" fill="#fde68a" text-anchor="middle">• input.v1 ↔ evaluated.v1</text>
+
+          <!-- Gateway -->
+          <rect x="400" y="256" width="190" height="96" rx="12" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+          <text x="495" y="282" font-size="12.5" font-weight="800" fill="#0f172a" text-anchor="middle">decision-gateway</text>
+          <text x="495" y="299" font-size="10" fill="#475569" text-anchor="middle">Stateless opcional (:8088)</text>
+          <text x="495" y="317" font-size="9.8" fill="#475569" text-anchor="middle">Circuit Breaker · Rate Limit</text>
+          <text x="495" y="333" font-size="9.8" fill="#2563eb" font-weight="700" text-anchor="middle">DNS K8s / Rotas estáticas</text>
+
+          <!-- Native Runtimes -->
+          <rect x="660" y="68" width="205" height="118" rx="12" fill="#ffffff" stroke="#059669" stroke-width="2"/>
+          <text x="762" y="94" font-size="12.5" font-weight="800" fill="#065f46" text-anchor="middle">engine-runtime</text>
+          <text x="762" y="111" font-size="10" font-weight="700" fill="#059669" text-anchor="middle">NATIVE · :8081+</text>
+          <text x="762" y="130" font-size="9.8" fill="#475569" text-anchor="middle">Decision Table (BigDecimal)</text>
+          <text x="762" y="146" font-size="9.8" fill="#475569" text-anchor="middle">AtomicReference lock-free</text>
+          <text x="762" y="162" font-size="9.8" fill="#475569" text-anchor="middle">ONNX + Enriquec. + Shadow</text>
+
+          <!-- KIE Runtimes -->
+          <rect x="880" y="68" width="205" height="118" rx="12" fill="#ffffff" stroke="#0284c7" stroke-width="2"/>
+          <text x="982" y="94" font-size="12.5" font-weight="800" fill="#075985" text-anchor="middle">kie-engine-runtime</text>
+          <text x="982" y="111" font-size="10" font-weight="700" fill="#0284c7" text-anchor="middle">APACHE_KIE_DMN · :8091+</text>
+          <text x="982" y="130" font-size="9.8" fill="#475569" text-anchor="middle">OMG DMN 1.3–1.5 · DRD/FEEL</text>
+          <text x="982" y="146" font-size="9.8" fill="#475569" text-anchor="middle">Pré-compilação em hot-reload</text>
+          <text x="982" y="162" font-size="9.8" fill="#475569" text-anchor="middle">PMML + ONNX + Enriquec.</text>
+
+          <!-- Consumers -->
+          <rect x="660" y="216" width="205" height="62" rx="10" fill="#0f172a"/>
+          <text x="762" y="242" font-size="11.5" font-weight="700" fill="#ffffff" text-anchor="middle">Sistemas Consumidores</text>
+          <text x="762" y="260" font-size="9.8" fill="#93c5fd" text-anchor="middle">REST direto, Gateway ou Kafka</text>
+
+          <!-- External APIs -->
+          <rect x="880" y="216" width="205" height="62" rx="10" fill="#ffffff" stroke="#64748b" stroke-dasharray="5 3" stroke-width="1.6"/>
+          <text x="982" y="242" font-size="11.5" font-weight="700" fill="#334155" text-anchor="middle">APIs Externas</text>
+          <text x="982" y="260" font-size="9.8" fill="#64748b" text-anchor="middle">Anti-SSRF · Cache · Fallback</text>
+
+          <!-- Satellite Repos -->
+          <rect x="660" y="300" width="425" height="54" rx="10" fill="#dcfce7" stroke="#86efac"/>
+          <text x="872" y="323" font-size="11" font-weight="800" fill="#065f46" text-anchor="middle">Modelo Portal-First — 1 Deployment por ENGINE_KEY (Kubernetes Multi-Nó)</text>
+          <text x="872" y="340" font-size="9.8" fill="#166534" text-anchor="middle">Satélites oficiais: Asabiel/motor-exemplo (NATIVE) · Asabiel/motor-exemplo-dm (DMN)</text>
+
+          <!-- Arrows -->
+          <line x1="183" y1="122" x2="183" y2="146" stroke="#2563eb" stroke-width="2" marker-end="url(#arrBlue)"/>
+          <line x1="183" y1="254" x2="183" y2="278" stroke="#475569" stroke-width="2" marker-end="url(#arr)" marker-start="url(#arr)"/>
+          <line x1="331" y1="185" x2="398" y2="155" stroke="#2563eb" stroke-width="2" marker-end="url(#arrBlue)" marker-start="url(#arrBlue)"/>
+          <line x1="590" y1="130" x2="658" y2="122" stroke="#059669" stroke-width="2" marker-end="url(#arrGreen)" marker-start="url(#arrGreen)"/>
+          <path d="M590,104 Q730,44 878,94" fill="none" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arrBlue)"/>
+          <line x1="590" y1="295" x2="658" y2="256" stroke="#475569" stroke-width="1.8" marker-start="url(#arr)"/>
+          <path d="M590,275 L648,275 L648,162 L658,162" fill="none" stroke="#059669" stroke-width="1.8" marker-end="url(#arrGreen)"/>
+          <path d="M762,216 L762,188" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)"/>
+          <path d="M982,216 L982,188" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+        </svg>
+      </div>
+      <div class="callout">
+        <span><strong>Zero-Drift garantido:</strong> Sandbox e runtimes executam exatamente os mesmos motores (<code>decision-core</code> / <code>kie-dmn-core:10.2.0</code>).</span>
+        <span class="code-chip">11 ADRs · 5 módulos Maven + Portal Angular</span>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Plataforma Interna de Decisão · Arquitetura de Containers</span>
+      <span>Slide 3 / 12</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: DOIS PARADIGMAS DE MOTOR -->
+  <section class="slide" data-title="Dois Paradigmas de Motor">
+    <div class="slide-header">
+      <div>
+        <span class="eyebrow">Especialização por Domínio</span>
+        <h2 class="slide-title">Dois tipos de motor convivendo no mesmo ecossistema</h2>
+        <p class="slide-subtitle">Times escolhem simplicidade e altíssima velocidade nativa ou expressividade visual no padrão internacional OMG DMN — sem colisão de chaves.</p>
+      </div>
+      <span class="slide-badge">RN-013 · RN-014 · RN-015</span>
+    </div>
+    <div class="slide-body">
+      <div class="grid-2">
+        <div class="card card--accent-green">
+          <div class="card-tag card-tag--green">ENGINE_TYPE: NATIVE · engine-runtime</div>
+          <h3 class="card-title">Motores Nativos (Tabelas de Decisão)</h3>
+          <p style="margin-bottom:0.75rem;">Ideal para regras tabulares diretas de altíssima vazão e latência sub-milissegundo.</p>
+          <ul class="list">
+            <li><strong>Tipos e precisão:</strong> <code>STRING</code>, <code>NUMBER</code> (<code>BigDecimal</code>/<code>Decimal128</code> exato), <code>BOOLEAN</code> e <code>LIST</code> com flag <code>pii</code>.</li>
+            <li><strong>Políticas de acerto:</strong> <code>FIRST</code> e <code>PRIORITY</code> com desempate determinístico por ordem, regra <em>fallback</em> única e <code>defaultOutput</code>.</li>
+            <li><strong>Proteção contratual (RN-011):</strong> bloqueia remoção/alteração de campos referenciados no rascunho ativo.</li>
+            <li><strong>Performance comprovada:</strong> <strong>18,2 µs</strong> médios de avaliação interna e <strong>802,8 dec/s</strong> sustentados via Kafka.</li>
+            <li><strong>ML integrado:</strong> inferência <code>ONNX</code> pure-Java em memória antes da tabela.</li>
+          </ul>
+        </div>
+        <div class="card card--accent-blue">
+          <div class="card-tag">ENGINE_TYPE: APACHE_KIE_DMN · kie-engine-runtime</div>
+          <h3 class="card-title">Motores Padrão OMG DMN (Apache KIE 10.2)</h3>
+          <p style="margin-bottom:0.75rem;">Ideal para decisões encadeadas complexas, scorecards e interoperabilidade com o mercado.</p>
+          <ul class="list">
+            <li><strong>Modelagem visual real:</strong> editor <code>@kie-tools/dmn-editor-standalone</code> carregado sob demanda (<em>iframe</em> lazy) com aba XML sincronizada.</li>
+            <li><strong>Poder expressivo:</strong> DMN 1.3–1.5, grafos <code>DRD</code> multi-nó, linguagem <code>FEEL</code> (datas/listas), <em>Scorecards</em> <code>COLLECT SUM</code> e avaliação parcial (<code>decisionNames</code>).</li>
+            <li><strong>Pré-compilação fora do caminho crítico (RN-015):</strong> compila no bootstrap/<em>hot-reload</em> mantendo avaliação quente em memória.</li>
+            <li><strong>Hardening XML:</strong> anti-XXE estrito (bloqueia <code>DOCTYPE</code>/<code>ENTITY</code>) e teto de <code>512 KB</code>.</li>
+            <li><strong>ML integrado:</strong> inferência <code>PMML</code> e <code>ONNX</code> pure-Java antes do DRD.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="callout">
+        <span><strong>Coexistência comprovada (VAR-02.1):</strong> a mesma <code>engineKey</code> pode rodar simultaneamente em <code>NATIVE</code> e <code>APACHE_KIE_DMN</code> graças à chave composta <code>(tenantId, engineType, engineKey)</code>.</span>
+        <span class="code-chip">0 colisões · MongoDB, Kafka e Topologia</span>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Plataforma Interna de Decisão · Paradigmas de Execução</span>
+      <span>Slide 4 / 12</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: AS 8 CAPACIDADES -->
+  <section class="slide" data-title="As 8 Capacidades da Plataforma">
+    <div class="slide-header">
+      <div>
+        <span class="eyebrow">Escopo Funcional Completo</span>
+        <h2 class="slide-title">As 8 capacidades entregues em produção</h2>
+        <p class="slide-subtitle">Documentação técnica dedicada em <code>docs/funcionalidades/01..08</code> cobrindo do cadastro à operação multi-nó em nuvem.</p>
+      </div>
+      <span class="slide-badge">EP-001 .. EP-011</span>
+    </div>
+    <div class="slide-body">
+      <div class="grid-4">
+        <div class="card card--compact card--accent-green">
+          <div class="card-tag card-tag--green">01 · NATIVE</div>
+          <h3 class="card-title" style="font-size:0.93rem;">Motores Nativos</h3>
+          <p>Catálogo tipado, tabelas <code>FIRST</code>/<code>PRIORITY</code>, trava RN-011, versionamento imutável, diff e rollback em 1 clique.</p>
+        </div>
+        <div class="card card--compact card--accent-blue">
+          <div class="card-tag">02 · OMG DMN</div>
+          <h3 class="card-title" style="font-size:0.93rem;">Apache KIE DMN</h3>
+          <p>Área dedicada, editor visual DRD lazy, XML anti-XXE, <em>Scorecards</em> <code>COLLECT SUM</code> e pré-compilação no runtime.</p>
+        </div>
+        <div class="card card--compact card--accent-violet">
+          <div class="card-tag card-tag--violet">03 · QUALIDADE &amp; IA</div>
+          <h3 class="card-title" style="font-size:0.93rem;">Simulação &amp; Autoria IA</h3>
+          <p>Sandbox <em>read-only</em>, contrafactual, análise estática (gaps/overlaps), regressão gate, <em>What-If</em> e IA só em <code>DRAFT</code>.</p>
+        </div>
+        <div class="card card--compact card--accent-amber">
+          <div class="card-tag card-tag--amber">04 · EXECUÇÃO</div>
+          <h3 class="card-title" style="font-size:0.93rem;">Gateway &amp; Streaming</h3>
+          <p>Runtimes isolados, autonomia offline, <code>decision-gateway (:8088)</code> com CB/RL e Kafka assíncrono particionado.</p>
+        </div>
+        <div class="card card--compact card--accent-blue">
+          <div class="card-tag">05 · HÍBRIDO</div>
+          <h3 class="card-title" style="font-size:0.93rem;">Conectores, ML &amp; A/B</h3>
+          <p>Enriquecimento HTTP anti-SSRF com cache/fallback, modelos <code>ONNX</code>/<code>PMML</code> e experimentos <code>SHADOW</code>/<code>SPLIT</code>.</p>
+        </div>
+        <div class="card card--compact card--accent-rose">
+          <div class="card-tag card-tag--rose">06 · LGPD</div>
+          <h3 class="card-title" style="font-size:0.93rem;">Auditoria &amp; Analytics</h3>
+          <p>Mascaramento na origem (<code>REDACT</code>/<code>SHA256</code>), <em>Decision Trace</em> visual, <em>hit-rate</em>, regras mortas e alertas de <em>drift</em>.</p>
+        </div>
+        <div class="card card--compact card--accent-amber">
+          <div class="card-tag card-tag--amber">07 · ENTERPRISE</div>
+          <h3 class="card-title" style="font-size:0.93rem;">Governança &amp; GitOps</h3>
+          <p>OIDC/JWT, RBAC, 4-olhos (<em>Maker-Checker</em>), multi-tenancy lógico, pacotes assinados <code>DEV→HML→PRD</code> e webhooks Git.</p>
+        </div>
+        <div class="card card--compact card--accent-green">
+          <div class="card-tag card-tag--green">08 · OPERAÇÃO</div>
+          <h3 class="card-title" style="font-size:0.93rem;">Observabilidade &amp; K8s</h3>
+          <p>Painel <code>/overview</code>, Topologia ao vivo, Continuidade por nó, leitor de evidências local e Kustomize multi-nó.</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Plataforma Interna de Decisão · Catálogo de Capacidades</span>
+      <span>Slide 5 / 12</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: CICLO DE VIDA SEGURO -->
+  <section class="slide" data-title="Ciclo de Vida Seguro da Regra">
+    <div class="slide-header">
+      <div>
+        <span class="eyebrow">Qualidade Preventiva &amp; Governança</span>
+        <h2 class="slide-title">Do rascunho à produção em 7 etapas sem deploy</h2>
+        <p class="slide-subtitle">Cada regra passa por controles preventivos automáticos e revisão humana antes de atingir um único cliente real — com reversão instantânea garantida.</p>
+      </div>
+      <span class="slide-badge">RN-019 · RN-020 · RN-021 · RN-022</span>
+    </div>
+    <div class="slide-body">
+      <div class="lifecycle">
+        <div class="step">
+          <span class="step__num">1</span>
+          <div class="step__title">Autoria + IA em Rascunho</div>
+          <div class="step__desc">Edição visual ou assistente IA que mascara PII (<code>[REDACTED_*]</code>) e atua exclusivamente em <code>DRAFT</code>.</div>
+          <span class="step__meta">RN-030</span>
+        </div>
+        <div class="step">
+          <span class="step__num">2</span>
+          <div class="step__title">Análise Estática</div>
+          <div class="step__desc">Detecta <em>gaps</em>, sobreposições, regras inalcançáveis e condições redundantes (consultivo ou gate bloqueante).</div>
+          <span class="step__meta">RN-020</span>
+        </div>
+        <div class="step">
+          <span class="step__num">3</span>
+          <div class="step__title">Sandbox &amp; Contrafactual</div>
+          <div class="step__desc">Testa <code>DRAFT</code> vs <code>vN</code> sem afetar métricas de produção; explica o menor ajuste que muda o resultado.</div>
+          <span class="step__meta">RN-004 · RN-030</span>
+        </div>
+        <div class="step">
+          <span class="step__num">4</span>
+          <div class="step__title">Gate de Regressão</div>
+          <div class="step__desc">Importa <code>.json</code>, <code>.csv</code> e <code>.scesim</code>; bloqueia publicação se o rascunho mudar após a última execução.</div>
+          <span class="step__meta">RN-021</span>
+        </div>
+        <div class="step">
+          <span class="step__num">5</span>
+          <div class="step__title">Backtesting What-If</div>
+          <div class="step__desc">Compara versão atual vs proposta sobre amostras históricas ou CSV, gerando matriz de transição e impacto.</div>
+          <span class="step__meta">RN-024</span>
+        </div>
+        <div class="step">
+          <span class="step__num">6</span>
+          <div class="step__title">Aprovação 4-Olhos</div>
+          <div class="step__desc">Fluxo <em>Maker-Checker</em> com RBAC estrito, proibição de autoaprovação e invalidação em edição concorrente.</div>
+          <span class="step__meta">RN-022</span>
+        </div>
+        <div class="step">
+          <span class="step__num">7</span>
+          <div class="step__title">Publicação &amp; Rollback</div>
+          <div class="step__desc">Snapshot imutável SHA-256 + Outbox Kafka → <em>hot-reload</em> nos pods. Rollback em 1 clique gera <code>vN+1</code>.</div>
+          <span class="step__meta">RN-006 · RN-019</span>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="card card--compact">
+          <div class="card-title" style="font-size:0.9rem;">Zero risco de IA em produção</div>
+          <p>Nenhum modelo LLM é chamado nos runtimes de execução; sugestões são validadas deterministicamente e nunca publicadas sozinhas.</p>
+        </div>
+        <div class="card card--compact">
+          <div class="card-title" style="font-size:0.9rem;">Idempotência &amp; imutabilidade</div>
+          <p><code>Idempotency-Key</code> (TTL 24h) evita publicações duplicadas; tentativas de <code>PUT/PATCH/DELETE</code> em versões publicadas retornam <code>405</code>.</p>
+        </div>
+        <div class="card card--compact">
+          <div class="card-title" style="font-size:0.9rem;">Diff estrutural completo</div>
+          <p>Compara <code>v1 → v2</code> ou <code>vN → DRAFT</code> exibindo alterações em contratos, regras ou XML DMN antes da aprovação final.</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Plataforma Interna de Decisão · Ciclo de Vida da Decisão</span>
+      <span>Slide 6 / 12</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: DECISION INTELLIGENCE HÍBRIDA -->
+  <section class="slide" data-title="Decision Intelligence Híbrida">
+    <div class="slide-header">
+      <div>
+        <span class="eyebrow">Decisão Híbrida &amp; Experimentação</span>
+        <h2 class="slide-title">Pipeline em memória: Dados + ML + Regras + A/B</h2>
+        <p class="slide-subtitle">Uma única chamada de decisão combina enriquecimento externo seguro, inferência preditiva e avaliação determinística — com experimentação controlada.</p>
+      </div>
+      <span class="slide-badge">RN-023 · RN-028 · RN-029</span>
+    </div>
+    <div class="slide-body">
+      <div class="diagram-box" style="max-height:220px;">
+        <svg viewBox="0 0 1100 175" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pipeline de execução híbrida">
+          <defs>
+            <marker id="arrPipe" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,1 L9,5 L0,9 z" fill="#2563eb"/>
+            </marker>
+          </defs>
+          <!-- Node 1 -->
+          <rect x="14" y="28" width="180" height="92" rx="12" fill="#0f172a"/>
+          <text x="104" y="59" font-size="11" font-weight="700" fill="#38bdf8" text-anchor="middle">ENTRADA</text>
+          <text x="104" y="80" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">REST / Gateway</text>
+          <text x="104" y="98" font-size="10.5" fill="#cbd5e1" text-anchor="middle">ou Kafka input.v1</text>
+
+          <line x1="194" y1="74" x2="226" y2="74" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arrPipe)"/>
+
+          <!-- Node 2 -->
+          <rect x="230" y="28" width="192" height="92" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+          <text x="326" y="54" font-size="10" font-weight="800" fill="#1d4ed8" text-anchor="middle">1 · ENRIQUECIMENTO</text>
+          <text x="326" y="75" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">Conectores HTTP</text>
+          <text x="326" y="94" font-size="9.5" fill="#475569" text-anchor="middle">Anti-SSRF · Skip-if-Present</text>
+          <text x="326" y="108" font-size="9.5" fill="#475569" text-anchor="middle">Cache TTL · Fail-Open/Closed</text>
+
+          <line x1="422" y1="74" x2="454" y2="74" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arrPipe)"/>
+
+          <!-- Node 3 -->
+          <rect x="458" y="28" width="188" height="92" rx="12" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+          <text x="552" y="54" font-size="10" font-weight="800" fill="#6d28d9" text-anchor="middle">2 · MODELOS ML</text>
+          <text x="552" y="75" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">Inferência Pure-Java</text>
+          <text x="552" y="94" font-size="9.5" fill="#475569" text-anchor="middle">ONNX (Nativo e DMN)</text>
+          <text x="552" y="108" font-size="9.5" fill="#475569" text-anchor="middle">PMML (DMN) · GridFS ≤ 50 MB</text>
+
+          <line x1="646" y1="74" x2="678" y2="74" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arrPipe)"/>
+
+          <!-- Node 4 -->
+          <rect x="682" y="28" width="188" height="92" rx="12" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+          <text x="776" y="54" font-size="10" font-weight="800" fill="#b45309" text-anchor="middle">3 · EXPERIMENTO</text>
+          <text x="776" y="75" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">Champion / Challenger</text>
+          <text x="776" y="94" font-size="9.5" fill="#475569" text-anchor="middle">SHADOW (0 impacto)</text>
+          <text x="776" y="108" font-size="9.5" fill="#475569" text-anchor="middle">SPLIT determinístico (%)</text>
+
+          <line x1="870" y1="74" x2="902" y2="74" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arrPipe)"/>
+
+          <!-- Node 5 -->
+          <rect x="906" y="28" width="180" height="92" rx="12" fill="#f0fdf4" stroke="#059669" stroke-width="2"/>
+          <text x="996" y="54" font-size="10" font-weight="800" fill="#047857" text-anchor="middle">4 · DECISÃO</text>
+          <text x="996" y="75" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">Tabela / DMN</text>
+          <text x="996" y="94" font-size="9.5" fill="#475569" text-anchor="middle">Lock-free em memória</text>
+          <text x="996" y="108" font-size="9.5" fill="#059669" font-weight="700" text-anchor="middle">Resposta + appliedModels[]</text>
+
+          <!-- Async side output -->
+          <path d="M996,120 L996,150 L550,150" fill="none" stroke="#64748b" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrPipe)"/>
+          <rect x="260" y="136" width="286" height="28" rx="8" fill="#f1f5f9" stroke="#cbd5e1"/>
+          <text x="403" y="154" font-size="9.8" font-weight="700" fill="#334155" text-anchor="middle">Filas não-bloqueantes → audit.v1 (LGPD) &amp; shadow.v1</text>
+        </svg>
+      </div>
+      <div class="grid-3">
+        <div class="card card--accent-blue">
+          <h3 class="card-title">Enriquecimento resiliente</h3>
+          <p>Se o atributo já vier no payload, não faz chamada HTTP (<em>skip-if-present</em>). Quando externo falha, aplica <code>FAIL_OPEN_DEFAULT</code> (com warning) ou <code>503 FAIL_CLOSED</code> conforme política.</p>
+        </div>
+        <div class="card card--accent-violet">
+          <h3 class="card-title">ML versionado sem Python em prod</h3>
+          <p>Modelos <code>ONNX</code> e <code>PMML</code> ficam no GridFS do Control Plane e são baixados com verificação SHA-256 pelos runtimes, executando em Java puro com telemetria por modelo.</p>
+        </div>
+        <div class="card card--accent-amber">
+          <h3 class="card-title">Evolução sem sustos</h3>
+          <p>Em <strong>Shadow Mode</strong>, a versão candidata avalia em paralelo e grava divergências sem afetar o cliente. Em <strong>Split</strong>, a mesma <code>routingKey</code> cai sempre na mesma variante e a vencedora é promovida para <code>vN+1</code>.</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Plataforma Interna de Decisão · Decision Intelligence Híbrida</span>
+      <span>Slide 7 / 12</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: SEGURANÇA, LGPD E GOVERNANÇA -->
+  <section class="slide" data-title="Segurança, LGPD e Governança">
+    <div class="slide-header">
+      <div>
+        <span class="eyebrow">Segurança &amp; Conformidade</span>
+        <h2 class="slide-title">Segurança em profundidade e LGPD desde a origem</h2>
+        <p class="slide-subtitle">Controles obrigatórios em nível de arquitetura para atender requisitos bancários, auditoria regulatória e segregação multi-tenant.</p>
+      </div>
+      <span class="slide-badge">ADR-0005 · ADR-0009 · ADR-012</span>
+    </div>
+    <div class="slide-body">
+      <div class="grid-2">
+        <div class="card card--accent-blue">
+          <div class="card-tag">IDENTIDADE &amp; ACESSO</div>
+          <h3 class="card-title">OIDC/JWT, RBAC e 4-Olhos</h3>
+          <ul class="list">
+            <li>5 papéis segregados: <code>VIEWER</code>, <code>AUTHOR</code>, <code>APPROVER</code>, <code>OPERATOR</code> e <code>ADMIN</code>.</li>
+            <li><code>ProdSecurityGuard</code> impede subida em produção com segurança desabilitada (<em>fail-fast</em>).</li>
+            <li>Identidade sempre extraída do JWT (ignora cabeçalhos forjados); autoaprovação bloqueada (<code>403</code>).</li>
+          </ul>
+        </div>
+        <div class="card card--accent-rose">
+          <div class="card-tag card-tag--rose">PRIVACIDADE &amp; AUDITORIA</div>
+          <h3 class="card-title">LGPD na origem e Decision Trace</h3>
+          <ul class="list">
+            <li>Mascaramento executado <strong>no runtime</strong> antes de publicar no Kafka: <code>REDACT</code> (<code>"***"</code>) ou <code>SHA256_HASH</code> salgado.</li>
+            <li><em>Decision Trace</em> individual por <code>decisionId</code> exibindo cada condição e regra avaliada, com TTL por motor.</li>
+            <li><em>Decision Analytics</em> (hit-rate, regras mortas e alertas de <em>drift</em>) exclui tráfego <code>SHADOW</code> e campos PII.</li>
+          </ul>
+        </div>
+        <div class="card card--accent-amber">
+          <div class="card-tag card-tag--amber">MULTI-TENANCY &amp; GITOPS</div>
+          <h3 class="card-title">Isolamento lógico e promoção assinada</h3>
+          <ul class="list">
+            <li>Validação <em>fail-closed</em> de <code>X-Tenant-Id</code> contra claims JWT em MongoDB, Kafka e Portal.</li>
+            <li>Pacotes de promoção <code>DEV → HML → PRD</code> assinados com <code>Ed25519</code> / <code>HMAC-SHA256</code> e checagem de dependências.</li>
+            <li>Webhooks GitOps autenticados por HMAC <em>constant-time</em>, idempotentes por <code>commitSha</code> (sempre entram como <code>DRAFT</code>/CR).</li>
+          </ul>
+        </div>
+        <div class="card card--accent-green">
+          <div class="card-tag card-tag--green">HARDENING TÉCNICO</div>
+          <h3 class="card-title">Defesa contra vetores comuns</h3>
+          <ul class="list">
+            <li><strong>Anti-XXE</strong> no parser DMN e bloqueio prévio de <code>DOCTYPE</code>/<code>ENTITY</code>.</li>
+            <li><strong>Anti-SSRF pós-DNS</strong> bloqueando IPs privados/metadata (<code>169.254.169.254</code>) e <code>Redirect.NEVER</code>.</li>
+            <li>Tetos estritos de payload: <code>64 KB</code> (avaliação), <code>512 KB</code> (XML DMN), <code>50 MB</code> (ML) e sanitização anti-CSV Injection.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Plataforma Interna de Decisão · Segurança &amp; Governança</span>
+      <span>Slide 8 / 12</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: OPERAÇÃO E PRONTIDÃO KUBERNETES -->
+  <section class="slide" data-title="Operação &amp; Kubernetes Multi-Nó">
+    <div class="slide-header">
+      <div>
+        <span class="eyebrow">Operação &amp; Nuvem</span>
+        <h2 class="slide-title">Portal por tarefa e prontidão Kubernetes multi-nó</h2>
+        <p class="slide-subtitle">Da investigação rápida de incidentes à operação contínua em AKS/EKS com manifestos Kustomize e repositórios satélites oficiais.</p>
+      </div>
+      <span class="slide-badge">EP-010 · EP-011 · RN-018</span>
+    </div>
+    <div class="slide-body">
+      <div class="grid-3">
+        <div class="card card--accent-blue">
+          <div class="card-tag">PORTAL POR TAREFA</div>
+          <h3 class="card-title">Operação orientada a incidentes</h3>
+          <ul class="list">
+            <li><strong><code>/overview</code>:</strong> saúde consolidada por motor destacando instâncias <code>OFFLINE</code> ou <code>DEFASADAS</code>.</li>
+            <li><strong><code>/topology</code>:</strong> filtros por URL, recorte HTTP/Kafka, <code>executionsLastMinute</code> e p95/p99 da rodada.</li>
+            <li><strong><code>/continuity</code>:</strong> distribuição de réplicas por nó Kubernetes e progresso de convergência.</li>
+            <li><strong><code>/evidence</code>:</strong> leitura local no navegador de relatórios Kind (zero upload HTTP).</li>
+          </ul>
+        </div>
+        <div class="card card--accent-green">
+          <div class="card-tag card-tag--green">KUBERNETES MULTI-NÓ</div>
+          <h3 class="card-title">Alta disponibilidade nativa</h3>
+          <ul class="list">
+            <li>Containers multi-stage <strong>JRE 25 não-root</strong> (<code>UID/GID 10001</code>, <code>readOnlyRootFilesystem: true</code>).</li>
+            <li>Probes desacopladas: <code>liveness</code> (sempre UP) vs <code>readiness</code> (aguarda snapshot inicial).</li>
+            <li><code>preStop</code> + <em>graceful shutdown</em> (30s / 45s) e sinalização <code>SHUTDOWN</code> monotônica.</li>
+            <li>Kustomize <code>base/</code> + <code>overlays/{dev,prod}</code> com <strong>HPA, PDB, AntiAffinity e Prometheus</strong>.</li>
+          </ul>
+        </div>
+        <div class="card card--accent-amber">
+          <div class="card-tag card-tag--amber">MODELO PORTAL-FIRST</div>
+          <h3 class="card-title">Aceleradores prontos (GitOps)</h3>
+          <ul class="list">
+            <li><strong><code>motor-exemplo</code>:</strong> template de produção para motores <code>NATIVE</code> (<code>engine-runtime</code>).</li>
+            <li><strong><code>motor-exemplo-dm</code>:</strong> template de produção para motores <code>APACHE_KIE_DMN</code> (<code>kie-engine-runtime</code>).</li>
+            <li>Cada novo domínio nasce apenas configurando <code>ENGINE_KEY</code>, sem reescrever infraestrutura.</li>
+            <li>Governança anti-drift documentada em <code>docs/repositorios-exemplo-producao.md</code>.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="callout">
+        <span><strong>Outbox resiliente em múltiplas réplicas:</strong> <em>claim lease</em> atômico de <code>30s</code> via MongoDB <code>findAndModify</code> impede publicação duplicada entre pods do Control Plane.</span>
+        <span class="code-chip">Heartbeat TTL 30s · Fan-out exclusivo</span>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Plataforma Interna de Decisão · Operação &amp; Continuidade</span>
+      <span>Slide 9 / 12</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: DESEMPENHO COMPROVADO (BENCHMARKS REAIS) -->
+  <section class="slide" data-title="Desempenho Comprovado">
+    <div class="slide-header">
+      <div>
+        <span class="eyebrow">Evidências Reais de Performance</span>
+        <h2 class="slide-title">Disparo Kafka de 5 minutos: 244.248 decisões, 0 perdas</h2>
+        <p class="slide-subtitle">Medição real em ambiente local com <code>demo-cat1-credito-nativo</code> (5 partições, <code>concurrency=5</code>, <code>maxInFlight=2048</code>) em 01/01/2027.</p>
+      </div>
+      <span class="slide-badge">Run ID: c54d221d · 304,26 s</span>
+    </div>
+    <div class="slide-body">
+      <div class="kpi-strip kpi-strip--4">
+        <div class="kpi">
+          <div class="kpi__val kpi__val--green">802,77</div>
+          <div class="kpi__label">dec/s média sustentada</div>
+          <div class="kpi__sub">48.166 decisões por minuto</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi__val">1.117,67</div>
+          <div class="kpi__label">dec/s de pico (janela 150s)</div>
+          <div class="kpi__sub">executionsLastMinute: 61.289</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi__val kpi__val--amber">0 / 0 / 0</div>
+          <div class="kpi__label">Erros / Ausentes / Duplicatas</div>
+          <div class="kpi__sub">244.248 enviadas = 244.248 recebidas</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi__val kpi__val--navy">18,2 µs</div>
+          <div class="kpi__label">Avaliação interna do motor</div>
+          <div class="kpi__sub">REST US-008: 11,90 ms avg / 14,01 ms p95</div>
+        </div>
+      </div>
+
+      <div class="split-60-40">
+        <div class="diagram-box" style="flex-direction:column;align-items:stretch;padding:0.9rem 1.15rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
+            <span style="font-size:0.86rem;font-weight:700;color:var(--navy-800);">Vazão por janela de 30s (decisões/s) — Barra: janela · Linha: média acumulada</span>
+            <span style="font-family:var(--mono);font-size:0.72rem;color:var(--slate-500);">Kafka 4.2.2 KRaft · 5 partições</span>
+          </div>
+          <svg viewBox="0 0 680 215" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Gráfico de vazão Kafka por janela de 30s">
+            <!-- Horizontal gridlines (max = 1200) -->
+            <line x1="46" y1="20" x2="660" y2="20" stroke="#e2e8f0" stroke-width="1"/>
+            <text x="40" y="24" font-size="9.5" fill="#64748b" text-anchor="end">1200</text>
+            <line x1="46" y1="58" x2="660" y2="58" stroke="#e2e8f0" stroke-width="1"/>
+            <text x="40" y="62" font-size="9.5" fill="#64748b" text-anchor="end">900</text>
+            <line x1="46" y1="96" x2="660" y2="96" stroke="#e2e8f0" stroke-width="1"/>
+            <text x="40" y="100" font-size="9.5" fill="#64748b" text-anchor="end">600</text>
+            <line x1="46" y1="134" x2="660" y2="134" stroke="#e2e8f0" stroke-width="1"/>
+            <text x="40" y="138" font-size="9.5" fill="#64748b" text-anchor="end">300</text>
+            <line x1="46" y1="172" x2="660" y2="172" stroke="#94a3b8" stroke-width="1.2"/>
+            <text x="40" y="176" font-size="9.5" fill="#64748b" text-anchor="end">0</text>
+
+            <!-- Scale: y = 172 - (val / 1200) * 152 -->
+            <!-- Bars (10 windows): 204.9, 563.5, 896.0, 938.7, 1117.7, 819.2, 988.2, 991.4, 879.2, 650.6 -->
+            <rect x="60"  y="146" width="38" height="26"  rx="4" fill="#60a5fa"/>
+            <rect x="120" y="101" width="38" height="71"  rx="4" fill="#3b82f6"/>
+            <rect x="180" y="59"  width="38" height="113" rx="4" fill="#2563eb"/>
+            <rect x="240" y="53"  width="38" height="119" rx="4" fill="#2563eb"/>
+            <rect x="300" y="30"  width="38" height="142" rx="4" fill="#10b981"/>
+            <rect x="360" y="68"  width="38" height="104" rx="4" fill="#2563eb"/>
+            <rect x="420" y="47"  width="38" height="125" rx="4" fill="#2563eb"/>
+            <rect x="480" y="46"  width="38" height="126" rx="4" fill="#2563eb"/>
+            <rect x="540" y="61"  width="38" height="111" rx="4" fill="#2563eb"/>
+            <rect x="600" y="90"  width="38" height="82"  rx="4" fill="#3b82f6"/>
+
+            <!-- Bar labels -->
+            <text x="79"  y="141" font-size="8.8" font-weight="700" fill="#1e293b" text-anchor="middle">205</text>
+            <text x="139" y="96"  font-size="8.8" font-weight="700" fill="#1e293b" text-anchor="middle">564</text>
+            <text x="199" y="54"  font-size="8.8" font-weight="700" fill="#1e293b" text-anchor="middle">896</text>
+            <text x="259" y="48"  font-size="8.8" font-weight="700" fill="#1e293b" text-anchor="middle">939</text>
+            <text x="319" y="25"  font-size="9.2" font-weight="800" fill="#047857" text-anchor="middle">1118</text>
+            <text x="379" y="63"  font-size="8.8" font-weight="700" fill="#1e293b" text-anchor="middle">819</text>
+            <text x="439" y="42"  font-size="8.8" font-weight="700" fill="#1e293b" text-anchor="middle">988</text>
+            <text x="499" y="41"  font-size="8.8" font-weight="700" fill="#1e293b" text-anchor="middle">991</text>
+            <text x="559" y="56"  font-size="8.8" font-weight="700" fill="#1e293b" text-anchor="middle">879</text>
+            <text x="619" y="85"  font-size="8.8" font-weight="700" fill="#1e293b" text-anchor="middle">651</text>
+
+            <!-- Cumulative average line: 203.7, 383.7, 554.5, 650.6, 744.1, 756.5, 789.7, 814.6, 821.3, 802.8 -->
+            <polyline fill="none" stroke="#f59e0b" stroke-width="2.8" stroke-linejoin="round"
+              points="79,146 139,123 199,102 259,90 319,78 379,76 439,72 499,69 559,68 619,70"/>
+            <circle cx="79" cy="146" r="3.5" fill="#f59e0b"/>
+            <circle cx="199" cy="102" r="3.5" fill="#f59e0b"/>
+            <circle cx="319" cy="78" r="3.5" fill="#f59e0b"/>
+            <circle cx="439" cy="72" r="3.5" fill="#f59e0b"/>
+            <circle cx="559" cy="68" r="3.5" fill="#f59e0b"/>
+            <circle cx="619" cy="70" r="4.2" fill="#d97706" stroke="#fff" stroke-width="1.2"/>
+
+            <!-- X labels -->
+            <text x="79"  y="190" font-size="9.5" fill="#475569" text-anchor="middle">30s</text>
+            <text x="139" y="190" font-size="9.5" fill="#475569" text-anchor="middle">60s</text>
+            <text x="199" y="190" font-size="9.5" fill="#475569" text-anchor="middle">90s</text>
+            <text x="259" y="190" font-size="9.5" fill="#475569" text-anchor="middle">120s</text>
+            <text x="319" y="190" font-size="9.5" fill="#047857" font-weight="700" text-anchor="middle">150s</text>
+            <text x="379" y="190" font-size="9.5" fill="#475569" text-anchor="middle">180s</text>
+            <text x="439" y="190" font-size="9.5" fill="#475569" text-anchor="middle">210s</text>
+            <text x="499" y="190" font-size="9.5" fill="#475569" text-anchor="middle">240s</text>
+            <text x="559" y="190" font-size="9.5" fill="#475569" text-anchor="middle">270s</text>
+            <text x="619" y="190" font-size="9.5" fill="#475569" text-anchor="middle">300s</text>
+
+            <!-- Legend -->
+            <rect x="46" y="200" width="12" height="8" rx="2" fill="#2563eb"/>
+            <text x="63" y="208" font-size="9.2" fill="#475569">Vazão da janela (30s)</text>
+            <rect x="196" y="200" width="12" height="8" rx="2" fill="#10b981"/>
+            <text x="213" y="208" font-size="9.2" fill="#475569">Pico (1.117,7 dec/s)</text>
+            <line x1="336" y1="204" x2="356" y2="204" stroke="#f59e0b" stroke-width="2.6"/>
+            <text x="362" y="208" font-size="9.2" fill="#475569">Média acumulada (802,8 dec/s final)</text>
+          </svg>
+        </div>
+
+        <div class="card" style="display:flex;flex-direction:column;gap:0.7rem;">
+          <h3 class="card-title" style="margin:0;">Outros benchmarks do projeto</h3>
+          <table class="exec-table">
+            <thead>
+              <tr><th>Cenário</th><th>Resultado</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>REST Nativo</strong> (<code>US-008</code>)</td><td>11,90 ms avg · 14,01 ms p95</td></tr>
+              <tr><td><strong>Hot-reload Kafka</strong> (<code>US-008</code>)</td><td>16,84 – 24,52 ms convergência</td></tr>
+              <tr><td><strong>Rollback DMN</strong> (<code>VAR-02.4</code>)</td><td>76,3 ms pré-compilação</td></tr>
+              <tr><td><strong>Demo 4 Motores</strong> (JMeter)</td><td>50 TPS × 4 = 200 TPS (5 min)</td></tr>
+            </tbody>
+          </table>
+          <p style="font-size:0.77rem;color:var(--slate-500);line-height:1.4;">
+            <strong>Nota sobre latência E2E do disparo:</strong> p50 de <code>2,36 s</code> ocorreu por saturação intencional de fila (<code>maxInFlight=2048</code>) em broker single-node local; o cálculo da regra levou apenas <strong><code>0,0182 ms</code></strong>.
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Plataforma Interna de Decisão · Resultados Medidos (evidencias-demo/vazao-kafka-cat1-20270101-172838)</span>
+      <span>Slide 10 / 12</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 11: QUALIDADE DE ENGENHARIA E DEMOS -->
+  <section class="slide" data-title="Qualidade e Demos ao Vivo">
+    <div class="slide-header">
+      <div>
+        <span class="eyebrow">Confiança &amp; Rastreabilidade</span>
+        <h2 class="slide-title">Qualidade comprovada em múltiplos níveis de teste</h2>
+        <p class="slide-subtitle">Infraestrutura real via Testcontainers, testes de mutação e demos executáveis com vídeo, screenshots e relatórios auditáveis.</p>
+      </div>
+      <span class="slide-badge">Catálogo: 39 variações · 11/39 ao vivo</span>
+    </div>
+    <div class="slide-body">
+      <div class="split-50-50">
+        <div class="card card--accent-blue">
+          <div class="card-tag">ENGENHARIA &amp; GATES</div>
+          <h3 class="card-title">Rigor técnico automatizado</h3>
+          <ul class="list">
+            <li><strong>Arquitetura Hexagonal pura:</strong> <code>0</code> violações de fronteira; <code>decision-core</code> com zero imports de framework.</li>
+            <li><strong>Testes reais (sem mock de infra):</strong> integração via <code>Testcontainers</code> com <code>MongoDB 8</code> e <code>Apache Kafka 4.2.2</code>.</li>
+            <li><strong>Testes de mutação:</strong> <code>PITest</code> (backend Java) e <code>StrykerJS</code> (frontend Angular) garantindo eficácia real das asserções.</li>
+            <li><strong>E2E Playwright Chromium:</strong> validação de fluxos completos, editor visual DMN em <em>iframe</em> e geração de vídeo <code>.webm</code>.</li>
+            <li><strong>Docs-as-Code:</strong> 8 páginas detalhadas por capacidade, contratos REST, diagrama <code>.drawio</code> e catálogo rastreável.</li>
+          </ul>
+        </div>
+        <div class="card card--accent-green">
+          <div class="card-tag card-tag--green">DEMOS EXECUTÁVEIS VINCULADAS AO CATÁLOGO</div>
+          <h3 class="card-title">Progresso de validação das variações</h3>
+          <table class="exec-table" style="margin-bottom:0.65rem;">
+            <thead>
+              <tr><th>Demo / Grupo</th><th>Cenários</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Cat. 1 — Nativo</strong> (<code>NATIVE</code>)</td><td><code>VAR-01.1..01.6</code></td><td style="color:#047857;font-weight:700;">6/6 PASS ✓</td></tr>
+              <tr><td><strong>Cat. 2 — Apache KIE DMN</strong></td><td><code>VAR-02.1..02.5</code></td><td style="color:#047857;font-weight:700;">5/5 PASS ✓</td></tr>
+              <tr><td><strong>Cat. 3 a 8</strong> (Backlog QA)</td><td><code>VAR-03.1..08.4</code></td><td style="color:#64748b;">28 planejados</td></tr>
+            </tbody>
+          </table>
+          <p style="font-size:0.8rem;color:var(--slate-600);line-height:1.42;">
+            Cada demo oferece <strong>3 modos</strong>: Conferência Interativa (abre o Portal e aguarda <code>parar</code>/<code>manter</code>), <code>-ManterNoAr</code> e <code>-Regressao</code> (autônomo com teardown <code>ALL_PORTS_FREE</code>).
+          </p>
+        </div>
+      </div>
+      <div class="callout">
+        <span><strong>Pronto para demonstração executiva ao vivo:</strong> basta rodar o script da Categoria 1 ou 2 em 1 comando PowerShell e explorar os motores no Portal.</span>
+        <span class="code-chip">demos-variacoes/README.md · 0 links quebrados</span>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Plataforma Interna de Decisão · Qualidade &amp; Demos</span>
+      <span>Slide 11 / 12</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 12: PRÓXIMOS PASSOS & ENCERRAMENTO -->
+  <section class="slide slide--dark" data-title="Próximos Passos &amp; Adoção">
+    <div class="slide-header">
+      <div>
+        <span class="eyebrow">Roteiro de Adoção</span>
+        <h2 class="slide-title">Próximos passos para escalar na organização</h2>
+        <p class="slide-subtitle">A fundação técnica, de segurança e observabilidade está concluída — o foco agora é acelerar adoção pelos domínios de negócio.</p>
+      </div>
+      <span class="pill pill--accent">Pronto para Escala</span>
+    </div>
+    <div class="slide-body">
+      <div class="grid-3">
+        <div class="card card--dark">
+          <div class="card-tag" style="background:rgba(56,189,248,0.18);color:#7dd3fc;">CURTO PRAZO · ONBOARDING</div>
+          <h3 class="card-title">1. Primeiros domínios críticos</h3>
+          <ul class="list">
+            <li>Migrar regras piloto de crédito, fraude e precificação via repositórios satélites <em>Portal-First</em>.</li>
+            <li>Treinar analistas no Sandbox, Contrafactual e Editor Visual DMN.</li>
+            <li>Ativar gate de regressão e fluxo 4-olhos por squad.</li>
+          </ul>
+        </div>
+        <div class="card card--dark">
+          <div class="card-tag" style="background:rgba(16,185,129,0.2);color:#6ee7b7;">MÉDIO PRAZO · QUALIDADE</div>
+          <h3 class="card-title">2. Expandir cobertura de demos</h3>
+          <ul class="list">
+            <li>Automatizar os <code>28</code> cenários restantes do catálogo (Categorias <code>3</code> a <code>8</code>).</li>
+            <li>Incluir testes contínuos de Gateway (CB/RL), ML <code>ONNX</code>/<code>PMML</code>, LGPD e multi-tenancy no CI.</li>
+            <li>Aferir vazão em cluster Kafka multi-broker e Kubernetes real.</li>
+          </ul>
+        </div>
+        <div class="card card--dark">
+          <div class="card-tag" style="background:rgba(245,158,11,0.2);color:#fcd34d;">CONSOLIDAÇÃO · PRODUÇÃO</div>
+          <h3 class="card-title">3. Operação AKS / EKS</h3>
+          <ul class="list">
+            <li>Promover pacotes assinados (<code>Ed25519</code>) nos overlays <code>DEV → HML → PRD</code>.</li>
+            <li>Integrar webhooks GitOps e dashboards Prometheus/Grafana ao NOC.</li>
+            <li>Ativar alertas de <em>Decision Drift</em> e auditoria LGPD contínua.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card card--dark" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;padding:1.05rem 1.4rem;">
+        <div>
+          <div style="font-size:1.05rem;font-weight:700;color:#fff;">Ecossistema pronto para decisão ágil, segura e isolada</div>
+          <div style="font-size:0.84rem;color:#94a3b8;margin-top:0.2rem;">Documentação completa: <code>README.md</code> · <code>docs/funcionalidades/</code> · <code>docs/catalogo-cenarios-variacao-funcionalidades.md</code></div>
+        </div>
+        <div class="code-chip">master · commit 0ad804a</div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Plataforma Interna de Decisão · Obrigado!</span>
+      <span>Slide 12 / 12 · Pressione Esc / O para grade de slides</span>
+    </div>
+  </section>
+
+</main>
+
+<!-- Progress & Controls -->
+<div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+<nav class="controls" aria-label="Controles da apresentação">
+  <div class="ctrl-group">
+    <button type="button" class="ctrl-btn" id="btnPrev" aria-label="Slide anterior">← Anterior</button>
+    <span class="slide-counter" id="slideCounter">1 / 12</span>
+    <button type="button" class="ctrl-btn" id="btnNext" aria-label="Próximo slide">Próximo →</button>
+  </div>
+  <div class="ctrl-hint">Atalhos: ← → Espaço · <strong>O</strong> Grade · <strong>F</strong> Tela cheia · <strong>P</strong> PDF</div>
+  <div class="ctrl-group">
+    <button type="button" class="ctrl-btn" id="btnOverview">Grade (O)</button>
+    <button type="button" class="ctrl-btn" id="btnFullscreen">Tela cheia (F)</button>
+    <button type="button" class="ctrl-btn" id="btnPrint">Exportar PDF</button>
+  </div>
+</nav>
+
+<!-- Overview Overlay -->
+<div class="overview" id="overview" role="dialog" aria-label="Visão geral dos slides">
+  <div class="overview-head">
+    <h3 style="font-size:1.25rem;">Visão Geral — 12 Slides</h3>
+    <button type="button" class="ctrl-btn" id="btnCloseOverview">Fechar (Esc)</button>
+  </div>
+  <div class="overview-grid" id="overviewGrid"></div>
+</div>
+
+<script>
+(() => {
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const total = slides.length;
+  let current = 0;
+
+  const counterEl = document.getElementById('slideCounter');
+  const progressEl = document.getElementById('progressFill');
+  const overviewEl = document.getElementById('overview');
+  const overviewGrid = document.getElementById('overviewGrid');
+
+  slides.forEach((s, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ov-item';
+    btn.innerHTML = `<div class="ov-num">SLIDE ${String(idx + 1).padStart(2, '0')}</div><div class="ov-title">${s.dataset.title || ''}</div>`;
+    btn.addEventListener('click', () => {
+      goTo(idx);
+      closeOverview();
+    });
+    overviewGrid.appendChild(btn);
+  });
+
+  function updateUI() {
+    slides.forEach((s, i) => {
+      s.classList.toggle('active', i === current);
+      s.classList.toggle('prev', i < current);
+    });
+    Array.from(overviewGrid.children).forEach((el, i) => {
+      el.classList.toggle('current', i === current);
+    });
+    counterEl.textContent = `${current + 1} / ${total}`;
+    progressEl.style.width = `${((current + 1) / total) * 100}%`;
+    document.getElementById('btnPrev').disabled = current === 0;
+    document.getElementById('btnNext').disabled = current === total - 1;
+    history.replaceState(null, '', `#slide-${current + 1}`);
+  }
+
+  function goTo(index) {
+    current = Math.max(0, Math.min(total - 1, index));
+    updateUI();
+  }
+
+  function openOverview() { overviewEl.classList.add('open'); }
+  function closeOverview() { overviewEl.classList.remove('open'); }
+  function toggleOverview() { overviewEl.classList.toggle('open'); }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  }
+
+  document.getElementById('btnPrev').addEventListener('click', () => goTo(current - 1));
+  document.getElementById('btnNext').addEventListener('click', () => goTo(current + 1));
+  document.getElementById('btnOverview').addEventListener('click', toggleOverview);
+  document.getElementById('btnCloseOverview').addEventListener('click', closeOverview);
+  document.getElementById('btnFullscreen').addEventListener('click', toggleFullscreen);
+  document.getElementById('btnPrint').addEventListener('click', () => window.print());
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closeOverview(); return; }
+    if (e.key === 'o' || e.key === 'O') { toggleOverview(); return; }
+    if (e.key === 'f' || e.key === 'F') { toggleFullscreen(); return; }
+    if (e.key === 'p' || e.key === 'P') { e.preventDefault(); window.print(); return; }
+    if (overviewEl.classList.contains('open')) return;
+    if (['ArrowRight', ' ', 'PageDown'].includes(e.key)) { e.preventDefault(); goTo(current + 1); }
+    else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); goTo(current - 1); }
+    else if (e.key === 'Home') { e.preventDefault(); goTo(0); }
+    else if (e.key === 'End') { e.preventDefault(); goTo(total - 1); }
+  });
+
+  let touchStartX = null;
+  document.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (touchStartX === null) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) > 55) goTo(current + (dx < 0 ? 1 : -1));
+    touchStartX = null;
+  }, { passive: true });
+
+  const hashMatch = /^#slide-(\d+)$/.exec(location.hash);
+  if (hashMatch) {
+    const idx = parseInt(hashMatch[1], 10) - 1;
+    if (idx >= 0 && idx < total) current = idx;
+  }
+  updateUI();
+})();
+</script>
+</body>
+</html>
